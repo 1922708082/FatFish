@@ -6,10 +6,10 @@
     <title>更新日志 · 小肥鱼 FatFish</title>
     <meta name="description" content="小肥鱼 FatFish 版本更新记录：品牌与许可改造、运行时修复、安装与卸载闭环。" />
     <meta name="theme-color" content="#05080f" />
-    <link rel="icon" type="image/png" href="assets/images/favicon.png?v=20261202c" />
-    <link rel="apple-touch-icon" href="assets/images/favicon.png?v=20261202c" />
-    <link rel="manifest" href="manifest.webmanifest?v=20261202c" />
-    <link rel="stylesheet" href="assets/styles.css?v=20261202c" />
+    <link rel="icon" type="image/png" href="assets/images/favicon.png?v=20261202d" />
+    <link rel="apple-touch-icon" href="assets/images/favicon.png?v=20261202d" />
+    <link rel="manifest" href="manifest.webmanifest?v=20261202d" />
+    <link rel="stylesheet" href="assets/styles.css?v=20261202d" />
     <link rel="canonical" href="https://www.muyaa.top/changelog.html" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="更新日志 · 小肥鱼 FatFish" />
@@ -41,8 +41,8 @@
     <header class="site-header" id="siteHeader">
       <div class="nav-shell">
         <a class="brand" href="index.html" aria-label="小肥鱼 FatFish 首页">
-          <img class="brand-mark logo-for-dark" src="assets/images/logo-mark-w.webp?v=20261202c" alt="" width="38" height="38" />
-          <img class="brand-mark logo-for-light" src="assets/images/logo-mark-b.webp?v=20261202c" alt="" width="38" height="38" />
+          <img class="brand-mark logo-for-dark" src="assets/images/logo-mark-w.webp?v=20261202d" alt="" width="38" height="38" />
+          <img class="brand-mark logo-for-light" src="assets/images/logo-mark-b.webp?v=20261202d" alt="" width="38" height="38" />
           <span class="brand-text"><strong>小肥鱼</strong><small>FatFish</small></span>
         </a>
         <nav class="nav-links" aria-label="主导航">
@@ -101,10 +101,10 @@
           </nav>
           <span class="eyebrow">Changelog</span>
           <h1>更新日志</h1>
-          <p class="lead">版本号遵循语义化版本，每个发布版本都会在本页与 <code>MODIFICATIONS.md</code> 中同步记录。</p>
+          <p class="lead">版本号遵循语义化版本，发布说明自动同步自 GitHub Releases，并记录于 <code>MODIFICATIONS.md</code>。</p>
           <div class="docs-meta">
-            <span class="pill">当前版本 v0.0.2</span>
-            <span class="pill">最新迭代 0.0.2</span>
+            <span class="pill" data-latest-version>当前版本 v0.0.2</span>
+            <span class="pill">自动同步 GitHub Releases</span>
             <span class="pill">AGPL-3.0</span>
           </div>
         </div>
@@ -112,7 +112,7 @@
 
       <section class="section section--tight">
         <div class="container">
-          <div class="timeline">
+          <div class="timeline" data-changelog>
             <article class="timeline-item reveal">
               <span class="timeline-dot"></span>
               <div class="timeline-card">
@@ -153,12 +153,14 @@
             </article>
           </div>
 
+          <p class="changelog-status" data-changelog-status aria-live="polite">正在从 GitHub 同步最新版本…</p>
+
           <div class="note is-info reveal" style="max-width: 920px; margin: 24px auto 0">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
               <circle cx="12" cy="12" r="9" />
               <path d="M12 11v5M12 8h.01" />
             </svg>
-            <span>更新日志由维护者随 GitHub Release 手动编写，客户端「关于」页会自动拉取当前版本的 Release 说明；完整修改记录与许可说明以仓库根目录的 <code>MODIFICATIONS.md</code> 为准。</span>
+            <span>本页更新日志自动同步自 GitHub Releases：发布新版本时只需在 GitHub 写好 Release 说明，访客打开本页即可看到最新内容，无需手动修改页面。完整修改记录与许可说明以仓库根目录的 <code>MODIFICATIONS.md</code> 为准。</span>
           </div>
         </div>
       </section>
@@ -169,8 +171,8 @@
         <div class="footer-grid">
           <div class="footer-brand">
             <a class="brand" href="index.html" aria-label="小肥鱼首页">
-              <img class="brand-mark logo-for-dark" src="assets/images/logo-mark-w.webp?v=20261202c" alt="" width="38" height="38" />
-              <img class="brand-mark logo-for-light" src="assets/images/logo-mark-b.webp?v=20261202c" alt="" width="38" height="38" />
+              <img class="brand-mark logo-for-dark" src="assets/images/logo-mark-w.webp?v=20261202d" alt="" width="38" height="38" />
+              <img class="brand-mark logo-for-light" src="assets/images/logo-mark-b.webp?v=20261202d" alt="" width="38" height="38" />
               <span class="brand-text"><strong>小肥鱼</strong><small>FatFish</small></span>
             </a>
             <p>为 PC 玩家打造的本地游戏工具箱。小肥鱼以 AGPL-3.0 开源。</p>
@@ -216,6 +218,6 @@
       </svg>
     </button>
 
-    <script src="assets/app.js?v=20261202c" defer></script>
+    <script src="assets/app.js?v=20261202d" defer></script>
   </body>
 </html>

@@ -223,6 +223,256 @@
     docsSections.forEach((section) => docsObserver.observe(section));
   }
 
+  /* ---------- 更新日志：自动同步 GitHub Releases ---------- */
+  const changelog = document.querySelector("[data-changelog]");
+
+  if (changelog) {
+    const REPO = "1922708082/FatFish";
+    const CACHE_KEY = "fft-releases-cache";
+    const statusText = document.querySelector("[data-changelog-status]");
+    const versionPill = document.querySelector("[data-latest-version]");
+
+    const escapeHtml = (value) =>
+      String(value).replace(
+        /[&<>"']/g,
+        (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char])
+      );
+
+    function renderInline(text) {
+      return escapeHtml(text)
+        .replace(/`([^`]+)`/g, "<code>$1</code>")
+        .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+        .replace(
+          /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
+          '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>'
+        );
+    }
+
+    function renderMarkdown(markdown) {
+      const lines = String(markdown || "").replace(/\r\n/g, "\n").split("\n");
+      const html = [];
+      let list = "";
+      let paragraph = [];
+
+      const flushParagraph = () => {
+        if (!paragraph.length) return;
+        html.push(`<p>${renderInline(paragraph.join(" "))}</p>`);
+        paragraph = [];
+      };
+      const closeList = () => {
+        if (!list) return;
+        html.push(`</${list}>`);
+        list = "";
+      };
+
+      lines.forEach((rawLine) => {
+        const line = rawLine.trim();
+        if (!line) {
+          flushParagraph();
+          closeList();
+          return;
+        }
+
+        const heading = line.match(/^(#{1,4})\s+(.+)$/);
+        if (heading) {
+          flushParagraph();
+          closeList();
+          const level = Math.min(4, heading[1].length + 1);
+          html.push(`<h${level}>${renderInline(heading[2])}</h${level}>`);
+          return;
+        }
+
+        const bullet = line.match(/^[-*]\s+(.+)$/);
+        if (bullet) {
+          flushParagraph();
+          if (list !== "ul") {
+            closeList();
+            html.push("<ul>");
+            list = "ul";
+          }
+          html.push(`<li>${renderInline(bullet[1])}</li>`);
+          return;
+        }
+
+        const ordered = line.match(/^\d+\.\s+(.+)$/);
+        if (ordered) {
+          flushParagraph();
+          if (list !== "ol") {
+            closeList();
+            html.push("<ol>");
+            list = "ol";
+          }
+          html.push(`<li>${renderInline(ordered[1])}</li>`);
+          return;
+        }
+
+        if (/^(-{3,}|\*{3,})$/.test(line)) {
+          flushParagraph();
+          closeList();
+          html.push("<hr>");
+          return;
+        }
+
+        const quote = line.match(/^>\s+(.+)$/);
+        if (quote) {
+          flushParagraph();
+          closeList();
+          html.push(`<blockquote>${renderInline(quote[1])}</blockquote>`);
+          return;
+        }
+
+        closeList();
+        paragraph.push(line);
+      });
+
+      flushParagraph();
+      closeList();
+      return html.join("");
+    }
+
+    function formatDate(value) {
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return "";
+      const pad = (number) => String(number).padStart(2, "0");
+      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+    }
+
+    function releaseBody(release) {
+      let body = String(release.body || "").replace(/\r\n/g, "\n").trim();
+      const firstLine = body.split("\n")[0] || "";
+      if (/^#{1,6}\s+/.test(firstLine)) {
+        const title = firstLine.replace(/^#{1,6}\s+/, "").toLowerCase();
+        const tag = String(release.tag_name || "").toLowerCase().replace(/^v/, "");
+        if (title.includes(tag) || title.includes("fatfish") || title.includes("小肥鱼")) {
+          body = body.split("\n").slice(1).join("\n").trim();
+        }
+      }
+      return body || "该版本未提供详细说明，可在 GitHub Release 页面查看。";
+    }
+
+    function renderReleases(releases) {
+      const fragment = document.createDocumentFragment();
+
+      releases.slice(0, 20).forEach((release, index) => {
+        const article = document.createElement("article");
+        article.className = "timeline-item is-visible";
+
+        const tag = release.prerelease ? "预发布" : index === 0 ? "最新版本" : "历史版本";
+        const date = formatDate(release.published_at || release.created_at);
+        const rawTag = release.tag_name || release.name || "版本";
+        const displayTag = /^v/i.test(rawTag) ? rawTag : `v${rawTag}`;
+        const url = release.html_url || `https://github.com/${REPO}/releases`;
+
+        article.innerHTML = [
+          '<span class="timeline-dot"></span>',
+          '<div class="timeline-card">',
+          '<div class="timeline-head">',
+          `<h2>${escapeHtml(displayTag)}</h2>`,
+          `<span class="tag">${tag}</span>`,
+          date ? `<span class="timeline-date">${date}</span>` : "",
+          "</div>",
+          `<div class="release-body">${renderMarkdown(releaseBody(release))}</div>`,
+          `<p class="release-link"><a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">在 GitHub 查看该版本</a></p>`,
+          "</div>",
+        ].join("");
+
+        fragment.appendChild(article);
+      });
+
+      changelog.innerHTML = "";
+      changelog.appendChild(fragment);
+    }
+
+    function readCache() {
+      try {
+        const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || "[]");
+        return Array.isArray(cached) ? cached : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function writeCache(releases) {
+      try {
+        localStorage.setItem(
+          CACHE_KEY,
+          JSON.stringify(
+            releases.slice(0, 20).map((release) => ({
+              tag_name: release.tag_name,
+              name: release.name,
+              body: release.body,
+              html_url: release.html_url,
+              published_at: release.published_at,
+              created_at: release.created_at,
+              prerelease: release.prerelease,
+            }))
+          )
+        );
+      } catch {
+        /* 忽略缓存写入失败 */
+      }
+    }
+
+    function setStatus(message, isError) {
+      if (!statusText) return;
+      statusText.textContent = message;
+      statusText.classList.toggle("is-error", Boolean(isError));
+    }
+
+    async function loadReleases() {
+      const controller = new AbortController();
+      const timer = window.setTimeout(() => controller.abort(), 8000);
+
+      try {
+        const response = await fetch(
+          `https://api.github.com/repos/${REPO}/releases?per_page=20`,
+          {
+            headers: { Accept: "application/vnd.github+json" },
+            signal: controller.signal,
+          }
+        );
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+        const releases = (await response.json())
+          .filter((release) => release && !release.draft)
+          .sort(
+            (a, b) =>
+              new Date(b.published_at || b.created_at) - new Date(a.published_at || a.created_at)
+          );
+
+        if (!releases.length) throw new Error("empty");
+
+        renderReleases(releases);
+        writeCache(releases);
+
+        const latest = releases[0].tag_name || "";
+        const displayLatest = /^v/i.test(latest) ? latest : `v${latest}`;
+        if (versionPill) versionPill.textContent = `当前版本 ${displayLatest}`;
+        setStatus(
+          `已自动同步 GitHub Releases · 最近发布 ${formatDate(
+            releases[0].published_at || releases[0].created_at
+          )}`,
+          false
+        );
+      } catch {
+        const cached = readCache();
+        if (cached.length) {
+          renderReleases(cached);
+          setStatus("GitHub 暂时不可用，当前显示最近一次同步的版本记录。", true);
+        } else {
+          setStatus(
+            "GitHub 暂时不可用，当前显示内置的最近版本记录；可点击各版本链接前往 Release 页面查看。",
+            true
+          );
+        }
+      } finally {
+        window.clearTimeout(timer);
+      }
+    }
+
+    loadReleases();
+  }
+
   /* ---------- 反馈表单 ---------- */
   const feedbackForm = document.getElementById("feedbackForm");
 
