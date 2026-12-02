@@ -471,7 +471,6 @@ pub fn run() {
             // （碰撞体），任何部分都不允许移出屏幕外或压住任务栏。
             let _ = utils::cursor::install_lyrics_move_clamp(app.handle());
 
-            utils::sys_info::check_and_send_statistics(app);
             overlay_panel::start_hardware_poller();
             hardware_report::start_recording();
 

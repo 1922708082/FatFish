@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>隐私政策 · 小肥鱼 FatFish</title>
+    <meta name="description" content="小肥鱼 FatFish 桌面客户端与官网的隐私政策：收集哪些数据、如何使用与保护。" />
+    <meta name="theme-color" content="#05080f" />
+    <link rel="icon" type="image/png" href="assets/images/favicon.png?v=20261202e" />
+    <link rel="apple-touch-icon" href="assets/images/favicon.png?v=20261202e" />
+    <link rel="manifest" href="manifest.webmanifest?v=20261202e" />
+    <link rel="stylesheet" href="assets/styles.css?v=20261202e" />
+    <link rel="canonical" href="https://www.muyaa.top/privacy.html" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="隐私政策 · 小肥鱼 FatFish" />
+    <meta property="og:description" content="小肥鱼 FatFish 桌面客户端与官网的隐私政策。" />
+    <meta property="og:image" content="https://www.muyaa.top/assets/images/banner.png" />
+    <script>
+      (function () {
+        try {
+          var theme = localStorage.getItem("fft-theme");
+          if (!theme) {
+            theme =
+              window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches
+                ? "light"
+                : "dark";
+          }
+          var forced = new URLSearchParams(location.search).get("theme");
+          if (forced === "light" || forced === "dark") theme = forced;
+          document.documentElement.dataset.theme = theme;
+        } catch (error) {
+          document.documentElement.dataset.theme = "dark";
+        }
+        document.documentElement.classList.add("js");
+      })();
+    </script>
+  </head>
+  <body>
+    <div class="scroll-progress" id="scrollProgress"></div>
+
+    <header class="site-header" id="siteHeader">
+      <div class="nav-shell">
+        <a class="brand" href="index.html" aria-label="小肥鱼 FatFish 首页">
+          <img class="brand-mark logo-for-dark" src="assets/images/logo-mark-w.webp?v=20261202e" alt="" width="38" height="38" />
+          <img class="brand-mark logo-for-light" src="assets/images/logo-mark-b.webp?v=20261202e" alt="" width="38" height="38" />
+          <span class="brand-text"><strong>小肥鱼</strong><small>FatFish</small></span>
+        </a>
+        <nav class="nav-links" aria-label="主导航">
+          <a class="nav-link" href="index.html">主页</a>
+          <a class="nav-link" href="download.html">下载</a>
+          <a class="nav-link" href="changelog.html">更新日志</a>
+          <a class="nav-link" href="feedback.html">问题反馈</a>
+          <a class="nav-link" href="docs.html">使用文档</a>
+        </nav>
+        <div class="nav-actions">
+          <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-label="切换到浅色主题">
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+            </svg>
+          </button>
+          <a class="btn btn-primary btn-sm nav-cta" href="download.html">免费获取</a>
+          <button class="icon-btn menu-toggle" id="menuToggle" type="button" aria-label="打开菜单" aria-controls="drawer" aria-expanded="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="drawer" id="drawer" aria-hidden="true" aria-label="移动端导航">
+      <button class="icon-btn drawer-close" id="drawerClose" type="button" aria-label="关闭菜单">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
+      <nav class="drawer-nav">
+        <a href="index.html">主页</a>
+        <a href="download.html">下载</a>
+        <a href="changelog.html">更新日志</a>
+        <a href="feedback.html">问题反馈</a>
+        <a href="docs.html">使用文档</a>
+      </nav>
+      <div class="drawer-actions">
+        <a class="btn btn-primary" href="download.html">免费获取小肥鱼</a>
+        <button class="btn btn-ghost" type="button" data-theme-toggle aria-label="切换主题">切换主题</button>
+      </div>
+      <p class="drawer-note">小肥鱼以 AGPL-3.0 开源，源码与问题反馈均在 GitHub。</p>
+    </div>
+    <div class="drawer-backdrop" id="drawerBackdrop"></div>
+
+    <main>
+      <section class="page-hero">
+        <div class="container">
+          <nav class="breadcrumb" aria-label="面包屑">
+            <a href="index.html">主页</a><span>/</span><span>隐私政策</span>
+          </nav>
+          <span class="eyebrow">Privacy</span>
+          <h1>隐私政策</h1>
+          <p class="lead">最后更新：2026-12-03。本政策适用于小肥鱼 FatFish 桌面客户端与官方网站。</p>
+          <div class="docs-meta">
+            <span class="pill">不设账号体系</span>
+            <span class="pill">不出售数据</span>
+            <span class="pill">AGPL-3.0</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section--tight">
+        <div class="container">
+          <div class="panel-card" style="max-width: 920px; margin: 0 auto">
+            <h2>一、桌面客户端</h2>
+            <p>小肥鱼不需要注册账号，也不包含广告 SDK 或行为分析 SDK。客户端不会主动上传硬件信息、游戏记录、剪贴板或个人文件。</p>
+            <ul>
+              <li><strong>本地数据</strong>：设置、日志、缓存与下载记录保存在本机 <code>%LOCALAPPDATA%\FatFish</code>，卸载后可手动删除。</li>
+              <li><strong>更新检查</strong>：检查新版本时会请求 GitHub Releases API，GitHub 会按其隐私政策处理请求 IP 与客户端信息。</li>
+              <li><strong>在线功能</strong>：三角洲数据、音乐搜索、QQ 群头像等功能仅在用户主动使用时请求对应第三方服务，请求内容以完成该功能所必需的信息为限。</li>
+              <li><strong>系统权限</strong>：硬件监控、显示滤镜、系统优化等功能需要管理员权限，相关数据仅在本机处理，不会上传。</li>
+            </ul>
+
+            <h2>二、官方网站</h2>
+            <p>官网为静态站点，浏览页面不需要登录。以下情况会处理必要的数据：</p>
+            <ul>
+              <li><strong>问题反馈</strong>：提交反馈时会收集反馈类型、标题、描述、可选联系方式、可选浏览器环境信息，以及用于限流的 IP 地址。这些信息仅用于定位和处理问题，不会公开展示或出售。</li>
+              <li><strong>主题偏好</strong>：使用浏览器 <code>localStorage</code> 保存深色/浅色主题选择，不上传服务器。</li>
+              <li><strong>访问日志</strong>：服务器会记录常规访问日志（IP、时间、路径、User-Agent），用于安全防护与故障排查。</li>
+              <li><strong>管理后台</strong>：仅维护者可通过密码登录查看和处理反馈，登录状态使用加密 Cookie。</li>
+            </ul>
+
+            <h2>三、数据共享与保留</h2>
+            <p>我们不出售、不出租用户数据。仅在以下情况与第三方共享必要信息：使用 GitHub 分发与更新检查、使用云服务器与 CDN 托管网站。反馈数据在问题处理完毕后保留必要时间，用户可随时请求删除。</p>
+
+            <h2>四、用户权利</h2>
+            <p>你可以通过官网<a href="feedback.html">问题反馈</a>或 <a href="https://github.com/1922708082/FatFish/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a> 联系我们，请求查询、更正或删除你提交的反馈数据。</p>
+
+            <h2>五、代码签名</h2>
+            <p>本项目的 Windows 构建产物使用 SignPath Foundation 提供的开源项目免费代码签名服务。签名仅用于证明二进制由本仓库构建，不涉及用户数据收集。</p>
+
+            <h2>六、政策变更</h2>
+            <p>如本政策发生重大变更，我们会在本页面更新日期并说明变更内容。继续使用本软件或官网即表示你接受更新后的政策。</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div class="footer-brand">
+            <a class="brand" href="index.html" aria-label="小肥鱼首页">
+              <img class="brand-mark logo-for-dark" src="assets/images/logo-mark-w.webp?v=20261202e" alt="" width="38" height="38" />
+              <img class="brand-mark logo-for-light" src="assets/images/logo-mark-b.webp?v=20261202e" alt="" width="38" height="38" />
+              <span class="brand-text"><strong>小肥鱼</strong><small>FatFish</small></span>
+            </a>
+            <p>为 PC 玩家打造的本地游戏工具箱。小肥鱼以 AGPL-3.0 开源。</p>
+          </div>
+          <div class="footer-col">
+            <h4>产品</h4>
+            <ul>
+              <li><a href="index.html#features">功能总览</a></li>
+              <li><a href="download.html">下载与构建</a></li>
+              <li><a href="changelog.html">更新日志</a></li>
+              <li><a href="docs.html">使用文档</a></li>
+            </ul>
+          </div>
+          <div class="footer-col">
+            <h4>资源</h4>
+            <ul>
+              <li><a href="feedback.html">问题反馈</a></li>
+              <li><a href="docs.html#faq">常见问题</a></li>
+              <li><a href="docs.html#build">从源码构建</a></li>
+              <li><a href="https://github.com/1922708082/FatFish" target="_blank" rel="noopener noreferrer">GitHub 仓库</a></li>
+            </ul>
+          </div>
+          <div class="footer-col">
+            <h4>关于</h4>
+            <ul>
+              <li><a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener noreferrer">AGPL-3.0 许可证</a></li>
+              <li><a href="privacy.html">隐私政策</a></li>
+              <li><a href="https://github.com/1922708082/FatFish" target="_blank" rel="noopener noreferrer">源码仓库</a></li>
+              <li><a href="feedback.html">联系我们</a></li>
+            </ul>
+          </div>
+        </div>
+        <div class="footer-bottom">
+          <p>© <span data-year>2026</span> FatFish Contributors · 本项目以 AGPL-3.0 开源</p>
+          <p>蜀ICP备2026026909号</p>
+        </div>
+      </div>
+    </footer>
+
+    <script src="assets/app.js?v=20261202e" defer></script>
+  </body>
+</html>
