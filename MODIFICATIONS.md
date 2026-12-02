@@ -268,7 +268,7 @@ GPLv3 §5(a)「显著标注修改及日期」的要求。每个发布版本的�
 
 ### 功能与站点
 
-- 心境页改为内置本地页面：随机语录、日期时钟与「换一句」，不再依赖 `VITE_MOOD_URL`。
+- 心境页默认内嵌原版 `https://www.nexbox.top/love`，仍可通过 `VITE_MOOD_URL` 覆盖为自有页面。
 - 首页恢复「问题反馈」「使用文档」卡片，关于页恢复「开源仓库」与问题反馈卡片，链接指向官网与 GitHub 仓库。
 - 官网进入正式版：页脚备案号「蜀ICP备2026026909号」，下载页主按钮改为 GitHub Releases 资产。
 - 仓库：`https://github.com/1922708082/FatFish`，Release `v0.0.1` 上传 `fatfish-setup.exe`。
