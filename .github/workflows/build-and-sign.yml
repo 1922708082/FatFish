@@ -1,4 +1,4 @@
-name: Build & Sign FatFish
+name: Build FatFish
 on:
   push:
     branches: [ main ]
@@ -28,7 +28,7 @@ jobs:
       - name: Build Tauri App
         run: npm run tauri:build
 
-      # 直接上传单独exe，对应SignPath <pe-file>
+      # 直接上传单独 exe，供手动签名或后续发布使用
       - name: Upload unsigned EXE artifact
         id: upload-unsigned-artifact
         uses: actions/upload-artifact@v4
@@ -36,21 +36,3 @@ jobs:
           name: fatfish-build
           path: src-tauri/target/release/fatfish.exe
           retention-days: 14
-
-      - name: Submit Signing Request to SignPath
-        id: sign-request
-        uses: signpath/github-action-submit-signing-request@v3
-        with:
-          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
-          organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: ${{ secrets.SIGNPATH_PROJECT_SLUG }}
-          signing-policy-slug: ${{ secrets.SIGNPATH_SIGNING_POLICY_SLUG }}
-          github-artifact-id: ${{ steps.upload-unsigned-artifact.outputs.artifact-id }}
-          wait-for-completion: true
-          output-artifact-directory: ./signed_output
-
-      - name: Upload signed exe
-        uses: actions/upload-artifact@v4
-        with:
-          name: fatfish-signed
-          path: ./signed_output
