@@ -1,6 +1,9 @@
 # Dependencies
 node_modules/
 
+# 发布产物
+release/
+
 # Next.js
 .next/
 out/
