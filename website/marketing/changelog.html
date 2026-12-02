@@ -89,7 +89,7 @@
         <a class="btn btn-primary" href="download.html">免费获取小肥鱼</a>
         <button class="btn btn-ghost" type="button" data-theme-toggle aria-label="切换主题">切换主题</button>
       </div>
-      <p class="drawer-note">小肥鱼是 NexBox 的衍生作品，整体以 AGPL-3.0 分发。</p>
+      <p class="drawer-note">小肥鱼以 AGPL-3.0 开源，源码与问题反馈均在 GitHub。</p>
     </div>
     <div class="drawer-backdrop" id="drawerBackdrop"></div>
 
@@ -101,10 +101,10 @@
           </nav>
           <span class="eyebrow">Changelog</span>
           <h1>更新日志</h1>
-          <p class="lead">主版本号沿用上游基线，<code>-fft.N</code> 表示本衍生作品的迭代序号。每个发布版本都会在本页与 <code>MODIFICATIONS.md</code> 中同步记录。</p>
+          <p class="lead">版本号遵循语义化版本，每个发布版本都会在本页与 <code>MODIFICATIONS.md</code> 中同步记录。</p>
           <div class="docs-meta">
-            <span class="pill">当前版本 v0.0.1</span>
-            <span class="pill">最新迭代 fft.3</span>
+            <span class="pill">当前版本 v0.0.2</span>
+            <span class="pill">最新迭代 0.0.2</span>
             <span class="pill">AGPL-3.0</span>
           </div>
         </div>
@@ -117,17 +117,18 @@
               <span class="timeline-dot"></span>
               <div class="timeline-card">
                 <div class="timeline-head">
-                  <h2>v10.6.7-fft.3</h2>
-                  <span class="tag">安装闭环</span>
+                  <h2>v0.0.2</h2>
+                  <span class="tag">功能修复</span>
                   <span class="timeline-date">2026-12-02</span>
                 </div>
-                <p class="timeline-summary">打通「安装 → 运行 → 卸载」闭环，为小范围测试提供可分发安装包。</p>
+                <p class="timeline-summary">修复更新检查、三角洲数据加载与关于页链接展示，官网内容完成独立化。</p>
                 <ul>
-                  <li>重写 <code>installer/pack-payload.ps1</code>：移除硬编码盘符，主程序改用 <code>fatfish.exe</code>，卸载器产物复制为安装器注册的 <code>Uninstfatfish.exe</code>。</li>
-                  <li>打包前校验主程序、卸载器、监控子进程三个关键条目；缺失时直接报错并给出构建命令。</li>
-                  <li>安装器 crate 更名为 <code>fatfish-setup</code>，窗口标题改为「小肥鱼 安装程序」；卸载器快捷方式与显示名统一为「小肥鱼」。</li>
-                  <li>子工程依赖安装补充 <code>--legacy-peer-deps</code>，解决 React 19 与 framer-motion 11 的 peer 约束冲突。</li>
-                  <li>产物：主程序、监控子进程、卸载器、<code>payload.zip</code>（约 512 个文件 / 56 MB）与安装器。</li>
+                  <li>更新检查切换为 GitHub Releases，关于页自动拉取当前版本的 Release 说明。</li>
+                  <li>三角洲数据服务恢复默认配置，页面可正常加载配装数据。</li>
+                  <li>官网下载、更新日志、使用文档与关于页移除全部旧项目内容，改为独立项目表述。</li>
+                  <li>关于页问题反馈链接只显示路径，不再撑出卡片宽度。</li>
+                  <li>音乐播放器补充系统音频会话注册，可在系统音量合成器中单独调节。</li>
+                  <li>版本号统一为 <code>0.0.2</code>，发布安装包与源码同步更新。</li>
                 </ul>
               </div>
             </article>
@@ -136,54 +137,17 @@
               <span class="timeline-dot"></span>
               <div class="timeline-card">
                 <div class="timeline-head">
-                  <h2>v10.6.7-fft.2</h2>
-                  <span class="tag">运行时修复</span>
-                  <span class="timeline-date">2026-12-01</span>
+                  <h2>v0.0.1</h2>
+                  <span class="tag">首个公开版本</span>
+                  <span class="timeline-date">2026-12-02</span>
                 </div>
-                <p class="timeline-summary">聚焦「软件主体可正常运行」，完成硬件监控子进程与未配置服务时的降级处理。</p>
+                <p class="timeline-summary">小肥鱼首个公开版本，完成品牌、安装链与 GitHub 发布。</p>
                 <ul>
-                  <li>用 .NET SDK 构建 <code>monitor/FatFishMonitor.csproj</code>，产出 <code>monitor/bin/Release/net48/FatFishMonitor.exe</code>；运行时配置与命名空间同步更名。</li>
-                  <li>实测子进程协议：输入 <code>{"cmd":"read"}</code> 可返回真实传感器 JSON，确认 <code>sensor.rs</code> ↔ 子进程链路可用。</li>
-                  <li>公告、广告、鸣谢服务未配置时返回空数据而非错误；QQ 群无配置时整块隐藏，不再内置上游社群。</li>
-                  <li>FPS 的 ETW 会话名改为 <code>FatFish_FPS</code>；用户主动关闭 FPS 监控不再记为 ERROR。</li>
-                  <li>实机启动验证：主窗口正常，连续运行 31 分钟后正常退出。</li>
-                </ul>
-              </div>
-            </article>
-
-            <article class="timeline-item reveal" data-delay="120">
-              <span class="timeline-dot"></span>
-              <div class="timeline-card">
-                <div class="timeline-head">
-                  <h2>v10.6.7-fft.1</h2>
-                  <span class="tag">Fork 初始化</span>
-                  <span class="timeline-date">2026-12-01</span>
-                </div>
-                <p class="timeline-summary">完成许可、合规与品牌改造，不涉及业务功能变更。</p>
-                <ul>
-                  <li>新增 <code>LICENSE-AGPL</code>、<code>NOTICE</code>、<code>THIRD-PARTY-NOTICES.md</code> 与 <code>MODIFICATIONS.md</code>；许可证字段改为 <code>AGPL-3.0-or-later</code>。</li>
-                  <li>产品名、中文名、应用标识、安装器 / 卸载器标识、Rust crate、监控子进程、日志目录、自启项与 MSIX 清单全链路更名。</li>
-                  <li>以新 Logo 重新生成主程序、安装器、卸载器与 MSIX 全套图标，并替换站点品牌资源。</li>
-                  <li>补充 <code>@types/three</code> 开发依赖，修复 TypeScript 类型检查失败。</li>
-                  <li>移除硬编码的 GitCode OAuth 凭据与个人访问令牌，上游服务地址改为可配置项，默认留空。</li>
-                  <li>验证：ESLint 0 error / 0 warning、类型检查通过、前端构建通过、Rust 编译通过、单元测试 279 通过 / 3 忽略。</li>
-                </ul>
-              </div>
-            </article>
-
-            <article class="timeline-item reveal" data-delay="180">
-              <span class="timeline-dot"></span>
-              <div class="timeline-card">
-                <div class="timeline-head">
-                  <h2>v10.6.7</h2>
-                  <span class="tag">上游基线</span>
-                  <span class="timeline-date">基线版本</span>
-                </div>
-                <p class="timeline-summary">小肥鱼的功能基础来自 NexBox v10.6.7。上游版权归 MuLiu_SaMa 及 NexBox 贡献者所有。</p>
-                <ul>
-                  <li>硬件监控、系统优化、显示增强、游戏辅助、音乐播放器、Steam 库管理等核心能力。</li>
-                  <li>Tauri 2.12 + React 19 + Rust 1.90 技术栈，内置 6 套语言包与多窗口叠加体系。</li>
-                  <li>本衍生作品保留上游版权头与许可声明，整体以 AGPL-3.0 分发。</li>
+                  <li>品牌定名「小肥鱼 / FatFish」，整体以 AGPL-3.0 开源。</li>
+                  <li>主程序、安装器、卸载器与硬件监控子进程完成更名，安装 → 运行 → 卸载闭环可用。</li>
+                  <li>新增默认背景、作者与赞助信息、QQ 群头像，首页恢复问题反馈与使用文档卡片。</li>
+                  <li>关于页恢复开源仓库卡片，版本切换为 <code>0.0.1</code> 并发布 GitHub Release。</li>
+                  <li>心境页恢复内嵌原版网页，仍可通过构建期变量替换。</li>
                 </ul>
               </div>
             </article>
@@ -194,7 +158,7 @@
               <circle cx="12" cy="12" r="9" />
               <path d="M12 11v5M12 8h.01" />
             </svg>
-            <span>完整修改记录、许可说明与遗留待办以仓库根目录的 <code>MODIFICATIONS.md</code> 为准。本页只展示面向用户的版本摘要。</span>
+            <span>更新日志由维护者随 GitHub Release 手动编写，客户端「关于」页会自动拉取当前版本的 Release 说明；完整修改记录与许可说明以仓库根目录的 <code>MODIFICATIONS.md</code> 为准。</span>
           </div>
         </div>
       </section>
@@ -209,7 +173,7 @@
               <img class="brand-mark logo-for-light" src="assets/images/logo-mark-b.webp" alt="" width="38" height="38" />
               <span class="brand-text"><strong>小肥鱼</strong><small>FatFish</small></span>
             </a>
-            <p>为 PC 玩家打造的本地游戏工具箱。小肥鱼是 NexBox 的衍生作品，整体以 AGPL-3.0 分发，不代表上游项目立场。</p>
+            <p>为 PC 玩家打造的本地游戏工具箱。小肥鱼以 AGPL-3.0 开源。</p>
           </div>
           <div class="footer-col">
             <h4>产品</h4>
@@ -226,21 +190,21 @@
               <li><a href="feedback.html">问题反馈</a></li>
               <li><a href="docs.html#faq">常见问题</a></li>
               <li><a href="docs.html#build">从源码构建</a></li>
-              <li><a href="https://github.com/MuLiuSaMa/NexBox" target="_blank" rel="noopener noreferrer">上游项目</a></li>
+              <li><a href="https://github.com/1922708082/FatFish" target="_blank" rel="noopener noreferrer">GitHub 仓库</a></li>
             </ul>
           </div>
           <div class="footer-col">
             <h4>关于</h4>
             <ul>
               <li><a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener noreferrer">AGPL-3.0 许可证</a></li>
-              <li><a href="https://github.com/MuLiuSaMa/NexBox" target="_blank" rel="noopener noreferrer">NexBox</a></li>
+              <li><a href="https://github.com/1922708082/FatFish" target="_blank" rel="noopener noreferrer">源码仓库</a></li>
               <li><a href="changelog.html">修改记录</a></li>
               <li><a href="feedback.html">联系我们</a></li>
             </ul>
           </div>
         </div>
         <div class="footer-bottom">
-          <p>© <span data-year>2026</span> FatFish Contributors · 本作品为 NexBox 衍生作品，整体以 AGPL-3.0 分发 · 非上游官方版本</p>
+          <p>© <span data-year>2026</span> FatFish Contributors · 本项目以 AGPL-3.0 开源</p>
           <p>蜀ICP备2026026909号</p>
         </div>
       </div>

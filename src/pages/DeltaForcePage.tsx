@@ -70,8 +70,8 @@ interface LoadoutsResponse {
 }
 
 // ── API ──
-// 数据接口由构建期环境变量注入；留空时直接抛错，页面显示加载失败而不是请求上游服务
-const API_BASE = import.meta.env.VITE_DF_API_BASE ?? "";
+// 数据接口默认指向项目当前使用的数据服务，可用 VITE_DF_API_BASE 覆盖
+const API_BASE = import.meta.env.VITE_DF_API_BASE ?? "https://df.nexbox.top";
 
 async function apiGet<T>(path: string): Promise<T> {
   if (!API_BASE) {

@@ -3164,7 +3164,7 @@ function AboutSettings() {
   // 卡片图标底色（浅色/深色适配）
   const iconBg = cm("#f1f2f4", "#262626");
 
-  const currentVersion = "0.0.1";
+  const currentVersion = "0.0.2";
   const [currentRelease, setCurrentRelease] = useState<ReleaseInfo | null>(null);
   const [isLoadingChangelog, setIsLoadingChangelog] = useState(true);
 
@@ -3313,7 +3313,7 @@ function AboutSettings() {
         >
           <img
             src={graphicLogoSrc}
-            alt="NexBox"
+            alt="小肥鱼"
             style={{ height: "72px", width: "auto", objectFit: "contain", pointerEvents: "none" }}
           />
           <img
@@ -3529,7 +3529,7 @@ function AboutSettings() {
                 {t("settings.aboutSettings.feedbackTitle")}
               </Text>
               <Text fontSize="sm" color={subLabelColor} noOfLines={1}>
-                {PROJECT_FEEDBACK_URL.replace(/^https?:\/\//, "")}
+                {PROJECT_FEEDBACK_URL.replace(/^https?:\/\/[^/]+/, "")}
               </Text>
             </VStack>
             <Box color={cm("gray.400", "#6b7280")} _groupHover={{ color: getActiveColor() }}>

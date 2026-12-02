@@ -3,6 +3,7 @@ mod announcement;
 mod app_manager;
 mod audio_engine;
 mod audio_eq;
+mod audio_session;
 mod auto_start;
 mod autoclicker;
 mod bsod_bugcheck;
@@ -409,6 +410,8 @@ pub fn run() {
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
+            // 音乐播放器：把 WebView2 音频会话注册到「小肥鱼」名下，供音量合成器单独调节
+            audio_session::start_session_watcher();
             // 初始化显示滤镜的会话监控窗口（捕获系统关机/注销广播，避免退出时 xcalib 报错）
             display_filter::init_session_watch();
             // 载入用户配置的社区工具下载位置

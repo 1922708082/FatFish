@@ -92,7 +92,7 @@
         <a class="btn btn-primary" href="#source">从源码构建</a>
         <button class="btn btn-ghost" type="button" data-theme-toggle aria-label="切换主题">切换主题</button>
       </div>
-      <p class="drawer-note">小肥鱼是 NexBox 的衍生作品，整体以 AGPL-3.0 分发。</p>
+      <p class="drawer-note">小肥鱼以 AGPL-3.0 开源，源码与问题反馈均在 GitHub。</p>
     </div>
     <div class="drawer-backdrop" id="drawerBackdrop"></div>
 
@@ -104,7 +104,7 @@
           </nav>
           <span class="eyebrow">Download</span>
           <h1>下载小肥鱼</h1>
-          <p class="lead">Windows 10 22H2 或更高版本，64 位系统。当前衍生作品以源码构建为主，构建产物与安装包均可在本机生成。</p>
+          <p class="lead">Windows 10 22H2 或更高版本，64 位系统。可从 GitHub Releases 下载安装包，也可按下方步骤从源码构建。</p>
         </div>
       </section>
 
@@ -123,13 +123,13 @@
                   <p>FatFish for Windows x64</p>
                 </div>
               </div>
-              <span class="pill"><span class="pill-dot"></span>v0.0.1</span>
+              <span class="pill"><span class="pill-dot"></span>v0.0.2</span>
             </div>
             <p class="muted">从 GitHub Releases 下载最新安装包；如需自行编译，也可按下方步骤从源码构建。</p>
 
             <div class="download-meta">
               <div><span>平台</span><strong>Windows x64</strong></div>
-              <div><span>版本</span><strong>0.0.1</strong></div>
+              <div><span>版本</span><strong>0.0.2</strong></div>
               <div><span>许可证</span><strong>AGPL-3.0</strong></div>
             </div>
 
@@ -148,7 +148,7 @@
                 <path d="M12 9v4M12 17h.01" />
                 <path d="M10.3 3.9L2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
               </svg>
-              <span>安装包由 GitHub Releases 分发；上游 NexBox 的安装包与本项目无关，请勿混用。</span>
+              <span>安装包由 GitHub Releases 分发；请核对版本号、文件大小与发布说明。</span>
             </div>
           </article>
 
@@ -231,7 +231,7 @@ powershell -ExecutionPolicy Bypass -File installer/build-installer.ps1</pre>
           <div class="section-head section-head--left reveal">
             <span class="eyebrow">Artifacts</span>
             <h2>构建产物与校验</h2>
-            <p class="lead">发布前请自行计算 SHA-256 并写入下载页。不要沿用上游的签名、校验值或下载链接。</p>
+            <p class="lead">安装包由 GitHub Releases 分发，可在 Release 页面核对版本号、文件大小与 SHA-256。</p>
           </div>
 
           <div class="panel-card reveal">
@@ -249,7 +249,7 @@ powershell -ExecutionPolicy Bypass -File installer/build-installer.ps1</pre>
                 <path d="M12 9v4M12 17h.01" />
                 <path d="M10.3 3.9L2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
               </svg>
-              <span>当前演示站不展示固定校验值，避免与后续构建产物不一致。正式发布时请以 Release 页面提供的 SHA-256 为准。</span>
+              <span>下载后请以 Release 页面提供的 SHA-256 与文件大小为准，校验通过后再运行安装包。</span>
             </div>
           </div>
         </div>
@@ -263,8 +263,8 @@ powershell -ExecutionPolicy Bypass -File installer/build-installer.ps1</pre>
           </div>
           <div class="faq-list reveal">
             <details>
-              <summary>为什么官网没有直接下载按钮？</summary>
-              <p>本衍生作品暂未建立官方二进制分发渠道。为避免与上游 NexBox 安装包混用，官网只提供源码构建指引。后续如开放 Release 下载，会在本页补充版本、体积与 SHA-256。</p>
+              <summary>下载地址在哪里？</summary>
+              <p>页面顶部的「下载安装包」按钮直接指向最新版本；历史版本与校验信息可在 GitHub Releases 页面查看。</p>
             </details>
             <details>
               <summary>支持 Windows 11 吗？</summary>
@@ -296,7 +296,7 @@ powershell -ExecutionPolicy Bypass -File installer/build-installer.ps1</pre>
               <img class="brand-mark logo-for-light" src="assets/images/logo-mark-b.webp" alt="" width="38" height="38" />
               <span class="brand-text"><strong>小肥鱼</strong><small>FatFish</small></span>
             </a>
-            <p>为 PC 玩家打造的本地游戏工具箱。小肥鱼是 NexBox 的衍生作品，整体以 AGPL-3.0 分发，不代表上游项目立场。</p>
+            <p>为 PC 玩家打造的本地游戏工具箱。小肥鱼以 AGPL-3.0 开源。</p>
           </div>
           <div class="footer-col">
             <h4>产品</h4>
@@ -313,21 +313,21 @@ powershell -ExecutionPolicy Bypass -File installer/build-installer.ps1</pre>
               <li><a href="feedback.html">问题反馈</a></li>
               <li><a href="docs.html#faq">常见问题</a></li>
               <li><a href="docs.html#build">从源码构建</a></li>
-              <li><a href="https://github.com/MuLiuSaMa/NexBox" target="_blank" rel="noopener noreferrer">上游项目</a></li>
+              <li><a href="https://github.com/1922708082/FatFish" target="_blank" rel="noopener noreferrer">GitHub 仓库</a></li>
             </ul>
           </div>
           <div class="footer-col">
             <h4>关于</h4>
             <ul>
               <li><a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener noreferrer">AGPL-3.0 许可证</a></li>
-              <li><a href="https://github.com/MuLiuSaMa/NexBox" target="_blank" rel="noopener noreferrer">NexBox</a></li>
+              <li><a href="https://github.com/1922708082/FatFish" target="_blank" rel="noopener noreferrer">源码仓库</a></li>
               <li><a href="changelog.html">修改记录</a></li>
               <li><a href="feedback.html">联系我们</a></li>
             </ul>
           </div>
         </div>
         <div class="footer-bottom">
-          <p>© <span data-year>2026</span> FatFish Contributors · 本作品为 NexBox 衍生作品，整体以 AGPL-3.0 分发 · 非上游官方版本</p>
+          <p>© <span data-year>2026</span> FatFish Contributors · 本项目以 AGPL-3.0 开源</p>
           <p>蜀ICP备2026026909号</p>
         </div>
       </div>

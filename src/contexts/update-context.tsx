@@ -21,7 +21,7 @@ import { useAppStartup } from "@/contexts/app-startup-context";
 import { fetchLatestRelease, compareVersions, type ReleaseInfo } from "@/lib/update-checker";
 import { IS_STORE_BUILD } from "@/lib/build-flags";
 
-const CURRENT_VERSION = "v0.0.1";
+const CURRENT_VERSION = "v0.0.2";
 const AUTO_UPDATE_KEY = "nexbox_auto_update";
 /** 灵动岛更新下载岛的固定 id */
 const UPDATE_ISLAND_ID = "update-download";
@@ -286,16 +286,12 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
       });
 
       try {
-        const asset = release.assets.find(
-          (a) => a.name.endsWith(".msi") || a.name.endsWith(".exe"),
-        );
+        const asset =
+          release.assets.find((a) => a.name === "fatfish-setup.exe") ||
+          release.assets.find((a) => a.name.endsWith(".exe")) ||
+          release.assets.find((a) => a.name.endsWith(".msi"));
         if (asset) {
-          // GitCode API 返回的资产 URL 落在 test.gitcode.net 等不可达 CDN，
-          // 替换为主站域名后由其 302 重定向到 file-cdn.gitcode.com 正常下载
-          const downloadUrl = asset.browser_download_url.replace(
-            "https://test.gitcode.net/",
-            "https://gitcode.com/",
-          );
+          const downloadUrl = asset.browser_download_url;
           const filePath = await invoke<string>("download_update", {
             url: downloadUrl,
             fileName: asset.name,

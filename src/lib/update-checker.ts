@@ -1,15 +1,15 @@
 "use client";
 
-// 更新源仓库由构建期环境变量注入，默认留空即关闭更新检查（不会请求任何上游服务）。
+// 更新源使用 GitHub Releases；owner/repo 默认指向本项目仓库，可用构建期变量覆盖。
 //   VITE_UPDATE_OWNER / VITE_UPDATE_REPO  更新源仓库的 owner / repo
 //   VITE_UPDATE_TOKEN                     可选只读令牌，留空则匿名请求
-const GITCODE_OWNER = import.meta.env.VITE_UPDATE_OWNER ?? "";
-const GITCODE_REPO = import.meta.env.VITE_UPDATE_REPO ?? "";
-const GITCODE_WEB = "https://gitcode.com";
+const GITHUB_OWNER = import.meta.env.VITE_UPDATE_OWNER ?? "1922708082";
+const GITHUB_REPO = import.meta.env.VITE_UPDATE_REPO ?? "FatFish";
+const GITHUB_API = "https://api.github.com";
 
-const GITCODE_READ_TOKEN = import.meta.env.VITE_UPDATE_TOKEN ?? "";
+const GITHUB_READ_TOKEN = import.meta.env.VITE_UPDATE_TOKEN ?? "";
 
-const updateConfigured = () => Boolean(GITCODE_OWNER && GITCODE_REPO);
+const updateConfigured = () => Boolean(GITHUB_OWNER && GITHUB_REPO);
 
 export interface ReleaseInfo {
   tag_name: string;
@@ -24,20 +24,21 @@ export interface ReleaseInfo {
   html_url: string;
 }
 
-// GitCode 公开仓库的 release 接口可匿名读取，无需 access_token
 const releaseBaseUrl = (path: string, query = "") =>
-  `https://api.gitcode.com/api/v5/repos/${GITCODE_OWNER}/${GITCODE_REPO}${path}${query}`;
+  `${GITHUB_API}/repos/${GITHUB_OWNER}/${GITHUB_REPO}${path}${query}`;
 
-// GitCode 的 release 响应不含顶层 html_url，按仓库与 tag 拼接
-function releaseHtmlUrl(tagName: string): string {
-  return `${GITCODE_WEB}/${GITCODE_OWNER}/${GITCODE_REPO}/releases/tag/${tagName}`;
+// GitHub Release 响应自带 html_url；缺失时按仓库与 tag 拼接兜底
+function releaseHtmlUrl(tagName: string, fallback?: string): string {
+  return fallback || `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/releases/tag/${tagName}`;
 }
 
-// 携带只读令牌的请求头（仅在配置了令牌时附加），用于提升 release 接口限流配额
-const authenticatedHeaders = () => {
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
-  if (GITCODE_READ_TOKEN) {
-    headers.Authorization = `Bearer ${GITCODE_READ_TOKEN}`;
+// 携带只读令牌的请求头（仅在配置了令牌时附加），用于提升 API 限流配额
+const requestHeaders = () => {
+  const headers: Record<string, string> = {
+    Accept: "application/vnd.github+json",
+  };
+  if (GITHUB_READ_TOKEN) {
+    headers.Authorization = `Bearer ${GITHUB_READ_TOKEN}`;
   }
   return headers;
 };
@@ -46,7 +47,7 @@ export async function fetchLatestRelease(): Promise<ReleaseInfo | null> {
   if (!updateConfigured()) return null;
   try {
     const response = await fetch(releaseBaseUrl("/releases/latest"), {
-      headers: authenticatedHeaders(),
+      headers: requestHeaders(),
     });
 
     if (!response.ok) {
@@ -54,7 +55,7 @@ export async function fetchLatestRelease(): Promise<ReleaseInfo | null> {
     }
 
     const data = await response.json();
-    return { ...data, html_url: releaseHtmlUrl(data.tag_name) };
+    return { ...data, html_url: releaseHtmlUrl(data.tag_name, data.html_url) };
   } catch {
     return null;
   }
@@ -64,17 +65,17 @@ export async function fetchAllReleases(): Promise<ReleaseInfo[]> {
   if (!updateConfigured()) return [];
   try {
     const response = await fetch(releaseBaseUrl("/releases", "?per_page=100"), {
-      headers: authenticatedHeaders(),
+      headers: requestHeaders(),
     });
 
     if (!response.ok) {
       return [];
     }
 
-    const data = await response.json();
-    return (data as ReleaseInfo[]).map((r) => ({
+    const data = (await response.json()) as ReleaseInfo[];
+    return data.map((r) => ({
       ...r,
-      html_url: releaseHtmlUrl(r.tag_name),
+      html_url: releaseHtmlUrl(r.tag_name, r.html_url),
     }));
   } catch {
     return [];
@@ -83,23 +84,22 @@ export async function fetchAllReleases(): Promise<ReleaseInfo[]> {
 
 export async function fetchReleaseByTag(tag: string): Promise<ReleaseInfo | null> {
   if (!updateConfigured()) return null;
-  try {
-    const response = await fetch(
-      releaseBaseUrl(`/releases/tags/${encodeURIComponent(tag)}`),
-      {
-        headers: authenticatedHeaders(),
-      }
-    );
-
-    if (!response.ok) {
-      return null;
+  // 兼容版本号不带 v 前缀（本地版本为 0.0.2，仓库标签为 v0.0.2）
+  const candidates = tag.startsWith("v") ? [tag] : [tag, `v${tag}`];
+  for (const candidate of candidates) {
+    try {
+      const response = await fetch(
+        releaseBaseUrl(`/releases/tags/${encodeURIComponent(candidate)}`),
+        { headers: requestHeaders() }
+      );
+      if (!response.ok) continue;
+      const data = await response.json();
+      return { ...data, html_url: releaseHtmlUrl(data.tag_name, data.html_url) };
+    } catch {
+      // 尝试下一个候选标签
     }
-
-    const data = await response.json();
-    return { ...data, html_url: releaseHtmlUrl(data.tag_name) };
-  } catch {
-    return null;
   }
+  return null;
 }
 
 export function compareVersions(current: string, latest: string): boolean {
