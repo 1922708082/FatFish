@@ -3,8 +3,8 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getRandomQuote } from "@/components/RandomQuote";
 
-// 若配置了外部心境页地址则内嵌；留空时使用内置本地心境页
-const MOOD_URL = import.meta.env.VITE_MOOD_URL ?? "";
+// 默认加载原版心境网页；如需替换，构建时设置 VITE_MOOD_URL
+const MOOD_URL = import.meta.env.VITE_MOOD_URL ?? "https://www.nexbox.top/love";
 
 function formatDate(d: Date) {
   return d.toLocaleDateString("zh-CN", { year: "numeric", month: "long", day: "numeric", weekday: "long" });
