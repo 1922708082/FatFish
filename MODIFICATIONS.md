@@ -333,6 +333,15 @@ GPLv3 §5(a)「显著标注修改及日期」的要求。每个发布版本的�
 - 客户端更新检查优先匹配 `FatFish_*_Windows_X86_64.exe`，兼容旧的 `fatfish-setup.exe`。
 - 官网下载页自动解析最新 Release 资产，同步更新下载按钮链接与版本标识。
 
+### 反馈管理后台
+
+- 反馈数据由 `data/feedback.ndjson` 迁移到 SQLite（`data/feedback.db`），首次启动自动导入旧数据并备份原文件。
+- 新增密码登录的管理后台 `/admin.html` 与 `/api/admin/*` 接口：会话 Cookie、CSRF 校验、登录失败限流。
+- 支持按类型、状态、关键词、日期筛选，按提交/更新时间排序，分页浏览。
+- 支持状态标记（待处理/处理中/已解决）、处理备注、删除单条反馈、按当前筛选导出 CSV。
+- 新增新反馈通知：飞书机器人 / 通用 Webhook / SMTP 邮件，通过 `/opt/fatfishtank-site/admin.env` 配置，未配置时仅写日志。
+- 反馈 IP 识别改为优先使用 nginx 覆盖的 `X-Real-IP`，避免伪造 `X-Forwarded-For` 绕过限流。
+
 ### 验证
 
 | 检查 | 结果 |
@@ -345,4 +354,6 @@ GPLv3 §5(a)「显著标注修改及日期」的要求。每个发布版本的�
 | 安装包命名 | 构建生成 `installer/FatFish_0.0.2_Windows_X86_64.exe`（63.0 MB） |
 | 日志版本号 | 构建输出 `Main app version: V0.0.2`；启动日志格式为 `FatFish V{}` |
 | 下载页自动解析 | 按钮指向 `releases/download/v0.0.2/FatFish_0.0.2_Windows_X86_64.exe` |
+| 管理后台接口 | 登录、未授权、CSRF、筛选、更新、导出、删除共 15 项全部通过 |
+| 管理后台页面 | 浏览器登录、状态标记保存、控制台无报错 |
 

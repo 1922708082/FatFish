@@ -1,0 +1,736 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>反馈管理 · 小肥鱼 FatFish</title>
+    <link rel="icon" type="image/png" href="assets/images/favicon.png?v=20261202e" />
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #05080f;
+        --panel: #0c1320;
+        --panel-2: #111a2b;
+        --line: rgba(120, 150, 200, 0.16);
+        --text: #e8eefc;
+        --muted: #93a2bd;
+        --faint: #6b7a96;
+        --brand: #4f8cff;
+        --success: #2fbf71;
+        --warning: #f2b544;
+        --danger: #ef5b6b;
+        --radius: 14px;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background:
+          radial-gradient(1200px 600px at 15% -10%, rgba(79, 140, 255, 0.16), transparent 60%),
+          radial-gradient(900px 500px at 110% 10%, rgba(47, 191, 113, 0.1), transparent 55%),
+          var(--bg);
+        color: var(--text);
+        font-family: "Segoe UI", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+        font-size: 14px;
+        line-height: 1.6;
+      }
+      button, input, select, textarea { font: inherit; color: inherit; }
+      button { cursor: pointer; }
+      [hidden] { display: none !important; }
+
+      .login-wrap {
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+      }
+      .login-card {
+        width: min(400px, 100%);
+        padding: 32px;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: linear-gradient(160deg, var(--panel), rgba(5, 8, 15, 0.9));
+        box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
+      }
+      .login-card h1 { margin: 0 0 6px; font-size: 1.3rem; }
+      .login-card p { margin: 0 0 22px; color: var(--muted); font-size: 12.5px; }
+      .field { display: grid; gap: 7px; margin-bottom: 14px; }
+      .field label { color: var(--muted); font-size: 12px; }
+      .field input, .field select, .field textarea {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--panel-2);
+        outline: none;
+      }
+      .field input:focus, .field select:focus, .field textarea:focus {
+        border-color: rgba(79, 140, 255, 0.55);
+        box-shadow: 0 0 0 3px rgba(79, 140, 255, 0.12);
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        padding: 9px 14px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--panel-2);
+        color: var(--text);
+        transition: border-color 0.2s ease, background 0.2s ease;
+      }
+      .btn:hover { border-color: rgba(79, 140, 255, 0.45); }
+      .btn-primary {
+        border-color: transparent;
+        background: linear-gradient(135deg, #3f7cff, #5aa4ff);
+        color: #fff;
+        font-weight: 600;
+      }
+      .btn-danger { color: var(--danger); }
+      .btn-sm { padding: 6px 10px; font-size: 12px; }
+      .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+      .login-error { min-height: 20px; color: var(--danger); font-size: 12px; margin-bottom: 8px; }
+
+      .shell { max-width: 1180px; margin: 0 auto; padding: 28px 22px 60px; }
+      .topbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        margin-bottom: 22px;
+      }
+      .topbar h1 { margin: 0; font-size: 1.35rem; }
+      .topbar p { margin: 2px 0 0; color: var(--faint); font-size: 12px; }
+      .topbar-actions { display: flex; flex-wrap: wrap; gap: 9px; }
+
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+        margin-bottom: 18px;
+      }
+      .stat {
+        padding: 15px 16px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: linear-gradient(160deg, var(--panel), rgba(5, 8, 15, 0.4));
+        cursor: pointer;
+        transition: border-color 0.2s ease;
+      }
+      .stat:hover { border-color: rgba(79, 140, 255, 0.4); }
+      .stat span { color: var(--muted); font-size: 12px; }
+      .stat strong { display: block; margin-top: 4px; font-size: 1.55rem; }
+      .stat.is-pending strong { color: var(--warning); }
+      .stat.is-processing strong { color: var(--brand); }
+      .stat.is-resolved strong { color: var(--success); }
+
+      .filters {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 10px;
+        padding: 14px;
+        margin-bottom: 16px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--panel);
+      }
+      .filters .field { margin: 0; }
+      .filters .wide { grid-column: span 2; }
+      .filters .actions { display: flex; align-items: end; gap: 8px; }
+
+      .fb-list { display: grid; gap: 12px; }
+      .fb-card {
+        padding: 18px 20px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: linear-gradient(160deg, var(--panel), rgba(5, 8, 15, 0.35));
+      }
+      .fb-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 9px;
+        margin-bottom: 9px;
+      }
+      .fb-id { color: var(--faint); font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; }
+      .fb-time { margin-left: auto; color: var(--faint); font-size: 11.5px; }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 2px 8px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        font-size: 11px;
+        color: var(--muted);
+        background: var(--panel-2);
+      }
+      .badge.status-pending { color: var(--warning); border-color: rgba(242, 181, 68, 0.3); }
+      .badge.status-processing { color: var(--brand); border-color: rgba(79, 140, 255, 0.35); }
+      .badge.status-resolved { color: var(--success); border-color: rgba(47, 191, 113, 0.35); }
+      .badge.type-bug { color: #ff8a95; }
+      .badge.type-feature { color: #7fb2ff; }
+      .badge.type-performance { color: #e0b35d; }
+      .fb-card h3 { margin: 0 0 7px; font-size: 1rem; }
+      .fb-content {
+        margin: 0 0 12px;
+        color: #c6d2e6;
+        font-size: 13px;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+      .fb-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 18px;
+        color: var(--faint);
+        font-size: 12px;
+        margin-bottom: 10px;
+      }
+      .fb-meta strong { color: var(--muted); font-weight: 500; }
+      .fb-details { margin-bottom: 12px; }
+      .fb-details summary { color: var(--faint); font-size: 12px; cursor: pointer; }
+      .fb-details pre {
+        margin: 8px 0 0;
+        padding: 10px 12px;
+        border-radius: 9px;
+        background: rgba(0, 0, 0, 0.25);
+        color: var(--muted);
+        font-size: 11.5px;
+        white-space: pre-wrap;
+        word-break: break-all;
+      }
+      .fb-actions {
+        display: grid;
+        grid-template-columns: 150px minmax(0, 1fr) auto;
+        gap: 9px;
+        align-items: start;
+        padding-top: 12px;
+        border-top: 1px dashed var(--line);
+      }
+      .fb-actions textarea { min-height: 42px; resize: vertical; }
+      .fb-buttons { display: flex; gap: 8px; align-items: center; }
+
+      .empty, .loading {
+        padding: 46px 20px;
+        text-align: center;
+        color: var(--faint);
+        border: 1px dashed var(--line);
+        border-radius: var(--radius);
+      }
+      .pager {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        margin-top: 20px;
+        color: var(--muted);
+        font-size: 12.5px;
+      }
+      .error-banner {
+        margin-bottom: 14px;
+        padding: 10px 14px;
+        border: 1px solid rgba(239, 91, 107, 0.35);
+        border-radius: 10px;
+        background: rgba(239, 91, 107, 0.08);
+        color: var(--danger);
+        font-size: 12.5px;
+      }
+      .toast {
+        position: fixed;
+        right: 22px;
+        bottom: 22px;
+        max-width: 340px;
+        padding: 10px 14px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--panel-2);
+        box-shadow: 0 14px 40px rgba(0, 0, 0, 0.4);
+        font-size: 12.5px;
+        opacity: 0;
+        transform: translateY(8px);
+        pointer-events: none;
+        transition: opacity 0.2s ease, transform 0.2s ease;
+      }
+      .toast.is-visible { opacity: 1; transform: translateY(0); }
+      .toast.is-error { color: var(--danger); }
+
+      @media (max-width: 900px) {
+        .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .filters .wide { grid-column: span 2; }
+        .fb-actions { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="login-wrap" id="loginView">
+      <form class="login-card" id="loginForm">
+        <h1>反馈管理后台</h1>
+        <p>小肥鱼官网 · 仅限维护者访问</p>
+        <div class="field">
+          <label for="password">管理密码</label>
+          <input id="password" type="password" autocomplete="current-password" required />
+        </div>
+        <div class="login-error" id="loginError"></div>
+        <button class="btn btn-primary" type="submit" id="loginButton">登录</button>
+      </form>
+    </div>
+
+    <div class="shell" id="dashboardView" hidden>
+      <header class="topbar">
+        <div>
+          <h1>反馈管理</h1>
+          <p>查看、筛选并处理官网提交的反馈</p>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-sm" type="button" id="refreshButton">刷新</button>
+          <button class="btn btn-sm" type="button" id="exportButton">导出 CSV</button>
+          <button class="btn btn-sm btn-danger" type="button" id="logoutButton">退出登录</button>
+        </div>
+      </header>
+
+      <div class="error-banner" id="errorBanner" hidden></div>
+
+      <section class="stats">
+        <div class="stat is-pending" data-status="pending"><span>待处理</span><strong id="countPending">0</strong></div>
+        <div class="stat is-processing" data-status="processing"><span>处理中</span><strong id="countProcessing">0</strong></div>
+        <div class="stat is-resolved" data-status="resolved"><span>已解决</span><strong id="countResolved">0</strong></div>
+        <div class="stat" data-status="all"><span>全部反馈</span><strong id="countTotal">0</strong></div>
+      </section>
+
+      <section class="filters">
+        <div class="field">
+          <label for="filterType">类型</label>
+          <select id="filterType">
+            <option value="all">全部类型</option>
+            <option value="bug">Bug / 异常</option>
+            <option value="feature">功能建议</option>
+            <option value="performance">性能 / 卡顿</option>
+            <option value="other">其他</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="filterStatus">状态</label>
+          <select id="filterStatus">
+            <option value="all">全部状态</option>
+            <option value="pending">待处理</option>
+            <option value="processing">处理中</option>
+            <option value="resolved">已解决</option>
+          </select>
+        </div>
+        <div class="field wide">
+          <label for="filterQuery">搜索</label>
+          <input id="filterQuery" type="search" placeholder="标题、描述、联系方式或编号" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="filterFrom">开始日期</label>
+          <input id="filterFrom" type="date" />
+        </div>
+        <div class="field">
+          <label for="filterTo">结束日期</label>
+          <input id="filterTo" type="date" />
+        </div>
+        <div class="field">
+          <label for="filterSort">排序</label>
+          <select id="filterSort">
+            <option value="createdAt-desc">最新提交</option>
+            <option value="createdAt-asc">最早提交</option>
+            <option value="updatedAt-desc">最近更新</option>
+          </select>
+        </div>
+      </section>
+
+      <div class="loading" id="loadingBox">正在加载反馈…</div>
+      <section class="fb-list" id="feedbackList" hidden></section>
+      <div class="empty" id="emptyBox" hidden>没有符合条件的反馈</div>
+
+      <div class="pager" id="pager" hidden>
+        <button class="btn btn-sm" type="button" id="prevPage">上一页</button>
+        <span id="pageInfo"></span>
+        <button class="btn btn-sm" type="button" id="nextPage">下一页</button>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+      (() => {
+        "use strict";
+
+        const TYPE_LABELS = {
+          bug: "Bug / 异常",
+          feature: "功能建议",
+          performance: "性能 / 卡顿",
+          other: "其他",
+        };
+        const STATUS_LABELS = {
+          pending: "待处理",
+          processing: "处理中",
+          resolved: "已解决",
+        };
+
+        const state = {
+          csrf: "",
+          page: 1,
+          pageSize: 20,
+          total: 0,
+          loading: false,
+        };
+
+        const loginView = document.getElementById("loginView");
+        const dashboardView = document.getElementById("dashboardView");
+        const loginForm = document.getElementById("loginForm");
+        const loginError = document.getElementById("loginError");
+        const loginButton = document.getElementById("loginButton");
+        const passwordInput = document.getElementById("password");
+        const errorBanner = document.getElementById("errorBanner");
+        const loadingBox = document.getElementById("loadingBox");
+        const feedbackList = document.getElementById("feedbackList");
+        const emptyBox = document.getElementById("emptyBox");
+        const pager = document.getElementById("pager");
+        const pageInfo = document.getElementById("pageInfo");
+        const toast = document.getElementById("toast");
+
+        const filterType = document.getElementById("filterType");
+        const filterStatus = document.getElementById("filterStatus");
+        const filterQuery = document.getElementById("filterQuery");
+        const filterFrom = document.getElementById("filterFrom");
+        const filterTo = document.getElementById("filterTo");
+        const filterSort = document.getElementById("filterSort");
+
+        let toastTimer = null;
+        let searchTimer = null;
+
+        function showToast(message, isError) {
+          toast.textContent = message;
+          toast.className = `toast is-visible${isError ? " is-error" : ""}`;
+          window.clearTimeout(toastTimer);
+          toastTimer = window.setTimeout(() => {
+            toast.className = "toast";
+          }, 2600);
+        }
+
+        function showError(message) {
+          errorBanner.textContent = message;
+          errorBanner.hidden = false;
+        }
+
+        function clearError() {
+          errorBanner.hidden = true;
+          errorBanner.textContent = "";
+        }
+
+        function showLogin() {
+          state.csrf = "";
+          dashboardView.hidden = true;
+          loginView.hidden = false;
+          passwordInput.focus();
+        }
+
+        function showDashboard() {
+          loginView.hidden = true;
+          dashboardView.hidden = false;
+        }
+
+        async function api(path, options = {}) {
+          const method = options.method || "GET";
+          const headers = { Accept: "application/json" };
+          if (options.body) headers["Content-Type"] = "application/json";
+          if (state.csrf && method !== "GET") headers["X-CSRF-Token"] = state.csrf;
+
+          const response = await fetch(path, {
+            ...options,
+            method,
+            headers,
+            credentials: "same-origin",
+          });
+
+          let data = {};
+          try {
+            data = await response.json();
+          } catch (error) {
+            data = {};
+          }
+
+          if (response.status === 401) {
+            showLogin();
+            throw new Error("登录已过期，请重新登录");
+          }
+          if (!response.ok || data.ok === false) {
+            throw new Error((data.error && data.error.message) || `请求失败（HTTP ${response.status}）`);
+          }
+          return data;
+        }
+
+        function buildQuery() {
+          const params = new URLSearchParams();
+          if (filterType.value !== "all") params.set("type", filterType.value);
+          if (filterStatus.value !== "all") params.set("status", filterStatus.value);
+          if (filterQuery.value.trim()) params.set("q", filterQuery.value.trim());
+          if (filterFrom.value) params.set("from", filterFrom.value);
+          if (filterTo.value) params.set("to", filterTo.value);
+
+          const [sort, order] = filterSort.value.split("-");
+          params.set("sort", sort);
+          params.set("order", order);
+          params.set("page", String(state.page));
+          params.set("pageSize", String(state.pageSize));
+          return params;
+        }
+
+        function element(tag, className, text) {
+          const node = document.createElement(tag);
+          if (className) node.className = className;
+          if (text !== undefined) node.textContent = text;
+          return node;
+        }
+
+        function formatTime(value) {
+          if (!value) return "";
+          const date = new Date(value);
+          if (Number.isNaN(date.getTime())) return value;
+          return date.toLocaleString("zh-CN", { hour12: false });
+        }
+
+        function renderCounts(counts) {
+          document.getElementById("countPending").textContent = String(counts.pending || 0);
+          document.getElementById("countProcessing").textContent = String(counts.processing || 0);
+          document.getElementById("countResolved").textContent = String(counts.resolved || 0);
+          document.getElementById("countTotal").textContent = String(counts.total || 0);
+        }
+
+        function statusBadge(status) {
+          return element("span", `badge status-${status}`, STATUS_LABELS[status] || status);
+        }
+
+        function typeBadge(type) {
+          return element("span", `badge type-${type}`, TYPE_LABELS[type] || type);
+        }
+
+        async function saveItem(item, statusSelect, noteInput, button) {
+          button.disabled = true;
+          try {
+            const data = await api(`/api/admin/feedback/${encodeURIComponent(item.id)}`, {
+              method: "PATCH",
+              body: JSON.stringify({ status: statusSelect.value, note: noteInput.value.trim() }),
+            });
+            Object.assign(item, data.item);
+            showToast(`已更新 ${item.id}`);
+            await load();
+          } catch (error) {
+            showToast(error.message, true);
+          } finally {
+            button.disabled = false;
+          }
+        }
+
+        async function deleteItem(item) {
+          if (!window.confirm(`确定删除反馈 ${item.id}？此操作不可恢复。`)) return;
+          try {
+            await api(`/api/admin/feedback/${encodeURIComponent(item.id)}`, { method: "DELETE" });
+            showToast(`已删除 ${item.id}`);
+            await load();
+          } catch (error) {
+            showToast(error.message, true);
+          }
+        }
+
+        function renderItem(item) {
+          const card = element("article", "fb-card");
+
+          const head = element("div", "fb-head");
+          head.append(element("span", "fb-id", item.id), typeBadge(item.type), statusBadge(item.status));
+          head.append(element("span", "fb-time", formatTime(item.createdAt)));
+
+          const title = element("h3", "", item.title);
+          const content = element("p", "fb-content", item.content);
+
+          const meta = element("div", "fb-meta");
+          const contact = element("span", "", `联系方式：${item.contact || "未填写"}`);
+          const ip = element("span", "", `IP：${item.ip || "未知"}`);
+          const updated = element("span", "", `更新：${formatTime(item.updatedAt)}`);
+          meta.append(contact, ip, updated);
+
+          card.append(head, title, content, meta);
+
+          if (item.systemInfo) {
+            const details = element("details", "fb-details");
+            details.append(element("summary", "", "查看环境信息"), element("pre", "", item.systemInfo));
+            card.append(details);
+          }
+
+          const actions = element("div", "fb-actions");
+
+          const statusSelect = element("select");
+          for (const [value, label] of Object.entries(STATUS_LABELS)) {
+            const option = element("option", "", label);
+            option.value = value;
+            if (value === item.status) option.selected = true;
+            statusSelect.appendChild(option);
+          }
+
+          const noteInput = element("textarea");
+          noteInput.placeholder = "处理备注（可选，最多 1000 字）";
+          noteInput.maxLength = 1000;
+          noteInput.value = item.note || "";
+
+          const buttons = element("div", "fb-buttons");
+          const saveButton = element("button", "btn btn-sm btn-primary", "保存");
+          saveButton.type = "button";
+          saveButton.addEventListener("click", () =>
+            saveItem(item, statusSelect, noteInput, saveButton)
+          );
+
+          const deleteButton = element("button", "btn btn-sm btn-danger", "删除");
+          deleteButton.type = "button";
+          deleteButton.addEventListener("click", () => deleteItem(item));
+
+          buttons.append(saveButton, deleteButton);
+          actions.append(statusSelect, noteInput, buttons);
+          card.append(actions);
+          return card;
+        }
+
+        async function load() {
+          if (state.loading) return;
+          state.loading = true;
+          clearError();
+          loadingBox.hidden = false;
+          feedbackList.hidden = true;
+          emptyBox.hidden = true;
+          pager.hidden = true;
+
+          try {
+            const data = await api(`/api/admin/feedback?${buildQuery().toString()}`);
+            state.total = data.total || 0;
+            renderCounts(data.counts || {});
+
+            feedbackList.textContent = "";
+            for (const item of data.items || []) {
+              feedbackList.appendChild(renderItem(item));
+            }
+
+            loadingBox.hidden = true;
+            if (!data.items || data.items.length === 0) {
+              emptyBox.hidden = false;
+            } else {
+              feedbackList.hidden = false;
+            }
+
+            const totalPages = Math.max(1, Math.ceil(state.total / state.pageSize));
+            if (state.page > totalPages) {
+              state.page = totalPages;
+              state.loading = false;
+              await load();
+              return;
+            }
+
+            pageInfo.textContent = `第 ${state.page} / ${totalPages} 页 · 共 ${state.total} 条`;
+            document.getElementById("prevPage").disabled = state.page <= 1;
+            document.getElementById("nextPage").disabled = state.page >= totalPages;
+            pager.hidden = data.total === 0;
+          } catch (error) {
+            loadingBox.hidden = true;
+            showError(error.message);
+          } finally {
+            state.loading = false;
+          }
+        }
+
+        async function checkSession() {
+          try {
+            const data = await api("/api/admin/session");
+            if (data.authenticated) {
+              state.csrf = data.csrf;
+              showDashboard();
+              await load();
+            } else {
+              showLogin();
+            }
+          } catch {
+            showLogin();
+          }
+        }
+
+        loginForm.addEventListener("submit", async (event) => {
+          event.preventDefault();
+          loginError.textContent = "";
+          loginButton.disabled = true;
+          try {
+            const data = await api("/api/admin/login", {
+              method: "POST",
+              body: JSON.stringify({ password: passwordInput.value }),
+            });
+            state.csrf = data.csrf;
+            passwordInput.value = "";
+            showDashboard();
+            await load();
+          } catch (error) {
+            loginError.textContent = error.message;
+          } finally {
+            loginButton.disabled = false;
+          }
+        });
+
+        document.getElementById("logoutButton").addEventListener("click", async () => {
+          try {
+            await api("/api/admin/logout", { method: "POST" });
+          } catch {
+            /* 退出失败也回到登录页 */
+          }
+          showLogin();
+          showToast("已退出登录");
+        });
+
+        document.getElementById("refreshButton").addEventListener("click", () => load());
+
+        document.getElementById("exportButton").addEventListener("click", () => {
+          const params = buildQuery();
+          params.delete("page");
+          params.delete("pageSize");
+          window.location.href = `/api/admin/export.csv?${params.toString()}`;
+        });
+
+        document.getElementById("prevPage").addEventListener("click", () => {
+          if (state.page > 1) {
+            state.page -= 1;
+            load();
+          }
+        });
+
+        document.getElementById("nextPage").addEventListener("click", () => {
+          state.page += 1;
+          load();
+        });
+
+        for (const node of [filterType, filterStatus, filterFrom, filterTo, filterSort]) {
+          node.addEventListener("change", () => {
+            state.page = 1;
+            load();
+          });
+        }
+
+        filterQuery.addEventListener("input", () => {
+          window.clearTimeout(searchTimer);
+          searchTimer = window.setTimeout(() => {
+            state.page = 1;
+            load();
+          }, 350);
+        });
+
+        document.querySelectorAll(".stat").forEach((node) => {
+          node.addEventListener("click", () => {
+            filterStatus.value = node.dataset.status;
+            state.page = 1;
+            load();
+          });
+        });
+
+        checkSession();
+      })();
+    </script>
+  </body>
+</html>
