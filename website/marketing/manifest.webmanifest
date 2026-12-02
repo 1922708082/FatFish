@@ -1,0 +1,19 @@
+{
+  "name": "小肥鱼 FatFish",
+  "short_name": "小肥鱼",
+  "description": "为 PC 玩家打造的本地游戏工具箱：硬件监控、系统优化、显示增强、游戏辅助、音乐播放器与 Steam 库管理。",
+  "lang": "zh-CN",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#05080f",
+  "theme_color": "#05080f",
+  "icons": [
+    {
+      "src": "assets/images/favicon.png",
+      "sizes": "256x256",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

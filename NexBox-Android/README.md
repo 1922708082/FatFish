@@ -1,20 +1,20 @@
 <p align="center">
-  <img src="docs/banner-1.png" alt="新境盒" width="820" style="">
+  <img src="docs/banner-1.png" alt="小肥鱼" width="820" style="">
 </p>
 
-<h1 align="center">新境盒-安卓端</h1>
+<h1 align="center">小肥鱼-安卓端</h1>
 
 <p align="center">
-  <a href="https://gitcode.com/MuLiuSaMa/NexBox-Android-Update/releases">
+  <a href="#">
     <img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-APK%20%E5%8F%91%E5%B8%83%E9%A1%B5-1677FF?style=flat-square&amp;logo=gitcode" alt="下载">
   </a>
   <img src="https://img.shields.io/badge/Android-8.0%2B-3ddc84?style=flat-square&amp;logo=android" alt="Android">
   <img src="https://img.shields.io/badge/Kotlin-2.4.10-7f52ff?style=flat-square&amp;logo=kotlin" alt="Kotlin">
   <img src="https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285f4?style=flat-square&amp;logo=android" alt="Compose">
-  <img src="https://img.shields.io/badge/license-GPL--3.0-green?style=flat-square" alt="License">
+  <img src="https://img.shields.io/badge/license-AGPL--3.0-green?style=flat-square" alt="AGPL-3.0">
 </p>
 
-新境盒（NexBox）的安卓 App，与 [NexBox PC 端](../README.md)在同一局域网内配对，用手机查看电脑、互传文件、掌握游戏资讯。Kotlin + Jetpack Compose 原生开发，整机采用液态玻璃视觉语言。
+小肥鱼（FatFish）的安卓 App，与 [FatFish PC 端](../README.md)在同一局域网内配对，用手机查看电脑、互传文件、掌握游戏资讯。Kotlin + Jetpack Compose 原生开发，整机采用液态玻璃视觉语言。
 
 > 本目录随主仓库分发维护，即主仓库的 `NexBox-Android/` 子目录。
 
@@ -40,11 +40,11 @@
 | 项目 | 要求 |
 | --- | --- |
 | **操作系统** | Android 8.0 及以上（液态玻璃需13.0及以上） |
-| **配对设备** | 同一局域网内运行 NexBox 的 Windows 电脑 |
+| **配对设备** | 同一局域网内运行 FatFish 的 Windows 电脑 |
 
 ## 下载
 
-前往 [GitCode 发布页](https://gitcode.com/MuLiuSaMa/NexBox-Android-Update/releases)下载最新安装包（`nexbox_android_<版本号>.apk`）。
+发布页配置完成后在此补充安装包下载地址（APK 命名建议为 `fatfish_android_<版本号>.apk`）。
 
 应用内置自动更新：新版本发布后，启动时自动检查并在应用内完成下载安装。
 
@@ -61,8 +61,8 @@
 
 ```bash
 # 1. 克隆主仓库
-git clone https://github.com/MuLiuSaMa/NexBox.git
-cd NexBox/NexBox-Android
+git clone <你的仓库地址>
+cd FatFish/NexBox-Android
 
 # 2. 构建 Debug 包
 ./gradlew assembleDebug
@@ -93,7 +93,7 @@ NexBox-Android/
 │       ├── data/                 # 网络客户端、设备信息、配对会话等
 │       ├── overlay/              # 悬浮窗服务（悬浮框 / 辅助准心）
 │       ├── ui/screen/            # 各页面
-│       └── update/               # 应用内更新（GitCode Releases）
+│       └── update/               # 应用内更新
 ├── backdrop/                     # 液态玻璃库（vendor 自 Kyant0/AndroidLiquidGlass 源码）
 ├── tools/                        # 数据转换脚本
 └── gradle/                       # Gradle Wrapper

@@ -1,6 +1,6 @@
 {
   "common": {
-    "appName": "NexBox",
+    "appName": "FatFish",
     "appFullName": "New Horizon Box",
     "description": "Surveillance des performances multiplateforme (Tauri + Next.js + Service de capteur)",
     "close": "Fermer",
@@ -13,7 +13,7 @@
     "list": "Vue liste"
   },
   "onboarding": {
-    "title": "Bienvenue sur NexBox",
+    "title": "Bienvenue sur FatFish",
     "subtitle": "Commençons",
     "step": "Étape",
     "steps": {
@@ -29,7 +29,7 @@
       },
       "complete": {
         "title": "Prêt !",
-        "description": "Vous avez terminé toute la configuration. Commencez à utiliser NexBox maintenant !",
+        "description": "Vous avez terminé toute la configuration. Commencez à utiliser FatFish maintenant !",
         "button": "Commencer"
       }
     }
@@ -91,7 +91,7 @@
     "lockedDesc": "Les paramètres avancés du processeur affectent les stratégies d'alimentation de bas niveau et peuvent avoir un impact sur la consommation, la température et la durée de vie du matériel. Vous pouvez consulter les valeurs actuelles mais pas les modifier tant que c'est verrouillé.",
     "unlockButton": "Déverrouiller les paramètres avancés",
     "disclaimerTitle": "Avertissement",
-    "disclaimerText": "Les paramètres avancés du processeur modifient directement les paramètres de bas niveau de votre plan d'alimentation Windows, ce qui peut affecter la stabilité du système, la consommation et la durée de vie du matériel. NexBox n'est pas responsable des conséquences. Assurez-vous de comprendre chaque paramètre avant de le modifier et notez les valeurs actuelles pour pouvoir les restaurer.",
+    "disclaimerText": "Les paramètres avancés du processeur modifient directement les paramètres de bas niveau de votre plan d'alimentation Windows, ce qui peut affecter la stabilité du système, la consommation et la durée de vie du matériel. FatFish n'est pas responsable des conséquences. Assurez-vous de comprendre chaque paramètre avant de le modifier et notez les valeurs actuelles pour pouvoir les restaurer.",
     "agreeCheck": "Je comprends les risques et j'accepte de déverrouiller",
     "cancel": "Annuler",
     "confirmUnlock": "Accepter et déverrouiller",
@@ -627,7 +627,7 @@
         "restored": "Isolation des cœurs restaurée",
         "applyResult": "{{modified}} processus modifiés, {{failed}} échecs",
         "failedList": "Processus en échec",
-        "permissionHint": "Astuce : si beaucoup de processus échouent, exécutez NexBox en administrateur puis réessayez.",
+        "permissionHint": "Astuce : si beaucoup de processus échouent, exécutez FatFish en administrateur puis réessayez.",
         "activeState": "Isolation des cœurs active",
         "idleState": "Aucune isolation de cœurs active",
         "isolatedMaskLabel": "Masque d'isolation",
@@ -637,8 +637,8 @@
         "saveRuleBtn": "Enregistrer",
         "ruleNameRequired": "Veuillez saisir un nom de règle",
         "ruleNamePlaceholder": "Saisir un nom",
-        "autoApply": "Auto au démarrage de NexBox",
-        "autoApplyHint": "Appliquer cette règle au démarrage de NexBox",
+        "autoApply": "Auto au démarrage de FatFish",
+        "autoApplyHint": "Appliquer cette règle au démarrage de FatFish",
         "autoApplyBadge": "Auto",
         "restoreRule": "Restaurer",
         "activeBadge": "Actif",
@@ -651,7 +651,7 @@
     }
   },
   "home": {
-    "title": "Bienvenue sur NexBox",
+    "title": "Bienvenue sur FatFish",
     "welcome": "Bienvenue",
     "selectTools": "Sélectionner les outils rapides",
     "todayPopularity": "Popularité du jour",
@@ -865,7 +865,7 @@
     "title": "Filtre d'affichage",
     "enable": "Activer le filtre",
     "presets": "Préréglages",
-    "groupNexbox": "NexBox",
+    "groupNexbox": "FatFish",
     "groupChampion": "Réglage Champion",
     "shadowBoost": "Renfort des ombres",
     "currentSettings": "Paramètres actuels",
@@ -1559,7 +1559,7 @@
     "failed": "Échec de l'opération",
     "loadFailed": "Impossible de lire les infos du CPU",
     "restartHint": "Remarque : le nom est stocké dans une clé de registre volatile, un redémarrage restaure donc automatiquement l'original. Vous pouvez aussi cliquer sur « Restaurer le nom d'origine » à tout moment.",
-    "adminHint": "L'écriture dans le registre nécessite des droits administrateur. En cas d'échec, lancez NexBox en administrateur."
+    "adminHint": "L'écriture dans le registre nécessite des droits administrateur. En cas d'échec, lancez FatFish en administrateur."
   },
   "psoCache": {
     "title": "Nettoyage du cache PSO",
@@ -1665,7 +1665,7 @@
       },
       "startup": "Démarrage",
       "autoStartLabel": "Lancer au démarrage",
-      "autoStartDesc": "Lancer NexBox automatiquement au démarrage du système",
+      "autoStartDesc": "Lancer FatFish automatiquement au démarrage du système",
       "autoStartEnabled": "Lancement au démarrage activé",
       "autoStartDisabled": "Lancement au démarrage désactivé",
       "autoStartError": "Échec de la configuration du démarrage automatique",
@@ -1775,13 +1775,13 @@
     },
     "sponsorSettings": {
       "title": "Soutenir le développeur",
-      "description": "Si vous trouvez NexBox utile, offrez un café à l'auteur ☕",
+      "description": "Si vous trouvez FatFish utile, offrez un café à l'auteur ☕",
       "wechat": "WeChat Pay",
       "alipay": "Alipay",
       "thankYou": "Merci pour votre soutien !",
       "placeholder": "Veuillez ajouter l'image du code QR",
       "sponsorList": {
-        "title": "Liste des sponsors (NexBox, MeowCode, OpenMD, LingTab)",
+        "title": "Liste des sponsors",
         "loading": "Chargement...",
         "error": "Échec du chargement",
         "empty": "Aucun sponsor pour l'instant"
@@ -2042,7 +2042,7 @@
     "installFailed": "Échec de l'installation",
     "uninstallSuccess": "Désinstallation réussie",
     "uninstallFailed": "Échec de la désinstallation",
-    "installHint": "L'installation du pilote nécessite des privilèges d'administrateur. Veuillez exécuter NexBox en tant qu'administrateur.",
+    "installHint": "L'installation du pilote nécessite des privilèges d'administrateur. Veuillez exécuter FatFish en tant qu'administrateur.",
     "eqEngine": "Moteur EQ",
     "eqEngineDesc": "Démarrer le moteur de traitement audio pour appliquer les effets EQ",
     "running": "En cours",

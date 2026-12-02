@@ -1,8 +1,8 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "UninstNexBox",
-  "version": "10.0.0",
-  "identifier": "com.nexbox.uninstaller",
+  "productName": "UninstFatFish",
+  "version": "0.0.1",
+  "identifier": "com.fatfish.uninstaller",
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:1421",
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "新境盒 卸载程序",
+        "title": "小肥鱼 卸载程序",
         "width": 720,
         "height": 450,
         "minWidth": 720,

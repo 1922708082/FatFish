@@ -15,7 +15,7 @@ pub fn ensure_sensor_monitor_window(
     }
 
     let builder = WebviewWindowBuilder::new(app, label, WebviewUrl::App("sensor-monitor".into()))
-        .title("NexBox 传感器监控")
+        .title("小肥鱼 传感器监控")
         // 与其它窗口保持一致的 WebView2 参数（禁用 Chromium 自动媒体会话，避免与 smtc.rs 会话重复）
         .additional_browser_args(crate::MAIN_BROWSER_ARGS)
         .inner_size(1000.0, 700.0)

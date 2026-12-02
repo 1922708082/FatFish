@@ -16,7 +16,7 @@ use tauri::Manager;
 
 /// 缓存根目录：`%LOCALAPPDATA%\NexBox`
 fn cache_root_dir() -> Option<std::path::PathBuf> {
-    dirs::data_local_dir().map(|p| p.join("NexBox"))
+    dirs::data_local_dir().map(|p| p.join("FatFish"))
 }
 
 /// 是否为 WebView2 运行时数据目录（EBWebView）

@@ -1,7 +1,7 @@
 {
   "common": {
-    "appName": "NexBox",
-    "appFullName": "新境盒",
+    "appName": "FatFish",
+    "appFullName": "小肥鱼",
     "description": "跨平台性能监控（Tauri + Next.js + 传感器服务）",
     "close": "关闭",
     "cancel": "取消",
@@ -15,7 +15,7 @@
     "list": "列表视图"
   },
   "onboarding": {
-    "title": "欢迎使用新境盒",
+    "title": "欢迎使用小肥鱼",
     "subtitle": "让我们一起开始",
     "step": "步骤",
     "steps": {
@@ -31,7 +31,7 @@
       },
       "complete": {
         "title": "一切就绪！",
-        "description": "您已经完成了所有设置，现在开始使用新境盒吧！",
+        "description": "您已经完成了所有设置，现在开始使用小肥鱼吧！",
         "button": "开始使用"
       }
     }
@@ -163,7 +163,7 @@
     "lockedDesc": "处理器高级设置涉及系统底层电源策略，可能影响功耗、温度与硬件寿命。解锁前仅可查看当前值，无法修改。",
     "unlockButton": "解锁高级设置",
     "disclaimerTitle": "免责声明",
-    "disclaimerText": "处理器高级设置将直接修改 Windows 电源方案中的底层参数，可能影响系统稳定性、功耗与硬件寿命。NexBox 不对由此产生的任何后果负责。请确保您了解每项设置的作用后再进行修改，并建议在操作前记录当前值以便恢复。",
+    "disclaimerText": "处理器高级设置将直接修改 Windows 电源方案中的底层参数，可能影响系统稳定性、功耗与硬件寿命。FatFish 不对由此产生的任何后果负责。请确保您了解每项设置的作用后再进行修改，并建议在操作前记录当前值以便恢复。",
     "agreeCheck": "我已了解相关风险，同意并解锁",
     "cancel": "取消",
     "confirmUnlock": "同意并解锁",
@@ -640,7 +640,7 @@
         "restored": "核心隔离已恢复",
         "applyResult": "成功修改 {{modified}} 个进程，失败 {{failed}} 个",
         "failedList": "失败进程",
-        "permissionHint": "提示：如失败进程较多，请以管理员身份运行 NexBox 后重试。",
+        "permissionHint": "提示：如失败进程较多，请以管理员身份运行 FatFish 后重试。",
         "activeState": "核心隔离已生效",
         "idleState": "当前未启用核心隔离",
         "isolatedMaskLabel": "隔离核心掩码",
@@ -650,8 +650,8 @@
         "saveRuleBtn": "保存规则",
         "ruleNameRequired": "请输入规则名称",
         "ruleNamePlaceholder": "输入名称",
-        "autoApply": "启动新境盒自动应用",
-        "autoApplyHint": "勾选后启动新境盒时自动应用此隔离规则",
+        "autoApply": "启动小肥鱼自动应用",
+        "autoApplyHint": "勾选后启动小肥鱼时自动应用此隔离规则",
         "autoApplyBadge": "自动",
         "restoreRule": "恢复",
         "activeBadge": "生效中",
@@ -664,7 +664,7 @@
     }
   },
   "home": {
-    "title": "欢迎使用新境盒",
+    "title": "欢迎使用小肥鱼",
     "welcome": "欢迎",
     "selectTools": "选择快捷工具",
     "todayPopularity": "今日人气",
@@ -727,7 +727,7 @@
     },
     "remoteAccess": {
       "cardTitle": "手机远程",
-      "cardSubtitle": "新境盒-安卓端连接到PC"
+      "cardSubtitle": "小肥鱼-安卓端连接到PC"
     }
   },
   "gameLauncher": {
@@ -976,7 +976,7 @@
       "close": "关闭",
       "confirmInstall": "信任并下载",
       "unknownAuthor": "未知用户",
-      "trustWarning": "社区工具由社区用户提交，无法保证安全性，NexBox 不对此负责。仅当你信任",
+      "trustWarning": "社区工具由社区用户提交，无法保证安全性，FatFish 不对此负责。仅当你信任",
       "deleteTitle": "删除社区工具",
       "deleteDesc": "将创建删除 Pull Request，审核通过后从社区移除。已安装用户不受影响。",
       "confirmDelete": "确认删除",
@@ -1025,7 +1025,7 @@
     "title": "显示器滤镜",
     "enable": "启用滤镜",
     "presets": "预设模式",
-    "groupNexbox": "新境盒",
+    "groupNexbox": "小肥鱼",
     "groupChampion": "冠军调试",
     "currentSettings": "当前设置",
     "colorTemperature": "色温",
@@ -1199,13 +1199,13 @@
   "overlayPanel": {
     "remoteAccess": {
       "title": "手机远程连接",
-      "control": "远程控制（新境盒-安卓端）",
-      "controlDesc": "开启后新境盒-安卓端可扫码/搜索配对并远程控制已授权的精选功能",
+      "control": "远程控制（小肥鱼-安卓端）",
+      "controlDesc": "开启后小肥鱼-安卓端可扫码/搜索配对并远程控制已授权的精选功能",
       "browser": "浏览器只读监控",
       "browserDesc": "无需配对，手机浏览器打开下方地址、输入访问码即可实时查看硬件数值",
       "codeExpires": "有效期剩余",
       "discoveryHint": "手机在 App 内点「搜索设备」即可自动发现本机；也可直接扫描二维码连接。",
-      "apkHint": "新境盒-安卓端安装包可在官网或QQ群文件获取",
+      "apkHint": "小肥鱼-安卓端安装包可在官网或QQ群文件获取",
       "pairedDevices": "已配对设备",
       "noDevices": "暂无已配对设备",
       "pairedHint": "点击设备下方的「文件互传」即可收发文件；新手机可通过「扫码添加新设备」接入",
@@ -2074,7 +2074,7 @@
       "checking": "检查中...",
       "installed": "已安装",
       "notInstalled": "未安装",
-      "description": "PawnIO 是一个可选的内核级驱动，安装后可以获取 CPU 温度、风扇转速等更详细的硬件信息。该驱动为可选组件，不安装不影响 NexBox 的其他功能。",
+      "description": "PawnIO 是一个可选的内核级驱动，安装后可以获取 CPU 温度、风扇转速等更详细的硬件信息。该驱动为可选组件，不安装不影响 FatFish 的其他功能。",
       "descriptionShort": "可选内核级驱动，提供 CPU 温度、风扇转速等更详细的硬件信息。",
       "install": "安装 PawnIO 驱动",
       "uninstall": "卸载驱动",
@@ -2105,7 +2105,7 @@
       "clearDataConfirm": "将清除全部数据并重置所有设置，此操作不可撤销。确认重置？",
       "confirmReset": "确认重置",
       "mediaKeysTitle": "键盘媒体键控制音乐（SMTC）",
-      "mediaKeysDesc": "关闭后同时停用系统媒体会话（SMTC）：音量浮层/锁屏不再显示新境盒，媒体键交还给其他软件",
+      "mediaKeysDesc": "关闭后同时停用系统媒体会话（SMTC）：音量浮层/锁屏不再显示小肥鱼，媒体键交还给其他软件",
       "islandExternalTitle": "灵动岛显示在桌面上",
       "islandExternalDesc": "开启后提示与播放岛移出主窗口，固定显示在屏幕顶部中央；主窗口隐藏到托盘后仍然可见，光标不在岛体上时自动鼠标穿透",
       "memorySavingTitle": "节约内存（缩小到托盘时销毁窗口）",
@@ -2200,7 +2200,7 @@
       },
       "startup": "启动",
       "autoStartLabel": "开机自启",
-      "autoStartDesc": "系统启动时自动运行 NexBox",
+      "autoStartDesc": "系统启动时自动运行 FatFish",
       "autoStartEnabled": "开机自启已开启",
       "autoStartDisabled": "开机自启已关闭",
       "autoStartError": "开机自启设置失败",
@@ -2341,13 +2341,13 @@
     },
     "sponsorSettings": {
       "title": "支持开发者",
-      "description": "如果您觉得 NexBox 对您有帮助，欢迎请作者喝杯咖啡 ☕",
+      "description": "如果您觉得 FatFish 对您有帮助，欢迎请作者喝杯咖啡 ☕",
       "wechat": "微信支付",
       "alipay": "支付宝",
       "thankYou": "感谢您的支持！",
       "placeholder": "请添加收款码图片",
       "sponsorList": {
-        "title": "赞助者名单（新境盒、MeowCode、OpenMD、LingTab）",
+        "title": "赞助者名单",
         "loading": "加载中...",
         "error": "加载失败",
         "empty": "暂无赞助者"
@@ -3185,7 +3185,7 @@
     "failed": "操作失败",
     "loadFailed": "读取 CPU 信息失败",
     "restartHint": "提示：名称保存在易失性注册表键中，重启后会自动变回原始名称；也可以随时点「还原原始名称」立即恢复。",
-    "adminHint": "写入注册表需要管理员权限，若提示失败，请以管理员身份重新运行 NexBox。"
+    "adminHint": "写入注册表需要管理员权限，若提示失败，请以管理员身份重新运行 FatFish。"
   },
   "psoCache": {
     "title": "PSO 缓存清理",
@@ -3542,7 +3542,7 @@
     "installFailed": "安装失败",
     "uninstallSuccess": "卸载成功",
     "uninstallFailed": "卸载失败",
-    "installHint": "安装驱动需要管理员权限，请以管理员身份运行 NexBox",
+    "installHint": "安装驱动需要管理员权限，请以管理员身份运行 FatFish",
     "eqEngine": "EQ 引擎",
     "eqEngineDesc": "启动音频处理引擎以应用 EQ 效果",
     "running": "运行中",

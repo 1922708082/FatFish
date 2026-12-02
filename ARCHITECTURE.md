@@ -21,7 +21,7 @@ NexBox 是基于 Tauri 2 的 Windows 桌面应用，采用「React 前端 + Rust
 └───────────┬───────────────────────────┬────────────┘
             │                           │
 ┌───────────▼────────────┐  ┌───────────▼────────────┐
-│ Windows 原生接口        │  │ NexBoxMonitor.exe      │
+│ Windows 原生接口        │  │ FatFishMonitor.exe      │
 │ 注册表 / WMI / NVML     │  │ .NET 4.8 + LHM         │
 │ NVAPI / Win32 API       │  │ JSON over stdin/stdout │
 └─────────────────────────┘  └────────────────────────┘
@@ -102,7 +102,7 @@ NexBox 是基于 Tauri 2 的 Windows 桌面应用，采用「React 前端 + Rust
 
 ### 3.5 硬件监控子进程（`monitor/`）
 
-`NexBoxMonitor.exe` 是基于 .NET Framework 4.8 与 LibreHardwareMonitorLib 的独立传感器进程：
+`FatFishMonitor.exe` 是基于 .NET Framework 4.8 与 LibreHardwareMonitorLib 的独立传感器进程：
 
 - 启动：Rust 端 `sensor::start_sensor_process` 在主进程就绪后拉起子进程。
 - 协议：Rust 通过 stdin 写入 JSON 读取命令，子进程通过 stdout 按行输出 JSON 结果。
@@ -132,7 +132,7 @@ NexBox 是基于 Tauri 2 的 Windows 桌面应用，采用「React 前端 + Rust
 
 ```
 页面组件 → invoke("get_cpu_load") → hardware.rs → sensor.rs
-        → NexBoxMonitor.exe stdin → LibreHardwareMonitorLib
+        → FatFishMonitor.exe stdin → LibreHardwareMonitorLib
         → stdout JSON → sensor.rs → 页面状态更新
 ```
 
@@ -167,7 +167,7 @@ NexBox 是基于 Tauri 2 的 Windows 桌面应用，采用「React 前端 + Rust
 ## 5. 目录结构
 
 ```
-NexBox/
+FatFish/
 ├── src/                      # React 前端
 │   ├── pages/                # 功能页面
 │   ├── components/           # UI 与业务组件
@@ -206,7 +206,7 @@ NexBox/
 - Release 构建关闭 DevTools，避免通过 WebView 调试接口调用本地 IPC 命令。
 - 核心功能离线可用；联网功能包括音乐平台、公告、更新检查、网速测试与匿名版本统计。
 - 需要管理员权限的系统优化操作在命令入口校验，失败时返回明确错误。
-- 项目使用 GPL-3.0 许可证，源码可审计。
+- 项目为 NexBox 的衍生作品，整体以 AGPL-3.0 分发（`LICENSE` + `LICENSE-AGPL` + `NOTICE`），源码可审计。
 
 ## 8. 测试与质量
 

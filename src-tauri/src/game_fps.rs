@@ -150,7 +150,7 @@ fn is_excluded_process(name: &str) -> bool {
         "taskmgr", "systemsettings", "windowsterminal", "cmd", "powershell",
         "catpawai", "textinputhost", "shell", "memory compression",
         "registry", "memcompression", "idle", "system", "ntoskrnl",
-        "interrupt", "dpcs", "nexbox",
+        "interrupt", "dpcs", "fatfish",
     ];
     let stem = strip_exe_suffix(name);
     EXCLUDED.iter().any(|e| stem.eq_ignore_ascii_case(e))
@@ -160,7 +160,7 @@ fn is_excluded_process(name: &str) -> bool {
 fn is_non_game_process(name: &str) -> bool {
     const NON_GAME_PROCESSES: &[&str] = &[
         "explorer.exe", "dwm.exe", "windowsterminal.exe", "cmd.exe",
-        "powershell.exe", "conhost.exe", "catpawai.exe", "nexbox.exe",
+        "powershell.exe", "conhost.exe", "catpawai.exe", "fatfish.exe",
         "msedgewebview2.exe", "searchhost.exe", "shellexperiencehost.exe",
         "sihost.exe", "ctfmon.exe", "textinputhost.exe",
         "applicationframehost.exe", "winlogon.exe", "fontdrvhost.exe",
@@ -353,7 +353,7 @@ mod etw {
 
     /// ETW 实时会话名（私有会话；停启/崩溃后靠「先停同名旧会话」防残留）
     fn session_name() -> Vec<u16> {
-        "NexBox_FPS\0".encode_utf16().collect()
+        "FatFish_FPS\0".encode_utf16().collect()
     }
 
     /// GUID 比较（windows-sys 0.59 的 GUID 未实现 PartialEq）
@@ -1047,7 +1047,13 @@ mod etw {
             let keep = run_etw_session();
 
             if !keep {
-                log::error!("FPS监控: ETW 会话无法建立/恢复，停止监控");
+                // run_etw_session 返回 false 既可能是会话建立失败，也可能是用户主动关闭。
+                // 只有仍处于活跃状态时才视为异常，避免把正常停止记成 ERROR。
+                if FPS_ACTIVE.load(Ordering::SeqCst) {
+                    log::error!("FPS监控: ETW 会话无法建立/恢复，停止监控");
+                } else {
+                    log::info!("FPS监控: 已停止");
+                }
                 break;
             }
             if !FPS_ACTIVE.load(Ordering::SeqCst) {

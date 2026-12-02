@@ -1,5 +1,5 @@
 ﻿# ============================================================
-# NexBox MSIX 侧载安装脚本（自动 UAC 提权版）
+# FatFish MSIX 侧载安装脚本（自动 UAC 提权版）
 # 直接双击运行：自动请求管理员权限 -> 导入证书 -> 安装 MSIX
 # ============================================================
 $ErrorActionPreference = "Stop"
@@ -11,10 +11,11 @@ if (-not $isAdmin) {
     exit
 }
 
-$WorkDir = "D:\NexBox\msix"
-$PfxPath = "$WorkDir\NexBoxTest.pfx"
-$CertPassword = "NexBoxTest"
-$PublisherCN = "CN=30F199CB-855A-42F4-96A9-F43088B508BF"
+$WorkDir = $PSScriptRoot
+$PfxPath = "$WorkDir\FatFishTest.pfx"
+$CertPassword = "FatFishTest"
+# 占位值：与 build-msix.ps1 的 -Publisher 保持一致；发布前替换为你自己的 Publisher ID
+$PublisherCN = "CN=REPLACE-WITH-YOUR-PUBLISHER-ID"
 
 try {
     # 1. 导入测试证书：TrustedPeople + 受信任的根（双库，签名链验证最稳）
@@ -32,11 +33,11 @@ try {
     # 2. 先移除旧包（同版本重装会报 0x80073CFB），再安装最新 MSIX
     $msix = Get-ChildItem "$WorkDir\*.msix" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
     if (-not $msix) { throw "未找到 MSIX 文件，请先运行 build-msix.ps1" }
-    Get-AppxPackage -Name "*NexBox*" -ErrorAction SilentlyContinue | Remove-AppxPackage -ErrorAction SilentlyContinue
+    Get-AppxPackage -Name "*FatFish*" -ErrorAction SilentlyContinue | Remove-AppxPackage -ErrorAction SilentlyContinue
     Add-AppxPackage -Path $msix.FullName
     Write-Host ""
     Write-Host "=== 安装成功：$($msix.Name) ===" -ForegroundColor Green
-    Write-Host "开始菜单搜索『新境盒』启动；卸载：设置 > 应用"
+    Write-Host "开始菜单搜索『小肥鱼』启动；卸载：设置 > 应用"
 } catch {
     Write-Host ""
     Write-Host "=== 安装失败 ===" -ForegroundColor Red

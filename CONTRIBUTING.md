@@ -1,12 +1,12 @@
 # 贡献指南
 
-感谢你对 NexBox（新境盒）的关注！欢迎以任何形式参与贡献：报告问题、提出建议、完善文档或提交代码。
+感谢你对 FatFish（小肥鱼）的关注！欢迎以任何形式参与贡献：报告问题、提出建议、完善文档或提交代码。
 
 ## 提出问题与建议
 
 提交 Issue 前请先搜索现有 Issue，避免重复。报告 Bug 时请尽量附上：
 
-- 操作系统版本与 NexBox 版本号
+- 操作系统版本与 FatFish 版本号
 - 完整的复现步骤（能稳定复现最佳）
 - 期望行为与实际行为
 - 相关日志或截图（如有）
@@ -23,8 +23,8 @@
 
 ```bash
 # 1. 克隆仓库
-git clone https://github.com/MuLiuSaMa/NexBox.git
-cd NexBox
+git clone <你的仓库地址>
+cd FatFish
 
 # 2. 安装依赖
 npm install

@@ -4,7 +4,7 @@ import { Box } from "@chakra-ui/react";
 import { useEffect, useState } from "react";
 import { store } from "@/lib/store";
 
-const DEFAULT_LOGO = "/logo/Chinesew.webp";
+const DEFAULT_LOGO = "/logo/WordmarkW.webp";
 
 export function SplashScreen() {
   const { startupProgress } = useAppStartup();

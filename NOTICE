@@ -1,0 +1,37 @@
+FatFish (小肥鱼)
+Copyright (C) 2026 FatFish contributors
+
+This product is a modified version of NexBox (https://github.com/MuLiuSaMa/NexBox),
+Copyright (C) MuLiu_SaMa and NexBox contributors, licensed under the
+GNU General Public License version 3.
+
+Modifications Copyright (C) 2026 FatFish contributors.
+A description of the modifications is maintained in MODIFICATIONS.md.
+
+This product includes software developed as part of the FluxDown project
+(licensed under AGPL-3.0), used by the nx-dl-engine crate.
+
+Pursuant to GPLv3 section 13 and AGPLv3 section 13, the combined work is
+distributed as a whole under the GNU Affero General Public License version 3.
+The portions originating from NexBox remain licensed under GPL-3.0; the
+nx-dl-engine portions and the new modifications are licensed under AGPL-3.0.
+See the files LICENSE (GPL-3.0) and LICENSE-AGPL (AGPL-3.0).
+
+This product includes code ported from ViVe (https://github.com/thebookisclosed/ViVe),
+Copyright (C) 2019-2025 @thebookisclosed, licensed under GPL-3.0.
+
+This product includes third-party components with their own licenses, including
+LibreHardwareMonitorLib (MPL-2.0), NVIDIA Profile Inspector (MIT),
+PawnIO (GPL-2.0-or-later with a device-driver linking exception) and others.
+See THIRD-PARTY-NOTICES.md for the full list and required attributions.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE. See the GNU Affero General Public License for more details.
+
+---
+
+本作品是基于 NexBox（https://github.com/MuLiuSaMa/NexBox，GPL-3.0）修改而成的衍生作品。
+原始代码版权归 MuLiu_SaMa 及 NexBox 贡献者所有，本衍生作品的修改部分版权归
+FatFish 贡献者所有。组合作品依 GPLv3 §13 / AGPLv3 §13 整体以 AGPL-3.0 分发。
+修改说明见 MODIFICATIONS.md，第三方组件与归属见 THIRD-PARTY-NOTICES.md。

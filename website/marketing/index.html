@@ -1,0 +1,775 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>小肥鱼 FatFish · 为 PC 玩家打造的游戏工具箱</title>
+    <meta
+      name="description"
+      content="小肥鱼（FatFish）是面向 PC 玩家的本地游戏工具箱：实时硬件监控、系统深度优化、显示增强、游戏辅助、音乐播放器与 Steam 库管理，一个盒子全部装下。"
+    />
+    <meta name="theme-color" content="#05080f" />
+    <link rel="icon" type="image/png" href="assets/images/favicon.png" />
+    <link rel="apple-touch-icon" href="assets/images/favicon.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="stylesheet" href="assets/styles.css" />
+    <link rel="canonical" href="https://www.muyaa.top/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="小肥鱼 FatFish · 为 PC 玩家打造的游戏工具箱" />
+    <meta
+      property="og:description"
+      content="实时硬件监控、系统深度优化、显示增强、游戏辅助、音乐播放器与 Steam 库管理。轻量、纯本地、零干扰。"
+    />
+    <meta property="og:image" content="https://www.muyaa.top/assets/images/banner.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script>
+      (function () {
+        try {
+          var theme = localStorage.getItem("fft-theme");
+          if (!theme) {
+            theme =
+              window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches
+                ? "light"
+                : "dark";
+          }
+          var forced = new URLSearchParams(location.search).get("theme");
+          if (forced === "light" || forced === "dark") theme = forced;
+          document.documentElement.dataset.theme = theme;
+        } catch (error) {
+          document.documentElement.dataset.theme = "dark";
+        }
+        document.documentElement.classList.add("js");
+      })();
+    </script>
+  </head>
+  <body>
+    <div class="scroll-progress" id="scrollProgress"></div>
+
+    <header class="site-header" id="siteHeader">
+      <div class="nav-shell">
+        <a class="brand" href="index.html" aria-label="小肥鱼 FatFish 首页">
+          <img class="brand-mark logo-for-dark" src="assets/images/logo-mark-w.webp" alt="" width="38" height="38" />
+          <img class="brand-mark logo-for-light" src="assets/images/logo-mark-b.webp" alt="" width="38" height="38" />
+          <span class="brand-text">
+            <strong>小肥鱼</strong>
+            <small>FatFish</small>
+          </span>
+        </a>
+
+        <nav class="nav-links" aria-label="主导航">
+          <a class="nav-link is-active" href="index.html">主页</a>
+          <a class="nav-link" href="download.html">下载</a>
+          <a class="nav-link" href="changelog.html">更新日志</a>
+          <a class="nav-link" href="feedback.html">问题反馈</a>
+          <a class="nav-link" href="docs.html">使用文档</a>
+        </nav>
+
+        <div class="nav-actions">
+          <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-label="切换到浅色主题">
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+            </svg>
+          </button>
+          <a class="btn btn-primary btn-sm nav-cta" href="download.html">免费获取</a>
+          <button
+            class="icon-btn menu-toggle"
+            id="menuToggle"
+            type="button"
+            aria-label="打开菜单"
+            aria-controls="drawer"
+            aria-expanded="false"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="drawer" id="drawer" aria-hidden="true" aria-label="移动端导航">
+      <button class="icon-btn drawer-close" id="drawerClose" type="button" aria-label="关闭菜单">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
+      <nav class="drawer-nav">
+        <a class="is-active" href="index.html">主页</a>
+        <a href="download.html">下载</a>
+        <a href="changelog.html">更新日志</a>
+        <a href="feedback.html">问题反馈</a>
+        <a href="docs.html">使用文档</a>
+      </nav>
+      <div class="drawer-actions">
+        <a class="btn btn-primary" href="download.html">免费获取小肥鱼</a>
+        <button class="btn btn-ghost" type="button" data-theme-toggle aria-label="切换主题">切换主题</button>
+      </div>
+      <p class="drawer-note">小肥鱼是 NexBox 的衍生作品，整体以 AGPL-3.0 分发。</p>
+    </div>
+    <div class="drawer-backdrop" id="drawerBackdrop"></div>
+
+    <main>
+      <!-- Hero -->
+      <section class="hero">
+        <div class="container hero-grid">
+          <div class="hero-copy">
+            <div class="hero-badges">
+              <span class="pill"><span class="pill-dot"></span>v0.0.1</span>
+              <span class="pill">Windows 10 22H2+</span>
+              <span class="pill">AGPL-3.0</span>
+            </div>
+            <h1>把七八个游戏工具，<br /><span class="text-gradient">装进一个盒子。</span></h1>
+            <p class="hero-lead">
+              小肥鱼是面向 PC 玩家的本地游戏工具箱。实时硬件监控、系统深度优化、显示增强、游戏辅助、音乐播放器与 Steam 库管理，一个轻量客户端全部装下。
+            </p>
+            <div class="hero-actions">
+              <a class="btn btn-primary btn-lg" href="download.html">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path d="M12 3v12m0 0l4-4m-4 4l-4-4M4 21h16" />
+                </svg>
+                免费获取
+              </a>
+              <a class="btn btn-ghost btn-lg" href="#features">
+                探索功能
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path d="M5 12h14m-6-6l6 6-6 6" />
+                </svg>
+              </a>
+            </div>
+            <ul class="hero-points">
+              <li>纯本地运行，不上传隐私</li>
+              <li>Tauri 2 构建，游戏时近乎零开销</li>
+              <li>完全免费开源，代码可审计</li>
+            </ul>
+          </div>
+
+          <div class="hero-visual">
+            <div class="hero-glow"></div>
+            <div class="app-window">
+              <div class="app-window-bar">
+                <i></i><i></i><i></i>
+                <span class="app-window-title">小肥鱼 · 首页</span>
+              </div>
+              <img
+                src="assets/images/home.webp"
+                alt="小肥鱼客户端首页界面"
+                width="1400"
+                height="877"
+                fetchpriority="high"
+              />
+            </div>
+
+            <div class="float-card float-fps">
+              <span class="float-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path d="M3 12h4l2-6 4 12 2-6h6" />
+                </svg>
+              </span>
+              <span class="float-copy"><small>Frame Rate</small><strong>144 FPS</strong></span>
+            </div>
+            <div class="float-card float-cpu">
+              <span class="float-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <rect x="7" y="7" width="10" height="10" rx="2" />
+                  <path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3" />
+                </svg>
+              </span>
+              <span class="float-copy"><small>CPU Load</small><strong>38%</strong></span>
+            </div>
+            <div class="float-card float-gpu">
+              <span class="float-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path d="M14 14.76V5a2 2 0 0 0-4 0v9.76a4 4 0 1 0 4 0z" />
+                </svg>
+              </span>
+              <span class="float-copy"><small>GPU Temp</small><strong>62°C</strong></span>
+            </div>
+            <div class="float-card float-ram">
+              <span class="float-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <rect x="3" y="7" width="18" height="10" rx="2" />
+                  <path d="M7 17v3M12 17v3M17 17v3M7 7V4M12 7V4M17 7V4" />
+                </svg>
+              </span>
+              <span class="float-copy"><small>Memory</small><strong>9.8 GB</strong></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Stats -->
+      <section class="stats-strip" aria-label="产品数据">
+        <div class="container stats-grid">
+          <div class="stat">
+            <strong class="stat-value" data-count="20" data-suffix="+">20+</strong>
+            <span class="stat-label">项系统优化</span>
+          </div>
+          <div class="stat">
+            <strong class="stat-value" data-count="60" data-suffix="+">60+</strong>
+            <span class="stat-label">个功能页面</span>
+          </div>
+          <div class="stat">
+            <strong class="stat-value" data-count="6">6</strong>
+            <span class="stat-label">种界面语言</span>
+          </div>
+          <div class="stat">
+            <strong class="stat-value" data-count="0">0</strong>
+            <span class="stat-label">云端依赖</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 为什么选择 -->
+      <section class="section" id="features">
+        <div class="container">
+          <div class="section-head reveal">
+            <span class="eyebrow">Why FatFish</span>
+            <h2>为什么把游戏工具交给小肥鱼？</h2>
+            <p class="lead">不是再装一个“大而全”的软件，而是把真正影响游戏体验的能力，收进一个安静、轻量、可控的盒子里。</p>
+          </div>
+
+          <div class="card-grid">
+            <article class="info-card reveal" data-delay="0">
+              <span class="icon-badge">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                  <path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z" />
+                </svg>
+              </span>
+              <h3>零性能干扰</h3>
+              <p>基于 Tauri v2 构建，内存占用低，游戏时近乎零开销。监控与优化都在本地完成，不抢帧、不常驻后台下载。</p>
+            </article>
+            <article class="info-card reveal" data-delay="70">
+              <span class="icon-badge">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                  <rect x="4" y="10" width="16" height="11" rx="2" />
+                  <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+                </svg>
+              </span>
+              <h3>纯本地运行</h3>
+              <p>硬件数据、优化配置、播放列表都留在本机。核心功能无需联网，不上传任何隐私数据。</p>
+            </article>
+            <article class="info-card reveal" data-delay="140">
+              <span class="icon-badge">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                  <path d="M21 8l-9-5-9 5 9 5 9-5z" />
+                  <path d="M3 8v8l9 5 9-5V8M12 13v8" />
+                </svg>
+              </span>
+              <h3>一个盒子装下</h3>
+              <p>硬件监控、系统优化、显示滤镜、准星、叠加面板、音乐播放器、Steam 库管理，不再来回切换七八个工具。</p>
+            </article>
+            <article class="info-card reveal" data-delay="210">
+              <span class="icon-badge">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                  <path d="M4 4v6h6M20 20v-6h-6" />
+                  <path d="M5.5 15a7 7 0 0 0 11.9 2.1M18.5 9A7 7 0 0 0 6.6 7" />
+                </svg>
+              </span>
+              <h3>持续迭代</h3>
+              <p>社区驱动，功能随玩家需求不断进化。六套语言包、深浅主题与自定义外观，长期维护。</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- 硬件监控 -->
+      <section class="section" id="hardware">
+        <div class="container feature-row">
+          <div class="feature-copy reveal">
+            <span class="eyebrow">Hardware Monitor</span>
+            <h2>把电脑的每一次呼吸，<br />都看得见。</h2>
+            <p class="lead">CPU、GPU、内存、磁盘、主板、显示器、FPS 与网络延迟实时采集。既能停在首页看趋势，也能在游戏里以叠加面板常驻。</p>
+            <ul class="check-list">
+              <li>CPU 使用率、温度、频率、电压、功耗与核心拓扑</li>
+              <li>GPU 使用率、温度、风扇、功耗、显存与驱动版本，支持多 GPU</li>
+              <li>磁盘 SMART 健康、接口类型与分区占用</li>
+              <li>独立传感器窗口，按硬件类型分组、搜索与实时刷新</li>
+              <li>硬件报告导出（TXT / JSON）与迷你趋势图</li>
+            </ul>
+            <div class="metric-row">
+              <div class="metric"><strong>8 类</strong><span>硬件域覆盖</span></div>
+              <div class="metric"><strong>1s</strong><span>实时刷新</span></div>
+              <div class="metric"><strong>2 种</strong><span>报告格式</span></div>
+            </div>
+          </div>
+          <div class="feature-visual reveal" data-delay="100">
+            <div class="shot-frame">
+              <img
+                src="assets/images/hardware.webp"
+                alt="小肥鱼硬件监控页面"
+                width="1400"
+                height="877"
+                loading="eager"
+              />
+            </div>
+            <p class="shot-caption">硬件监控 · 全量传感器、温度与实时负载</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 系统优化 -->
+      <section class="section" id="optimize">
+        <div class="container feature-row is-reverse">
+          <div class="feature-copy reveal">
+            <span class="eyebrow">System Optimize</span>
+            <h2>一键释放<br class="mobile-break" />被系统偷走的性能。</h2>
+            <p class="lead">20+ 项系统级优化工具，从内存、启动项到电源计划与网络参数。每一项都标注风险等级，写操作前给出确认，注册表类优化配套恢复脚本。</p>
+            <ul class="check-list">
+              <li>内存清理、内存限制、待机内存与工作集整理</li>
+              <li>ACE 优化、CPU 核心调度、游戏进程优先级与亲和性</li>
+              <li>电源管理、启动项管理、网络优化与外设轮询率</li>
+              <li>存储清理、着色器缓存、Windows 更新与 NVIDIA 驱动管理</li>
+              <li>系统优化器 6 大类 120 项 Windows 深度调整</li>
+            </ul>
+            <div class="metric-row">
+              <div class="metric"><strong>20+</strong><span>系统优化项</span></div>
+              <div class="metric"><strong>120</strong><span>深度调整项</span></div>
+              <div class="metric"><strong>可恢复</strong><span>注册表脚本</span></div>
+            </div>
+          </div>
+          <div class="feature-visual reveal" data-delay="100">
+            <div class="shot-frame">
+              <img
+                src="assets/images/system-optimize.webp"
+                alt="小肥鱼系统优化页面"
+                width="1400"
+                height="877"
+                loading="eager"
+              />
+            </div>
+            <p class="shot-caption">系统优化 · 内存、进程、电源与网络一站式调校</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 显示增强 -->
+      <section class="section" id="display">
+        <div class="container feature-row">
+          <div class="feature-copy reveal">
+            <span class="eyebrow">Display &amp; Overlay</span>
+            <h2>从画面到准星，<br class="mobile-break" />按你的方式赢。</h2>
+            <p class="lead">屏幕色彩、游戏准星、悬浮信息面板都可以独立调校。所有叠加窗口透明、置顶、可穿透，按热键随时开关。</p>
+            <ul class="check-list">
+              <li>显示滤镜：色温、亮度、对比度、饱和度与 RGB 伽马独立控制</li>
+              <li>ICC 配置文件管理、多显示器独立调校与自定义预设</li>
+              <li>准星叠加：6 种样式、自定义 PNG、职业选手预设与取色器</li>
+              <li>叠加面板：FPS / CPU / GPU / 内存 / 延迟自由拖拽排序</li>
+              <li>灵动岛、竖排面板、悬浮导航框三种形态</li>
+            </ul>
+            <div class="metric-row">
+              <div class="metric"><strong>6 种</strong><span>准星样式</span></div>
+              <div class="metric"><strong>3 种</strong><span>叠加形态</span></div>
+              <div class="metric"><strong>热键</strong><span>随时开关</span></div>
+            </div>
+          </div>
+          <div class="feature-visual reveal" data-delay="100">
+            <div class="display-mock" aria-hidden="true">
+              <div class="display-grid"></div>
+              <span class="display-tag"><i></i>OVERLAY PREVIEW</span>
+              <div class="crosshair">
+                <span class="crosshair-ring"></span>
+                <span class="crosshair-dot"></span>
+              </div>
+              <div class="display-bars">
+                <i style="--h: 34%"></i><i style="--h: 58%"></i><i style="--h: 42%"></i>
+                <i style="--h: 72%"></i><i style="--h: 50%"></i><i style="--h: 88%"></i>
+                <i style="--h: 62%"></i><i style="--h: 96%"></i><i style="--h: 54%"></i>
+                <i style="--h: 78%"></i>
+              </div>
+              <div class="display-panel">
+                <div class="display-panel-head"><span>GAME HUD</span><i></i></div>
+                <div class="display-metrics">
+                  <div class="display-metric"><span>FPS</span><strong>240</strong></div>
+                  <div class="display-metric"><span>CPU</span><strong>42%</strong></div>
+                  <div class="display-metric"><span>GPU</span><strong>61°C</strong></div>
+                  <div class="display-metric"><span>PING</span><strong>18ms</strong></div>
+                </div>
+              </div>
+            </div>
+            <p class="shot-caption">显示增强 · 滤镜、准星与叠加面板协同工作</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 游戏辅助 -->
+      <section class="section" id="game">
+        <div class="container feature-row is-reverse">
+          <div class="feature-copy reveal">
+            <span class="eyebrow">Game Assist</span>
+            <h2>三角洲行动，<br class="mobile-break" />一站式作战台。</h2>
+            <p class="lead">从改枪码、主播设置到每日密码与 DLSS 预设，把开局前要翻的网页、要记的代码，收进一个页面。</p>
+            <ul class="check-list">
+              <li>改枪码平台：分类浏览、搜索、一键复制、点赞与提交分享</li>
+              <li>主播设置与设备库：按主播、游戏、标签检索</li>
+              <li>每日密码、随机装备、官方地图工具与高清壁纸</li>
+              <li>DLSS 预设管理：A-M 模型切换与质量级别覆盖</li>
+              <li>游戏启动器、Steam 库管理、Epic 免费游戏与自动点击器</li>
+            </ul>
+          </div>
+          <div class="feature-visual reveal" data-delay="100">
+            <div class="game-grid">
+              <article class="game-card">
+                <span class="game-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                    <path d="M4 7h16v12H4zM8 3v4M16 3v4M4 11h16" />
+                  </svg>
+                </span>
+                <div><h3>改枪码</h3><p>分类、搜索、一键复制与社区分享。</p></div>
+              </article>
+              <article class="game-card">
+                <span class="game-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M12 3v18M3 12h18" />
+                  </svg>
+                </span>
+                <div><h3>每日密码</h3><p>从游戏内存读取当日密码，一键复制。</p></div>
+              </article>
+              <article class="game-card">
+                <span class="game-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                    <path d="M12 2l3 7h7l-5.5 4.5L18 21l-6-4-6 4 1.5-7.5L2 9h7z" />
+                  </svg>
+                </span>
+                <div><h3>主播设置</h3><p>实机设置、外设配置与标签检索。</p></div>
+              </article>
+              <article class="game-card">
+                <span class="game-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                    <rect x="3" y="3" width="18" height="18" rx="3" />
+                    <path d="M8 12h8M12 8v8" />
+                  </svg>
+                </span>
+                <div><h3>DLSS 预设</h3><p>A-M 模型切换与质量级别覆盖。</p></div>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 音乐播放器 -->
+      <section class="section" id="music">
+        <div class="container feature-row">
+          <div class="feature-copy reveal">
+            <span class="eyebrow">Music Player</span>
+            <h2>游戏间隙，<br class="mobile-break" />也要有好音乐。</h2>
+            <p class="lead">内置五大音乐平台，歌单、搜索、播放与歌词都在一个窗口完成。桌面歌词独立置顶，游戏时也能跟着唱。</p>
+            <ul class="check-list">
+              <li>网易云音乐、QQ 音乐、酷狗音乐、咪咕音乐、汽水音乐</li>
+              <li>歌单浏览、歌曲搜索、播放控制与平台账号登录</li>
+              <li>卡拉 OK 逐字滚动歌词与桌面歌词叠加</li>
+              <li>迷你播放器、歌曲频谱与 10 段音频均衡器</li>
+            </ul>
+            <div class="platform-row" aria-label="支持的音乐平台">
+              <span class="platform-chip"><img src="assets/images/wyy.webp" alt="" /><span>网易云</span></span>
+              <span class="platform-chip"><img src="assets/images/qqmusic.webp" alt="" /><span>QQ 音乐</span></span>
+              <span class="platform-chip"><img src="assets/images/kugou.webp" alt="" /><span>酷狗</span></span>
+              <span class="platform-chip"><img src="assets/images/migu.webp" alt="" /><span>咪咕</span></span>
+              <span class="platform-chip"><img src="assets/images/qishui.webp" alt="" /><span>汽水</span></span>
+            </div>
+          </div>
+          <div class="feature-visual reveal" data-delay="100">
+            <div class="shot-frame">
+              <img
+                src="assets/images/music-player.webp"
+                alt="小肥鱼音乐播放器界面"
+                width="1400"
+                height="877"
+                loading="eager"
+              />
+            </div>
+            <p class="shot-caption">音乐播放器 · 歌单、歌词、频谱与桌面歌词</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Steam -->
+      <section class="section" id="steam">
+        <div class="container feature-row is-reverse">
+          <div class="feature-copy reveal">
+            <span class="eyebrow">Steam Library</span>
+            <h2>Steam 库，<br class="mobile-break" />不再来回切换。</h2>
+            <p class="lead">浏览已安装游戏、查看库容量、切换账号、直接启动。把 Steam 的常用操作从客户端里抽出来，放进游戏工具箱。</p>
+            <ul class="check-list">
+              <li>游戏库浏览与已安装游戏管理</li>
+              <li>多账号切换与账号信息查看</li>
+              <li>直接启动游戏、打开商店页与安装目录</li>
+              <li>库磁盘占用统计与库存数据概览</li>
+            </ul>
+            <div class="metric-row">
+              <div class="metric"><strong>多账号</strong><span>快速切换</span></div>
+              <div class="metric"><strong>一键</strong><span>启动游戏</span></div>
+              <div class="metric"><strong>本地</strong><span>读取库信息</span></div>
+            </div>
+          </div>
+          <div class="feature-visual reveal" data-delay="100">
+            <div class="shot-frame">
+              <img
+                src="assets/images/steam-library.webp"
+                alt="小肥鱼 Steam 库管理界面"
+                width="1400"
+                height="877"
+                loading="eager"
+              />
+            </div>
+            <p class="shot-caption">Steam 库管理 · 已安装游戏、账号与库容量</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 内置工具 -->
+      <section class="section" id="tools">
+        <div class="container">
+          <div class="tools-layout">
+            <div class="feature-copy reveal">
+              <span class="eyebrow">Built-in Tools</span>
+              <h2>常用工具，<br class="mobile-break" />一次装齐。</h2>
+              <p class="lead">内置工具管理器会检测本机安装状态，已安装的直接启动，未安装的给出官方入口。不用再翻收藏夹找下载页。</p>
+              <ul class="check-list">
+                <li>MSI Afterburner、CPU-Z、GPU-Z、Process Lasso、FxSound</li>
+                <li>火绒安全、Geek 卸载、Optimizer、Mem Reduct</li>
+                <li>OBS Studio、Wallpaper Engine 等常用工具</li>
+              </ul>
+            </div>
+            <div class="feature-visual reveal" data-delay="100">
+              <div class="shot-frame">
+                <img
+                  src="assets/images/toolbox.webp"
+                  alt="小肥鱼内置工具页面"
+                  width="1400"
+                  height="877"
+                  loading="eager"
+                />
+              </div>
+              <p class="shot-caption">内置工具 · 一键检测安装状态并启动</p>
+            </div>
+          </div>
+
+          <div class="marquee" aria-hidden="true">
+            <div class="marquee-track">
+              <span class="tool-chip">MSI Afterburner</span><span class="tool-chip">CPU-Z</span>
+              <span class="tool-chip">GPU-Z</span><span class="tool-chip">Process Lasso</span>
+              <span class="tool-chip">FxSound</span><span class="tool-chip">火绒安全</span>
+              <span class="tool-chip">Geek Uninstaller</span><span class="tool-chip">Optimizer</span>
+              <span class="tool-chip">Mem Reduct</span><span class="tool-chip">OBS Studio</span>
+              <span class="tool-chip">Wallpaper Engine</span><span class="tool-chip">NVIDIA Profile Inspector</span>
+              <span class="tool-chip">MSI Afterburner</span><span class="tool-chip">CPU-Z</span>
+              <span class="tool-chip">GPU-Z</span><span class="tool-chip">Process Lasso</span>
+              <span class="tool-chip">FxSound</span><span class="tool-chip">火绒安全</span>
+              <span class="tool-chip">Geek Uninstaller</span><span class="tool-chip">Optimizer</span>
+              <span class="tool-chip">Mem Reduct</span><span class="tool-chip">OBS Studio</span>
+              <span class="tool-chip">Wallpaper Engine</span><span class="tool-chip">NVIDIA Profile Inspector</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 更多功能 -->
+      <section class="section" id="more">
+        <div class="container">
+          <div class="section-head reveal">
+            <span class="eyebrow">More Than a Toolbox</span>
+            <h2>还有很多，<br />藏在你每天都会<br class="mobile-break" />用到的地方。</h2>
+            <p class="lead">设备互联、主题定制、全局热键、系统托盘、公告与自动更新。小功能不喧宾夺主，但会在需要的时候刚好出现。</p>
+          </div>
+
+          <div class="bento-grid">
+            <article class="bento-card is-wide reveal">
+              <span class="bento-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="12" rx="2" />
+                  <rect x="7" y="16" width="10" height="5" rx="1.5" />
+                  <path d="M8 9h8M12 9v3" />
+                </svg>
+              </span>
+              <h3>设备互联</h3>
+              <p>与小肥鱼安卓端配对，局域网内互传文件与剪贴板，双向进度实时可视。手机也能远程查看硬件状态、控制音乐与开关叠加面板。</p>
+            </article>
+            <article class="bento-card reveal" data-delay="60">
+              <span class="bento-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1" />
+                </svg>
+              </span>
+              <h3>主题定制</h3>
+              <p>深色 / 浅色模式、自定义主题色、毛玻璃效果与视频壁纸。</p>
+            </article>
+            <article class="bento-card reveal" data-delay="120">
+              <span class="bento-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                  <rect x="2" y="6" width="20" height="12" rx="2" />
+                  <path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10" />
+                </svg>
+              </span>
+              <h3>全局热键</h3>
+              <p>准星、叠加面板、显示滤镜均可绑定自定义快捷键。</p>
+            </article>
+            <article class="bento-card reveal" data-delay="180">
+              <span class="bento-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                  <path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7l8-4z" />
+                  <path d="M9 12l2 2 4-4" />
+                </svg>
+              </span>
+              <h3>系统托盘</h3>
+              <p>最小化到托盘，自定义关闭行为，托盘菜单独立配置。</p>
+            </article>
+            <article class="bento-card reveal" data-delay="240">
+              <span class="bento-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                  <path d="M4 5h16v11H8l-4 4V5z" />
+                  <path d="M8 9h8M8 12h5" />
+                </svg>
+              </span>
+              <h3>公告与通知</h3>
+              <p>内置公告推送与重要通知弹窗，不错过版本与活动信息。</p>
+            </article>
+            <article class="bento-card is-wide reveal" data-delay="300">
+              <span class="bento-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                  <path d="M21 12a9 9 0 1 1-2.6-6.4" />
+                  <path d="M21 3v6h-6" />
+                </svg>
+              </span>
+              <h3>自动更新与多语言</h3>
+              <p>启动时检查版本，应用内下载安装；简体中文、繁體中文、English、Français、日本語、Deutsch 六套语言包随系统切换。</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- 特别鸣谢 -->
+      <section class="section section--tight" id="thanks">
+        <div class="container">
+          <div class="section-head reveal">
+            <span class="eyebrow">Special Thanks</span>
+            <h2>站在这些作品之上。</h2>
+            <p class="lead">小肥鱼的功能基础来自 NexBox 与开源社区。感谢每一位贡献者、测试者，以及让硬件监控与桌面开发变得可行的开源项目。</p>
+          </div>
+          <div class="card-grid">
+            <article class="info-card reveal">
+              <span class="icon-badge">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                  <path d="M21 8l-9-5-9 5 9 5 9-5z" />
+                  <path d="M3 8v8l9 5 9-5V8M12 13v8" />
+                </svg>
+              </span>
+              <h3>NexBox</h3>
+              <p>上游项目与功能基础。感谢 MuLiu_SaMa 及 NexBox 贡献者，本作品整体以 AGPL-3.0 分发。</p>
+            </article>
+            <article class="info-card reveal" data-delay="60">
+              <span class="icon-badge">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                  <rect x="7" y="7" width="10" height="10" rx="2" />
+                  <path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3" />
+                </svg>
+              </span>
+              <h3>LibreHardwareMonitor</h3>
+              <p>硬件传感器采集能力的基础。温度、电压、风扇与 SMART 数据通过独立子进程读取。</p>
+            </article>
+            <article class="info-card reveal" data-delay="120">
+              <span class="icon-badge">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                  <path d="M12 2l8 4.5v9L12 20l-8-4.5v-9L12 2z" />
+                  <path d="M12 11l8-4.5M12 11v9M12 11L4 6.5" />
+                </svg>
+              </span>
+              <h3>Tauri · Rust · React</h3>
+              <p>轻量桌面框架、可靠的后端语言与组件化前端，让小肥鱼在游戏时保持安静。</p>
+            </article>
+            <article class="info-card reveal" data-delay="180">
+              <span class="icon-badge">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                  <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+                </svg>
+              </span>
+              <h3>社区贡献者</h3>
+              <p>测试、反馈、文档与代码贡献让这个盒子持续进化。你也可以从一条反馈开始参与。</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- CTA -->
+      <section class="cta-section">
+        <div class="container">
+          <div class="cta-card reveal">
+            <span class="eyebrow" style="justify-content: center">Ready to Play</span>
+            <h2>准备好，<br class="mobile-break" />把工具箱带回家。</h2>
+            <p class="lead">Windows 10 22H2 或更高版本 · 64 位 · 约 200 MB 磁盘空间。完全免费开源，核心功能纯本地运行。</p>
+            <div class="cta-actions">
+              <a class="btn btn-primary btn-lg" href="download.html">获取小肥鱼</a>
+              <a class="btn btn-ghost btn-lg" href="docs.html">阅读使用文档</a>
+            </div>
+            <div class="cta-meta">
+              <span class="pill">AGPL-3.0</span>
+              <span class="pill">源码可审计</span>
+              <span class="pill">非上游官方版本</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div class="footer-brand">
+            <a class="brand" href="index.html" aria-label="小肥鱼首页">
+              <img class="brand-mark logo-for-dark" src="assets/images/logo-mark-w.webp" alt="" width="38" height="38" />
+              <img class="brand-mark logo-for-light" src="assets/images/logo-mark-b.webp" alt="" width="38" height="38" />
+              <span class="brand-text"><strong>小肥鱼</strong><small>FatFish</small></span>
+            </a>
+            <p>为 PC 玩家打造的本地游戏工具箱。小肥鱼是 NexBox 的衍生作品，整体以 AGPL-3.0 分发，不代表上游项目立场。</p>
+          </div>
+          <div class="footer-col">
+            <h4>产品</h4>
+            <ul>
+              <li><a href="index.html#features">功能总览</a></li>
+              <li><a href="download.html">下载与构建</a></li>
+              <li><a href="changelog.html">更新日志</a></li>
+              <li><a href="docs.html">使用文档</a></li>
+            </ul>
+          </div>
+          <div class="footer-col">
+            <h4>资源</h4>
+            <ul>
+              <li><a href="feedback.html">问题反馈</a></li>
+              <li><a href="docs.html#faq">常见问题</a></li>
+              <li><a href="docs.html#build">从源码构建</a></li>
+              <li><a href="https://github.com/MuLiuSaMa/NexBox" target="_blank" rel="noopener noreferrer">上游项目</a></li>
+            </ul>
+          </div>
+          <div class="footer-col">
+            <h4>关于</h4>
+            <ul>
+              <li><a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener noreferrer">AGPL-3.0 许可证</a></li>
+              <li><a href="https://github.com/MuLiuSaMa/NexBox" target="_blank" rel="noopener noreferrer">NexBox</a></li>
+              <li><a href="changelog.html">修改记录</a></li>
+              <li><a href="feedback.html">联系我们</a></li>
+            </ul>
+          </div>
+        </div>
+        <div class="footer-bottom">
+          <p>© <span data-year>2026</span> FatFish Contributors · 本作品为 NexBox 衍生作品，整体以 AGPL-3.0 分发 · 非上游官方版本</p>
+          <p>蜀ICP备2026026909号</p>
+        </div>
+      </div>
+    </footer>
+
+    <button class="to-top" id="toTop" type="button" aria-label="返回顶部">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <path d="M12 19V5m0 0l-6 6m6-6l6 6" />
+      </svg>
+    </button>
+
+    <script src="assets/app.js" defer></script>
+  </body>
+</html>

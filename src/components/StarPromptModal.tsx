@@ -14,7 +14,8 @@ import {
 import { store } from "@/lib/store";
 import { useThemeColor } from "@/contexts/theme-color-context";
 
-const REPO_URL = "https://github.com/MuLiuSaMa/NexBox";
+// 项目仓库地址由构建期环境变量注入；留空则完全不弹出求 Star 提示
+const REPO_URL = import.meta.env.VITE_PROJECT_REPO ?? "https://github.com/1922708082/FatFish";
 const STORE_KEY = "nexbox_star_prompt";
 /** 「算惹吧...」的冷却期：7 天后再问一次 */
 const LATER_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000;
@@ -41,6 +42,7 @@ export function StarPromptModal() {
   const subLabelColor = useColorModeValue("gray.500", "whiteAlpha.700");
 
   useEffect(() => {
+    if (!REPO_URL) return;
     let disposed = false;
     const check = async () => {
       try {
@@ -97,6 +99,8 @@ export function StarPromptModal() {
     void mark("later");
   };
 
+  if (!REPO_URL) return null;
+
   return (
     <Modal isOpen={isOpen} onClose={handleLater} isCentered>
       <ModalOverlay />
@@ -114,7 +118,7 @@ export function StarPromptModal() {
               为我们的开源项目点一个Star叭 qwq
             </Text>
             <Text fontSize="sm" color={subLabelColor} textAlign="center">
-              新境盒持续免费开源，这一个星标对我滴帮助很大。
+              小肥鱼持续免费开源，这一个星标对我滴帮助很大。
             </Text>
           </VStack>
         </ModalBody>

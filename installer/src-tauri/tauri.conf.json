@@ -1,8 +1,8 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "NexBox安装程序",
-  "version": "10.6.7",
-  "identifier": "com.nexbox.installer",
+  "productName": "FatFishSetup",
+  "version": "0.0.1",
+  "identifier": "com.fatfish.installer",
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:1420",
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "新境盒 安装程序",
+        "title": "小肥鱼 安装程序",
         "width": 720,
         "height": 450,
         "minWidth": 720,

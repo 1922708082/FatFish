@@ -69,7 +69,6 @@ export default function App() {
   }, []);
 
   const handleInstallError = useCallback((msg: string) => {
-    setError(msg);
     alert(msg);
   }, []);
 

@@ -1064,7 +1064,7 @@ private fun IdleHint() {
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            "连接到新境盒PC端",
+            "连接到小肥鱼PC端",
             fontSize = 13.5.sp,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface,

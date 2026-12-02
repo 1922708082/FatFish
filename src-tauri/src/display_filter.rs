@@ -1408,9 +1408,12 @@ fn resolve_display_index(display_index: Option<usize>) -> usize {
 
 // ─── Tool invocation layer (xcalib + icc_gen, via std::process::Command) ───
 
-/// Gitee 托管的滤镜工具包(icc-tools)下载地址。
+/// 滤镜工具包(icc-tools)下载地址，由构建期环境变量注入；留空则禁用按需下载。
 /// 商店版(MSIX)因商店预处理 5001 无法打包这些工具,运行时检测到缺失时按需下载。
-const ICC_TOOLS_DOWNLOAD_URL: &str = "https://gitee.com/muliuawa/nexbox/raw/master/icc-tools.zip";
+const ICC_TOOLS_DOWNLOAD_URL: &str = match option_env!("FFT_ICC_TOOLS_URL") {
+    Some(v) => v,
+    None => "",
+};
 const ICC_TOOLS_DIR: &str = "icc-tools";
 
 /// 滤镜工具包解压根目录(binaries 根,不含 icc-tools 子目录)。
@@ -1444,7 +1447,7 @@ fn get_binaries_root_dir() -> Result<PathBuf, String> {
 fn get_writable_binaries_dir() -> Result<PathBuf, String> {
     let path = dirs::data_local_dir()
         .unwrap_or_else(|| PathBuf::from("."))
-        .join("NexBox")
+        .join("FatFish")
         .join("resources")
         .join("binaries");
     fs::create_dir_all(&path).map_err(|e| format!("无法创建滤镜工具目录: {}", e))?;
@@ -1591,7 +1594,7 @@ fn apply_icc_via_xcalib(icc_path: &Path, display_index: usize) -> Result<(), Str
 /// Get the temp ICC path for custom filter.
 fn get_temp_icc_path(display_index: usize, label: &str) -> PathBuf {
     let config_dir = dirs::config_dir().unwrap_or_else(|| PathBuf::from("."));
-    let temp_dir = config_dir.join("NexBox").join("temp");
+    let temp_dir = config_dir.join("FatFish").join("temp");
     let _ = fs::create_dir_all(&temp_dir);
     let sequence = TEMP_ICC_SEQUENCE.fetch_add(1, Ordering::Relaxed);
     temp_dir.join(format!("{}_display_{}_{}.icc", label, display_index, sequence))
@@ -1744,7 +1747,7 @@ impl Default for CustomFilterSettings {
 static CUSTOM_SETTINGS: Mutex<Option<HashMap<usize, CustomFilterSettings>>> = Mutex::new(None);
 
 fn get_settings_file_path() -> PathBuf {
-    dirs::config_dir().unwrap_or_else(|| PathBuf::from(".")).join("NexBox").join("filter-settings.json")
+    dirs::config_dir().unwrap_or_else(|| PathBuf::from(".")).join("FatFish").join("filter-settings.json")
 }
 
 // ─── Filter state persistence (survives app restart) ───
@@ -2416,7 +2419,7 @@ pub struct IccImportResult { pub success: bool, pub message: String, pub preset:
 static ICC_PRESETS: Mutex<Option<Vec<IccPreset>>> = Mutex::new(None);
 
 fn get_icc_file_path() -> PathBuf {
-    dirs::config_dir().unwrap_or_else(|| PathBuf::from(".")).join("NexBox").join("icc_presets.json")
+    dirs::config_dir().unwrap_or_else(|| PathBuf::from(".")).join("FatFish").join("icc_presets.json")
 }
 
 fn load_icc_presets_from_file() -> Vec<IccPreset> {
@@ -2526,7 +2529,7 @@ pub struct UserFilterPresetInfo {
 static USER_FILTER_PRESETS: Mutex<Option<Vec<UserFilterPreset>>> = Mutex::new(None);
 
 fn get_user_filter_presets_file_path() -> PathBuf {
-    dirs::config_dir().unwrap_or_else(|| PathBuf::from(".")).join("NexBox").join("user-filter-presets.json")
+    dirs::config_dir().unwrap_or_else(|| PathBuf::from(".")).join("FatFish").join("user-filter-presets.json")
 }
 
 fn load_user_filter_presets_from_file() -> Vec<UserFilterPreset> {
@@ -2743,8 +2746,12 @@ pub async fn download_icc_tools(window: Window) -> Result<String, String> {
         return Ok(format!("滤镜工具已就绪: {}", path.display()));
     }
 
+    if ICC_TOOLS_DOWNLOAD_URL.is_empty() {
+        return Err("滤镜工具包下载未配置，请手动将 icc-tools 放入 resources/binaries 目录".to_string());
+    }
+
     let client = reqwest::Client::builder()
-        .user_agent("NexBox ICC Tools Downloader")
+        .user_agent("FatFish ICC Tools Downloader")
         .build()
         .map_err(|e| format!("无法创建下载客户端: {}", e))?;
 

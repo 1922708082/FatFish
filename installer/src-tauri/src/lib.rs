@@ -31,14 +31,14 @@ pub fn detect_silent_install() -> Option<i32> {
         }
     });
 
-    // 安装目录优先级：显式 /D= > 已安装目录（更新场景，沿用原路径）> 默认 Program Files\NexBox
+    // 安装目录优先级：显式 /D= > 已安装目录（更新场景，沿用原路径）> 默认 Program Files\FatFish
     let target_dir = custom_dir.unwrap_or_else(get_default_install_path);
 
     // 与 GUI 默认行为保持一致：创建桌面快捷方式
     match install(target_dir, true) {
         Ok(()) => Some(0),
         Err(e) => {
-            eprintln!("NexBox silent install failed: {}", e);
+            eprintln!("FatFish silent install failed: {}", e);
             Some(1)
         }
     }

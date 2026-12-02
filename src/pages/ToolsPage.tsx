@@ -37,7 +37,6 @@ import {
   LineChart,
   Gamepad2,
   MousePointer,
-  BookOpen,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useState, useEffect, useCallback } from "react";
@@ -50,6 +49,9 @@ import { APP_TOP_FADE_PX } from "@/config/ui-metrics";
 import { CommunityToolSection } from "@/components/community-tools/community-tool-section";
 import { useColorValue } from "@/hooks/use-color-value";
 const CUSTOM_TOOLS_KEY = "custom-added-tools";
+
+// 外部工具入口由构建期环境变量注入；留空则点击不跳转（避免指向上游作者的站点）
+const LINGTAB_URL = import.meta.env.VITE_LINGTAB_URL ?? "";
 
 const toolIcons = import.meta.glob<{ default: string }>(
   "@/assets/tools/*.{png,jpg,jpeg,svg,webp}",
@@ -639,10 +641,11 @@ function OfficialToolSection({
   };
 
   const handleOpenLingTab = () => {
+    if (!LINGTAB_URL) return;
     import("@tauri-apps/plugin-shell").then(({ open }) => {
-      open("https://lingtab.nexbox.top/");
+      open(LINGTAB_URL);
     }).catch(() => {
-      window.open("https://lingtab.nexbox.top/", "_blank");
+      window.open(LINGTAB_URL, "_blank");
     });
   };
 
@@ -678,22 +681,6 @@ function OfficialToolSection({
     });
   };
 
-  const handleOpenMeowCode = () => {
-    import("@tauri-apps/plugin-shell").then(({ open }) => {
-      open("https://meowcode.cn/");
-    }).catch(() => {
-      window.open("https://meowcode.cn/", "_blank");
-    });
-  };
-
-  const handleOpenOpenMD = () => {
-    import("@tauri-apps/plugin-shell").then(({ open }) => {
-      open("https://openmd.nexbox.cn/");
-    }).catch(() => {
-      window.open("https://openmd.nexbox.cn/", "_blank");
-    });
-  };
-
   return (
     <Box mb={8}>
       <HStack mb={4} spacing={3}>
@@ -708,73 +695,7 @@ function OfficialToolSection({
         alignItems="stretch"
         mb={8}
       >
-        <LiquidGlassToolCard size={"md"} onClick={handleOpenMeowCode}>
-          <VStack align={"start"} spacing={3} h="full">
-            <Flex
-              h={12}
-              w={12}
-              align={"center"}
-              justify={"center"}
-              borderRadius={"lg"}
-              bg={cm("gray.100", "#222222")}
-              overflow={"hidden"}
-            >
-              <Image
-                src={getToolIconImage("meowcode") || ""}
-                alt={"MeowCode"}
-                w={"32px"}
-                h={"32px"}
-                borderRadius={"6px"}
-                objectFit={"contain"}
-                fallback={<Bot size={24} color={iconColor} />}
-              />
-            </Flex>
-            <Box flex={1} w={"full"}>
-              <HStack justify={"space-between"} align={"start"} mb={1}>
-                <Text fontSize={"sm"} fontWeight={"semibold"} color={titleColor}>
-                  MeowCode
-                </Text>
-              </HStack>
-              <Text fontSize={"xs"} color={descColor} lineHeight={"short"}>
-                开源的可自主修改架构的Agent。对Token用量和缓存命中率进行大幅优化。
-              </Text>
-            </Box>
-          </VStack>
-        </LiquidGlassToolCard>
-
-        <LiquidGlassToolCard size={"md"} onClick={handleOpenOpenMD}>
-          <VStack align={"start"} spacing={3} h="full">
-            <Flex
-              h={12}
-              w={12}
-              align={"center"}
-              justify={"center"}
-              borderRadius={"lg"}
-              bg={cm("gray.100", "#222222")}
-              overflow={"hidden"}
-            >
-              <Image
-                src={getToolIconImage("openmd") || ""}
-                alt={"OpenMD"}
-                w={"32px"}
-                h={"32px"}
-                borderRadius={"6px"}
-                objectFit={"contain"}
-                fallback={<BookOpen size={24} color={iconColor} />}
-              />
-            </Flex>
-            <Box flex={1} w={"full"}>
-              <HStack justify={"space-between"} align={"start"} mb={1}>
-                <Text fontSize={"sm"} fontWeight={"semibold"} color={titleColor}>
-                  OpenMD
-                </Text>
-              </HStack>
-              <Text fontSize={"xs"} color={descColor} lineHeight={"short"}>
-                开源的Markdown阅读器。任何内容都可完美显示，UI美观，快速。
-              </Text>
-            </Box>
-          </VStack>
-        </LiquidGlassToolCard>
+        {/* 官方产品位暂时留空，后续有需要再添加 */}
       </Grid>
       <HStack mb={4} spacing={3}>
         <Text fontSize={"lg"} fontWeight={"bold"} color={sectionTitleColor}>

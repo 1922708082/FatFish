@@ -199,7 +199,7 @@ pub fn rebuild_main_window<R: Runtime>(app: &AppHandle<R>) {
     // 参数与 tauri.conf.json 主窗口配置逐字对齐；additional_browser_args 必须与
     // 其它窗口一致，否则 WebView2 环境冲突导致创建失败（island_window.rs 同款警告）
     let builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
-        .title("新境盒")
+        .title("小肥鱼")
         .additional_browser_args(crate::MAIN_BROWSER_ARGS)
         .inner_size(1230.0, 771.0)
         .min_inner_size(1140.0, 715.0)

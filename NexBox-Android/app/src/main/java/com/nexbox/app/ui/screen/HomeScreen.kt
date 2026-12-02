@@ -208,7 +208,7 @@ fun HomeScreen(
                                     ClipboardSyncStore.markHintShown(appContext)
                                     android.widget.Toast.makeText(
                                         appContext,
-                                        "剪贴板同步仅在新境盒位于前台时工作",
+                                        "剪贴板同步仅在小肥鱼位于前台时工作",
                                         android.widget.Toast.LENGTH_LONG,
                                     ).show()
                                 }
@@ -420,7 +420,7 @@ private fun TopBar(modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            "新境盒-安卓端",
+            "小肥鱼-安卓端",
             fontSize = 20.sp,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onBackground,

@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /404.html
+
+# 正式站点域名
+Sitemap: https://www.muyaa.top/sitemap.xml

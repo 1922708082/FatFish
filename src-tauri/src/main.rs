@@ -24,7 +24,7 @@ fn main() {
         "═══════════════════════════════════════════════════════════════"
     );
     log::info!(
-        "[BOOT] nexbox.exe 启动 | pid={} exe={:?} cwd={:?} args={:?}",
+        "[BOOT] fatfish.exe 启动 | pid={} exe={:?} cwd={:?} args={:?}",
         std::process::id(),
         std::env::current_exe().ok(),
         std::env::current_dir().ok(),
@@ -53,8 +53,8 @@ fn main() {
     #[cfg(windows)]
     set_packaged_aumid();
 
-    log::info!("[BOOT] 即将进入 nexbox_lib::run()");
-    nexbox_lib::run();
+    log::info!("[BOOT] 即将进入 fatfish_lib::run()");
+    fatfish_lib::run();
 }
 
 /// 检测当前进程是否已提权；未提权则通过 ShellExecuteW("runas") 以管理员重启自身。
@@ -131,7 +131,7 @@ fn ensure_elevation() {
 fn set_packaged_aumid() {
     use windows_sys::Win32::UI::Shell::SetCurrentProcessExplicitAppUserModelID;
 
-    const APP_ID: &str = "NexBox"; // msix/build-msix.ps1 生成的 <Application Id="NexBox">
+    const APP_ID: &str = "FatFish"; // 需与 msix/build-msix.ps1 生成的 <Application Id="FatFish"> 一致
 
     let exe = match std::env::current_exe() {
         Ok(p) => p,
@@ -178,9 +178,9 @@ fn init_early_logging() {
 
     let log_dir = dirs::data_local_dir()
         .unwrap_or_else(|| std::path::PathBuf::from("."))
-        .join("NexBox");
+        .join("FatFish");
     let _ = std::fs::create_dir_all(&log_dir);
-    let log_path = log_dir.join("nexbox.log");
+    let log_path = log_dir.join("fatfish.log");
 
     // 限制日志文件大小，避免无限增长（超过 5MB 时截断）
     if let Ok(metadata) = std::fs::metadata(&log_path) {

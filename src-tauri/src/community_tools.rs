@@ -18,27 +18,56 @@ use tauri_plugin_store::StoreExt;
 const MAX_CONCURRENT: usize = 12;
 
 // ============================== 配置常量 ==============================
+//
+// 社区仓库地址与 GitCode OAuth 凭据均为**构建期可配置**项，通过环境变量注入；
+// 默认留空即视为「未配置」：不发起任何网络请求，也不在产物中携带任何第三方凭据。
+//
+//   FFT_COMMUNITY_OWNER / FFT_COMMUNITY_REPO       社区插件仓库的 owner / repo
+//   FFT_GITCODE_CLIENT_ID / _CLIENT_SECRET         GitCode OAuth 应用凭据
+//   FFT_GITCODE_PAT                                只读 PAT（可选，留空走匿名请求）
 
-const OWNER: &str = "MuLiuSaMa";
-const REPO: &str = "NexBox-Tools";
+const OWNER: &str = match option_env!("FFT_COMMUNITY_OWNER") {
+    Some(v) => v,
+    None => "",
+};
+const REPO: &str = match option_env!("FFT_COMMUNITY_REPO") {
+    Some(v) => v,
+    None => "",
+};
 const PLUGINS_PATH: &str = "plugins";
 const API_BASE: &str = "https://api.gitcode.com/api/v5";
-const RAW_BASE: &str = "https://gitcode.com/MuLiuSaMa/NexBox-Tools/-/raw/main";
 const OAUTH_AUTHORIZE: &str = "https://gitcode.com/oauth/authorize";
 const OAUTH_TOKEN: &str = "https://gitcode.com/oauth/token";
 const REDIRECT_PORT: u16 = 38991;
-/// 需在 GitCode 控制台注册 OAuth 应用后填入（用户已提供）
-const CLIENT_ID: &str = "0f99323f514149dc9e0bfb07c5bf5bab";
-const CLIENT_SECRET: &str = "9765ef4675c848b681a111141da4a0ba";
+const CLIENT_ID: &str = match option_env!("FFT_GITCODE_CLIENT_ID") {
+    Some(v) => v,
+    None => "",
+};
+const CLIENT_SECRET: &str = match option_env!("FFT_GITCODE_CLIENT_SECRET") {
+    Some(v) => v,
+    None => "",
+};
 const OAUTH_SCOPE: &str = "all_projects all_repository all_pr all_user";
+
+/// 社区功能是否已配置（未配置时所有入口直接降级，不联网）
+fn community_configured() -> bool {
+    !OWNER.is_empty() && !REPO.is_empty()
+}
+
+/// 仓库 raw 直链前缀（随 OWNER/REPO 变化，故不能用 const 拼接）
+fn raw_base() -> String {
+    format!("https://gitcode.com/{OWNER}/{REPO}/-/raw/main")
+}
 
 /// 走仓库 API 直传的压缩包大小上限（GitCode contents API 单文件限制，较大包请改用 download_url 外链）
 const MAX_CONTENTS_UPLOAD: u64 = 1024 * 1024;
 
-/// 社区插件仓库只读下载用的 GitCode 个人访问令牌(PAT)。
-/// 仅用于读取/下载以提升接口限额，权限请只开 Repository「上传下载」类，勿开写操作。
-/// 留空则退化为匿名请求。⚠ 公开仓库勿硬编码真实令牌，否则会泄露。
-const TOOL_API_PAT: &str = "WmAt3-nHJiYGKrCby8bGajtw";
+/// 社区插件仓库只读下载用的 GitCode 个人访问令牌(PAT)，仅用于提升接口限额。
+/// 由构建期环境变量提供，留空则退化为匿名请求。
+const TOOL_API_PAT: &str = match option_env!("FFT_GITCODE_PAT") {
+    Some(v) => v,
+    None => "",
+};
 
 // ============================== 数据模型 ==============================
 
@@ -608,7 +637,7 @@ fn parse_plugin_json(
                 sha,
                 urlencoding::encode(ic)
             ),
-            None => format!("{RAW_BASE}/{}", encode_path_segments(&full)),
+            None => format!("{}/{}", raw_base(), encode_path_segments(&full)),
         }
     });
 
@@ -642,6 +671,9 @@ fn parse_plugin_json(
 
 #[tauri::command]
 pub async fn get_community_tools(app: tauri::AppHandle) -> Result<Vec<CommunityTool>, String> {
+    if !community_configured() {
+        return Ok(Vec::new());
+    }
     if let Some(cached) = read_cache() {
         return Ok(cached);
     }
@@ -791,6 +823,12 @@ async fn start_oauth_server(app: tauri::AppHandle, state_val: String) -> Result<
 
 #[tauri::command]
 pub async fn gitcode_login_start(app: tauri::AppHandle) -> Result<String, String> {
+    if !community_configured() {
+        return Err("社区服务未配置：请设置 FFT_COMMUNITY_OWNER / FFT_COMMUNITY_REPO 后重新构建".to_string());
+    }
+    if CLIENT_ID.is_empty() || CLIENT_SECRET.is_empty() {
+        return Err("未配置 GitCode OAuth 应用：请设置 FFT_GITCODE_CLIENT_ID / FFT_GITCODE_CLIENT_SECRET 后重新构建".to_string());
+    }
     let state_val = uuid::Uuid::new_v4().simple().to_string();
     let authorize = start_oauth_server(app, state_val).await?;
     Ok(authorize)
@@ -1464,7 +1502,7 @@ fn download_dir_lock() -> &'static StdMutex<Option<PathBuf>> {
 
 fn default_download_dir() -> Option<PathBuf> {
     let mut path = dirs::download_dir()?;
-    path.push("NexBox");
+    path.push("FatFish");
     path.push("社区工具");
     Some(path)
 }

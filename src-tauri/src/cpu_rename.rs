@@ -44,7 +44,7 @@ pub struct CpuRenameResult {
 fn backup_path() -> Result<PathBuf, String> {
     let dir = dirs::config_dir()
         .ok_or("无法获取 APPDATA 目录")?
-        .join("NexBox");
+        .join("FatFish");
     std::fs::create_dir_all(&dir).map_err(|e| format!("创建数据目录失败: {}", e))?;
     Ok(dir.join("cpu_rename_backup.json"))
 }

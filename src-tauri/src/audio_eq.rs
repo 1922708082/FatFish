@@ -157,7 +157,7 @@ fn get_fxvad_resource_dir(app: &AppHandle) -> Option<PathBuf> {
 /// FXVAD 实例 ID 存档路径
 fn fxvad_instance_id_file() -> PathBuf {
     let mut p = dirs::data_local_dir().unwrap_or_else(|| PathBuf::from("."));
-    p.push("NexBox");
+    p.push("FatFish");
     p.push("fxvad_instance_id.txt");
     p
 }
@@ -165,7 +165,7 @@ fn fxvad_instance_id_file() -> PathBuf {
 /// 获取导入预设存储目录（%LOCALAPPDATA%/NexBox/EQEngine/presets）
 fn get_user_presets_dir() -> PathBuf {
     let mut path = dirs::data_local_dir().unwrap_or_else(|| PathBuf::from("."));
-    path.push("NexBox");
+    path.push("FatFish");
     path.push("EQEngine");
     path.push("presets");
     if !path.exists() {

@@ -13,7 +13,11 @@ pub struct Contributor {
 }
 
 async fn fetch_contributors() -> Result<Vec<Contributor>, reqwest::Error> {
-    let url = "https://gitee.com/muliuawa/nexbox/raw/master/contributors.json";
+    // 贡献者名单地址由构建期环境变量注入；留空则返回空列表（不请求任何上游服务）
+    let url = match option_env!("FFT_CONTRIBUTORS_URL") {
+        Some(v) if !v.is_empty() => v,
+        _ => return Ok(Vec::new()),
+    };
 
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(5))

@@ -61,9 +61,9 @@ export default function SelectDirPage({ onDirChange, onValidChange, onShortcutCh
         title: t("dir_title"),
       });
       if (selected) {
-        // 资源管理器对盘符根目录返回 "D:\"，直接拼接会得到 "D:\\NexBox"
+        // 资源管理器对盘符根目录返回 "D:\"，直接拼接会得到 "D:\\FatFish"
         const base = selected.replace(/[\\/]+$/, "");
-        const target = `${base}\\NexBox`;
+        const target = `${base}\\FatFish`;
         setDir(target);
         onDirChange(target);
         setAvailable(-1);
@@ -104,7 +104,7 @@ export default function SelectDirPage({ onDirChange, onValidChange, onShortcutCh
             type="text"
             value={dir}
             onChange={handleInputChange}
-            placeholder="C:\\Program Files\\NexBox"
+            placeholder="C:\\Program Files\\FatFish"
           />
           <button onClick={handleBrowse}>{t("dir_browse")}</button>
         </div>

@@ -659,7 +659,7 @@ export default function CrosshairPage() {
                 alignSelf="flex-end"
               >
                 <Text color={textColor} fontSize="xs" fontWeight="500">
-                  启动新境盒时自动启用选中准星
+                  启动小肥鱼时自动启用选中准星
                 </Text>
                 <ThemeSwitch
                   isChecked={autoApplyOnStartup}

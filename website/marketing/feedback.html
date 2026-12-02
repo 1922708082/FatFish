@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>问题反馈 · 小肥鱼 FatFish</title>
+    <meta name="description" content="向小肥鱼 FatFish 提交问题反馈、功能建议或使用体验。请勿提交密码、密钥等敏感信息。" />
+    <meta name="theme-color" content="#05080f" />
+    <link rel="icon" type="image/png" href="assets/images/favicon.png" />
+    <link rel="apple-touch-icon" href="assets/images/favicon.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="stylesheet" href="assets/styles.css" />
+    <link rel="canonical" href="https://www.muyaa.top/feedback.html" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="问题反馈 · 小肥鱼 FatFish" />
+    <meta property="og:description" content="提交问题、建议或使用体验。" />
+    <meta property="og:image" content="https://www.muyaa.top/assets/images/banner.png" />
+    <script>
+      (function () {
+        try {
+          var theme = localStorage.getItem("fft-theme");
+          if (!theme) {
+            theme =
+              window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches
+                ? "light"
+                : "dark";
+          }
+          var forced = new URLSearchParams(location.search).get("theme");
+          if (forced === "light" || forced === "dark") theme = forced;
+          document.documentElement.dataset.theme = theme;
+        } catch (error) {
+          document.documentElement.dataset.theme = "dark";
+        }
+        document.documentElement.classList.add("js");
+      })();
+    </script>
+  </head>
+  <body>
+    <div class="scroll-progress" id="scrollProgress"></div>
+
+    <header class="site-header" id="siteHeader">
+      <div class="nav-shell">
+        <a class="brand" href="index.html" aria-label="小肥鱼 FatFish 首页">
+          <img class="brand-mark logo-for-dark" src="assets/images/logo-mark-w.webp" alt="" width="38" height="38" />
+          <img class="brand-mark logo-for-light" src="assets/images/logo-mark-b.webp" alt="" width="38" height="38" />
+          <span class="brand-text"><strong>小肥鱼</strong><small>FatFish</small></span>
+        </a>
+        <nav class="nav-links" aria-label="主导航">
+          <a class="nav-link" href="index.html">主页</a>
+          <a class="nav-link" href="download.html">下载</a>
+          <a class="nav-link" href="changelog.html">更新日志</a>
+          <a class="nav-link is-active" href="feedback.html">问题反馈</a>
+          <a class="nav-link" href="docs.html">使用文档</a>
+        </nav>
+        <div class="nav-actions">
+          <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-label="切换到浅色主题">
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+            </svg>
+          </button>
+          <a class="btn btn-primary btn-sm nav-cta" href="download.html">免费获取</a>
+          <button class="icon-btn menu-toggle" id="menuToggle" type="button" aria-label="打开菜单" aria-controls="drawer" aria-expanded="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="drawer" id="drawer" aria-hidden="true" aria-label="移动端导航">
+      <button class="icon-btn drawer-close" id="drawerClose" type="button" aria-label="关闭菜单">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
+      <nav class="drawer-nav">
+        <a href="index.html">主页</a>
+        <a href="download.html">下载</a>
+        <a href="changelog.html">更新日志</a>
+        <a class="is-active" href="feedback.html">问题反馈</a>
+        <a href="docs.html">使用文档</a>
+      </nav>
+      <div class="drawer-actions">
+        <a class="btn btn-primary" href="download.html">免费获取小肥鱼</a>
+        <button class="btn btn-ghost" type="button" data-theme-toggle aria-label="切换主题">切换主题</button>
+      </div>
+      <p class="drawer-note">小肥鱼是 NexBox 的衍生作品，整体以 AGPL-3.0 分发。</p>
+    </div>
+    <div class="drawer-backdrop" id="drawerBackdrop"></div>
+
+    <main>
+      <section class="page-hero">
+        <div class="container">
+          <nav class="breadcrumb" aria-label="面包屑">
+            <a href="index.html">主页</a><span>/</span><span>问题反馈</span>
+          </nav>
+          <span class="eyebrow">Feedback</span>
+          <h1>问题反馈</h1>
+          <p class="lead">遇到 Bug、想提功能建议，或者只是想聊聊使用体验，都可以在这里提交。描述越具体，定位越快。</p>
+        </div>
+      </section>
+
+      <section class="section section--tight">
+        <div class="container feedback-grid">
+          <div class="form-card reveal">
+            <div class="form-head">
+              <h2>提交一条反馈</h2>
+              <p>带 <span class="required">*</span> 的字段为必填。请勿提交密码、密钥、身份证号等敏感信息。</p>
+            </div>
+
+            <form id="feedbackForm" novalidate>
+              <div class="field">
+                <label for="feedbackType">反馈类型 <span class="required">*</span></label>
+                <select id="feedbackType" name="type" required>
+                  <option value="">请选择</option>
+                  <option value="bug">Bug / 异常</option>
+                  <option value="feature">功能建议</option>
+                  <option value="performance">性能 / 卡顿</option>
+                  <option value="other">其他</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="feedbackTitle">标题 <span class="required">*</span></label>
+                <input
+                  id="feedbackTitle"
+                  name="title"
+                  type="text"
+                  maxlength="80"
+                  placeholder="例如：桌面歌词在多显示器下位置偏移"
+                  autocomplete="off"
+                  required
+                />
+                <div class="field-hint"><span>一句话概括问题或建议</span><span><span id="titleCount">0</span>/80</span></div>
+              </div>
+
+              <div class="field">
+                <label for="feedbackContent">详细描述 <span class="required">*</span></label>
+                <textarea
+                  id="feedbackContent"
+                  name="content"
+                  maxlength="2000"
+                  placeholder="请描述复现步骤、期望行为、实际行为；如有报错日志或截图，可以说明获取方式。"
+                  required
+                ></textarea>
+                <div class="field-hint"><span>至少 10 个字符</span><span><span id="contentCount">0</span>/2000</span></div>
+              </div>
+
+              <div class="field">
+                <label for="feedbackContact">联系方式（可选）</label>
+                <input
+                  id="feedbackContact"
+                  name="contact"
+                  type="text"
+                  maxlength="120"
+                  placeholder="邮箱、QQ 或其它可联系到你的方式"
+                  autocomplete="off"
+                />
+                <div class="field-hint"><span>仅用于跟进本次反馈，不会公开展示</span></div>
+              </div>
+
+              <div class="field">
+                <label class="checkbox">
+                  <input id="feedbackSystem" name="system" type="checkbox" />
+                  <span>附上浏览器 / 系统环境信息，帮助定位兼容性问题</span>
+                </label>
+              </div>
+
+              <div class="field">
+                <label class="checkbox">
+                  <input id="feedbackAgree" name="agree" type="checkbox" required />
+                  <span>我确认已阅读 <a href="docs.html#faq">常见问题</a>，且提交内容不包含密码、密钥等敏感信息。</span>
+                </label>
+              </div>
+
+              <div class="form-actions">
+                <button class="btn btn-primary" type="submit">提交反馈</button>
+                <a class="btn btn-ghost" href="docs.html">先看使用文档</a>
+              </div>
+
+              <div class="form-status" id="formStatus" role="status" aria-live="polite"></div>
+            </form>
+          </div>
+
+          <aside class="reveal" data-delay="80">
+            <div class="panel-card">
+              <h2 style="font-size: 1.15rem; margin-bottom: 8px">提交前，先看这三件事</h2>
+              <p class="muted" style="font-size: 12.5px">很多问题在文档里已经有现成答案，能帮你更快解决。</p>
+              <div class="tip-list">
+                <div class="tip">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <path d="M4 5h16v14H4zM8 9h8M8 13h5" />
+                  </svg>
+                  <div><strong>先搜索文档</strong><p>安装、硬件监控、显示滤镜与常见问题都有对应章节。</p></div>
+                </div>
+                <div class="tip">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <path d="M12 3v12m0 0l4-4m-4 4l-4-4M4 21h16" />
+                  </svg>
+                  <div><strong>附上版本与步骤</strong><p>说明小肥鱼版本、Windows 版本、复现步骤与期望结果。</p></div>
+                </div>
+                <div class="tip">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <rect x="4" y="10" width="16" height="11" rx="2" />
+                    <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+                  </svg>
+                  <div><strong>不要提交敏感信息</strong><p>密码、密钥、账号令牌、身份证号都不要写进反馈。</p></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel-card" style="margin-top: 16px">
+              <h2 style="font-size: 1.15rem; margin-bottom: 8px">其它入口</h2>
+              <div class="contact-list">
+                <a href="docs.html">使用文档 <span>→</span></a>
+                <a href="changelog.html">更新日志 <span>→</span></a>
+                <a href="https://github.com/MuLiuSaMa/NexBox" target="_blank" rel="noopener noreferrer">上游项目 Issues <span>↗</span></a>
+              </div>
+              <p class="muted" style="margin-top: 14px; font-size: 11.5px; line-height: 1.7">
+                本页为演示站。通过本地服务器打开时，反馈会写入 <code>website/data/feedback.ndjson</code>；直接打开 HTML 时会暂存在浏览器本地。
+              </p>
+            </div>
+          </aside>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div class="footer-brand">
+            <a class="brand" href="index.html" aria-label="小肥鱼首页">
+              <img class="brand-mark logo-for-dark" src="assets/images/logo-mark-w.webp" alt="" width="38" height="38" />
+              <img class="brand-mark logo-for-light" src="assets/images/logo-mark-b.webp" alt="" width="38" height="38" />
+              <span class="brand-text"><strong>小肥鱼</strong><small>FatFish</small></span>
+            </a>
+            <p>为 PC 玩家打造的本地游戏工具箱。小肥鱼是 NexBox 的衍生作品，整体以 AGPL-3.0 分发，不代表上游项目立场。</p>
+          </div>
+          <div class="footer-col">
+            <h4>产品</h4>
+            <ul>
+              <li><a href="index.html#features">功能总览</a></li>
+              <li><a href="download.html">下载与构建</a></li>
+              <li><a href="changelog.html">更新日志</a></li>
+              <li><a href="docs.html">使用文档</a></li>
+            </ul>
+          </div>
+          <div class="footer-col">
+            <h4>资源</h4>
+            <ul>
+              <li><a href="feedback.html">问题反馈</a></li>
+              <li><a href="docs.html#faq">常见问题</a></li>
+              <li><a href="docs.html#build">从源码构建</a></li>
+              <li><a href="https://github.com/MuLiuSaMa/NexBox" target="_blank" rel="noopener noreferrer">上游项目</a></li>
+            </ul>
+          </div>
+          <div class="footer-col">
+            <h4>关于</h4>
+            <ul>
+              <li><a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener noreferrer">AGPL-3.0 许可证</a></li>
+              <li><a href="https://github.com/MuLiuSaMa/NexBox" target="_blank" rel="noopener noreferrer">NexBox</a></li>
+              <li><a href="changelog.html">修改记录</a></li>
+              <li><a href="feedback.html">联系我们</a></li>
+            </ul>
+          </div>
+        </div>
+        <div class="footer-bottom">
+          <p>© <span data-year>2026</span> FatFish Contributors · 本作品为 NexBox 衍生作品，整体以 AGPL-3.0 分发 · 非上游官方版本</p>
+          <p>蜀ICP备2026026909号</p>
+        </div>
+      </div>
+    </footer>
+
+    <button class="to-top" id="toTop" type="button" aria-label="返回顶部">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <path d="M12 19V5m0 0l-6 6m6-6l6 6" />
+      </svg>
+    </button>
+
+    <script src="assets/app.js" defer></script>
+  </body>
+</html>

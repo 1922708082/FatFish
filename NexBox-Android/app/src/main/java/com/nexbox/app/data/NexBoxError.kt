@@ -19,7 +19,7 @@ class NexBoxException(
 fun httpErrorMessage(status: Int, fallback: String? = null): String = when (status) {
     401 -> "登录状态已失效，请重新配对"
     403 -> "配对码错误或已过期，请在 PC 端刷新后重试"
-    404 -> "没有找到新境盒 PC 端，请确认已开启远程控制"
+    404 -> "没有找到小肥鱼 PC 端，请确认已开启远程控制"
     408 -> "连接超时，请确认手机与 PC 在同一 Wi-Fi"
     428 -> "该操作需要二次确认"
     429 -> "尝试过于频繁已被临时锁定，请稍后再试"

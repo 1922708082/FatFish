@@ -628,7 +628,7 @@ export function RemoteAccessDialog({ isOpen, onClose }: { isOpen: boolean; onClo
                   <HStack spacing={2}>
                     <Smartphone size={16} style={{ color: getActiveColor() }} />
                     <Text fontSize="sm" fontWeight="bold">
-                      {t("overlayPanel.remoteAccess.control") || "远程控制（新境盒-安卓端）"}
+                      {t("overlayPanel.remoteAccess.control") || "远程控制（小肥鱼-安卓端）"}
                     </Text>
                   </HStack>
                   <Switch
@@ -641,7 +641,7 @@ export function RemoteAccessDialog({ isOpen, onClose }: { isOpen: boolean; onClo
                 </HStack>
                 <Text fontSize="xs" color={textColor} mt={1}>
                   {t("overlayPanel.remoteAccess.controlDesc") ||
-                    "开启后新境盒-安卓端可扫码/搜索配对并远程控制已授权的精选功能"}
+                    "开启后小肥鱼-安卓端可扫码/搜索配对并远程控制已授权的精选功能"}
                 </Text>
               </Box>
 
@@ -710,7 +710,7 @@ export function RemoteAccessDialog({ isOpen, onClose }: { isOpen: boolean; onClo
                     /* 配对视图：无设备时二维码居中展示 */
                     <VStack align="center" spacing={2} w="full">
                       <Text fontSize="xs" color={textColor} textAlign="center">
-                        {t("overlayPanel.remoteAccess.apkHint") || "新境盒-安卓端安装包可在官网或QQ群文件获取"}
+                        {t("overlayPanel.remoteAccess.apkHint") || "小肥鱼-安卓端安装包可在官网或QQ群文件获取"}
                       </Text>
                       <Box bg="white" p={2} borderRadius="lg">
                         <QRCodeSVG value={pairQrValue} size={168} />

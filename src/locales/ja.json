@@ -1,6 +1,6 @@
 {
   "common": {
-    "appName": "NexBox",
+    "appName": "FatFish",
     "appFullName": "New Horizon Box",
     "description": "クロスプラットフォームパフォーマンスモニタリング (Tauri + Next.js + センサーサービス)",
     "close": "閉じる",
@@ -13,7 +13,7 @@
     "list": "リスト表示"
   },
   "onboarding": {
-    "title": "NexBoxへようこそ",
+    "title": "FatFishへようこそ",
     "subtitle": "始めましょう",
     "step": "ステップ",
     "steps": {
@@ -29,7 +29,7 @@
       },
       "complete": {
         "title": "準備完了！",
-        "description": "すべての設定が完了しました。今すぐNexBoxを使い始めましょう！",
+        "description": "すべての設定が完了しました。今すぐFatFishを使い始めましょう！",
         "button": "始める"
       }
     }
@@ -92,7 +92,7 @@
     "lockedDesc": "プロセッサーの詳細設定はシステムの低レベル電源ポリシーに影響し、消費電力・温度・ハードウェア寿命に影響を与える可能性があります。ロック中は現在値を確認できますが、変更はできません。",
     "unlockButton": "詳細設定をロック解除",
     "disclaimerTitle": "免責事項",
-    "disclaimerText": "プロセッサーの詳細設定はWindowsの電源プランの低レベルパラメータを直接変更し、システムの安定性・消費電力・ハードウェア寿命に影響を与える可能性があります。これにより生じたいかなる結果についてもNexBoxは責任を負いません。各設定の意味を理解してから変更し、元に戻せるように現在値を記録しておくことをお勧めします。",
+    "disclaimerText": "プロセッサーの詳細設定はWindowsの電源プランの低レベルパラメータを直接変更し、システムの安定性・消費電力・ハードウェア寿命に影響を与える可能性があります。これにより生じたいかなる結果についてもFatFishは責任を負いません。各設定の意味を理解してから変更し、元に戻せるように現在値を記録しておくことをお勧めします。",
     "agreeCheck": "リスクを理解し、ロック解除に同意します",
     "cancel": "キャンセル",
     "confirmUnlock": "同意してロック解除",
@@ -628,7 +628,7 @@
         "restored": "コア隔離を解除しました",
         "applyResult": "{{modified}} プロセスを変更、{{failed}} 失敗",
         "failedList": "失敗プロセス",
-        "permissionHint": "ヒント：失敗が多い場合は管理者として NexBox を実行して再試行してください。",
+        "permissionHint": "ヒント：失敗が多い場合は管理者として FatFish を実行して再試行してください。",
         "activeState": "コア隔離が有効です",
         "idleState": "コア隔離は無効です",
         "isolatedMaskLabel": "隔離マスク",
@@ -638,8 +638,8 @@
         "saveRuleBtn": "ルールを保存",
         "ruleNameRequired": "ルール名を入力してください",
         "ruleNamePlaceholder": "名前を入力",
-        "autoApply": "NexBox 起動時に自動適用",
-        "autoApplyHint": "NexBox 起動時にこの隔離ルールを適用",
+        "autoApply": "FatFish 起動時に自動適用",
+        "autoApplyHint": "FatFish 起動時にこの隔離ルールを適用",
         "autoApplyBadge": "自動",
         "restoreRule": "解除",
         "activeBadge": "有効",
@@ -652,7 +652,7 @@
     }
   },
   "home": {
-    "title": "NexBoxへようこそ",
+    "title": "FatFishへようこそ",
     "welcome": "ようこそ",
     "selectTools": "クイックツールを選択",
     "todayPopularity": "今日の人気",
@@ -911,7 +911,7 @@
     "title": "ディスプレイフィルター",
     "enable": "フィルターを有効化",
     "presets": "プリセット",
-    "groupNexbox": "NexBox",
+    "groupNexbox": "FatFish",
     "groupChampion": "チャンピオンチューニング",
     "shadowBoost": "シャドウブースト",
     "currentSettings": "現在の設定",
@@ -2156,7 +2156,7 @@
     "failed": "操作に失敗しました",
     "loadFailed": "CPU 情報の読み込みに失敗しました",
     "restartHint": "ヒント：この名前は揮発性のレジストリキーに保存されるため、再起動すると自動的に元へ戻ります。「元の名前に戻す」でいつでも復元できます。",
-    "adminHint": "レジストリへの書き込みには管理者権限が必要です。失敗する場合は NexBox を管理者として実行してください。"
+    "adminHint": "レジストリへの書き込みには管理者権限が必要です。失敗する場合は FatFish を管理者として実行してください。"
   },
   "psoCache": {
     "title": "PSOキャッシュクリーンアップ",
@@ -2262,7 +2262,7 @@
       },
       "startup": "起動",
       "autoStartLabel": "起動時に自動起動",
-      "autoStartDesc": "システム起動時にNexBoxを自動起動します",
+      "autoStartDesc": "システム起動時にFatFishを自動起動します",
       "autoStartEnabled": "自動起動が有効になりました",
       "autoStartDisabled": "自動起動が無効になりました",
       "autoStartError": "自動起動の設定に失敗しました",
@@ -2372,13 +2372,13 @@
     },
     "sponsorSettings": {
       "title": "開発者を支援",
-      "description": "NexBoxが役立つと思ったら、作者にコーヒーを奢ってください ☕",
+      "description": "FatFishが役立つと思ったら、作者にコーヒーを奢ってください ☕",
       "wechat": "WeChat Pay",
       "alipay": "Alipay",
       "thankYou": "ご支援ありがとうございます！",
       "placeholder": "QRコード画像を追加してください",
       "sponsorList": {
-        "title": "スポンサー一覧（NexBox、MeowCode、OpenMD、LingTab）",
+        "title": "スポンサー一覧",
         "loading": "読み込み中...",
         "error": "読み込み失敗",
         "empty": "スポンサーはいません"
@@ -2639,7 +2639,7 @@
     "installFailed": "インストール失敗",
     "uninstallSuccess": "アンインストール成功",
     "uninstallFailed": "アンインストール失敗",
-    "installHint": "ドライバーのインストールには管理者権限が必要です。NexBox を管理者として実行してください。",
+    "installHint": "ドライバーのインストールには管理者権限が必要です。FatFish を管理者として実行してください。",
     "eqEngine": "EQ エンジン",
     "eqEngineDesc": "オーディオ処理エンジンを起動して EQ エフェクトを適用",
     "running": "実行中",

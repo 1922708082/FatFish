@@ -5,21 +5,21 @@ import { LiquidGlassCard } from "@/components/special/liquid-glass-card";
 import { useBackground } from "@/contexts/background-context";
 import { store } from "@/lib/store";
 
-const quotes = [
+export const quotes = [
   { text: "游戏不仅仅是游戏，游戏可以走进生活，改变生活", author: "刘旭东" },
-  { text: "游戏可以重开，人生没有读档。", author: "木流" },
-  { text: "真正的对手，从来都是自己。", author: "木流" },
-  { text: "我希望你是在享受游戏。", author: "木流" },
-  { text: "输赢是一瞬的结果，尽兴才是整场的意义。", author: "木流" },
-  { text: "放下胜负心，游戏才真正属于自己。", author: "木流" },
+  { text: "游戏可以重开，人生没有读档。", author: "小小小怪将军阁下" },
+  { text: "真正的对手，从来都是自己。", author: "小小小怪将军阁下" },
+  { text: "我希望你是在享受游戏。", author: "小小小怪将军阁下" },
+  { text: "输赢是一瞬的结果，尽兴才是整场的意义。", author: "小小小怪将军阁下" },
+  { text: "放下胜负心，游戏才真正属于自己。", author: "小小小怪将军阁下" },
   { text: "为了点游戏币，人都不做了。", author: "老飞宇66" },
   { text: "真正的强者不一定是赢家。", author: "深蓝" },
   { text: "当你觉得精疲力尽的时候，就是突破自己的最佳时机。", author: "老黑" },
-  { text: "游戏怎么了，游戏提供了千千万万就业岗位。", author: "木流" },
-  { text: "不是游戏害人，是不懂节制的心态害人。", author: "木流" },
-  { text: "游戏非洪水猛兽，害人的是放纵，不是游戏本身。", author: "木流" },
-  { text: "我们是在玩游戏，不是游戏玩我们。", author: "木流" },
-  { text: "要懂得分清游戏和现实。", author: "木流" },
+  { text: "游戏怎么了，游戏提供了千千万万就业岗位。", author: "小小小怪将军阁下" },
+  { text: "不是游戏害人，是不懂节制的心态害人。", author: "小小小怪将军阁下" },
+  { text: "游戏非洪水猛兽，害人的是放纵，不是游戏本身。", author: "小小小怪将军阁下" },
+  { text: "我们是在玩游戏，不是游戏玩我们。", author: "小小小怪将军阁下" },
+  { text: "要懂得分清游戏和现实。", author: "小小小怪将军阁下" },
   { text: "游戏里的等级会清零，但快乐和经验不会。", author: "匿名" },
   { text: "一局游戏的胜负，改变不了热爱游戏的初心。", author: "匿名" },
   { text: "队友会掉线，但对胜利的渴望不会。", author: "匿名" },
@@ -66,7 +66,7 @@ const quotes = [
   { text: "无论玩什么游戏，快乐永远第一位。", author: "匿名" },
 ];
 
-function getRandomQuote() {
+export function getRandomQuote() {
   const index = Math.floor(Math.random() * quotes.length);
   return quotes[index];
 }

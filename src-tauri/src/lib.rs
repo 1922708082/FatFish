@@ -102,7 +102,7 @@ static AUTOSTART_MODE: AtomicBool = AtomicBool::new(false);
 pub(crate) static AUTOSTART_FRONTEND_READY: AtomicBool = AtomicBool::new(false);
 
 /// 全窗口统一的 WebView2 启动参数：禁用 Chromium 自动媒体会话（避免与 smtc.rs
-/// 注册的「新境盒」媒体会话重复）。**所有窗口必须逐字一致**，否则 WebView2
+/// 注册的「小肥鱼」媒体会话重复）。**所有窗口必须逐字一致**，否则 WebView2
 /// 环境冲突导致新窗口创建失败（节约内存模式重建主窗口也必须用它）。
 ///
 /// 内存相关说明（勿按"通用优化建议"盲删）：
@@ -128,9 +128,9 @@ pub fn ensure_vertical_overlay<R: tauri::Runtime>(
     }
 
     let builder = WebviewWindowBuilder::new(app, label, WebviewUrl::App(label.into()))
-        .title("NexBox Vertical Overlay")
+        .title("FatFish Vertical Overlay")
         // 与其它窗口保持一致的 WebView2 参数：禁用 Chromium 自动媒体会话，
-        // 避免与 smtc.rs 注册的「新境盒」媒体会话重复（参数必须全窗口一致，否则 WebView2 环境冲突导致窗口创建失败）
+        // 避免与 smtc.rs 注册的「小肥鱼」媒体会话重复（参数必须全窗口一致，否则 WebView2 环境冲突导致窗口创建失败）
         .additional_browser_args(MAIN_BROWSER_ARGS)
         .inner_size(220.0, 400.0)
         .resizable(false)
@@ -166,7 +166,7 @@ pub fn ensure_mood_window<R: tauri::Runtime>(
     let builder = WebviewWindowBuilder::new(app, label, WebviewUrl::App(label.into()))
         .title("心境")
         // 与其它窗口保持一致的 WebView2 参数：禁用 Chromium 自动媒体会话，
-        // 避免与 smtc.rs 注册的「新境盒」媒体会话重复（参数必须全窗口一致，否则 WebView2 环境冲突导致窗口创建失败）
+        // 避免与 smtc.rs 注册的「小肥鱼」媒体会话重复（参数必须全窗口一致，否则 WebView2 环境冲突导致窗口创建失败）
         .additional_browser_args(MAIN_BROWSER_ARGS)
         .inner_size(1000.0, 700.0)
         .resizable(true)
@@ -441,9 +441,9 @@ pub fn run() {
                 // 日志路径：%LOCALAPPDATA%/NexBox/nexbox.log
                 let log_dir = dirs::data_local_dir()
                     .unwrap_or_else(|| std::path::PathBuf::from("."))
-                    .join("NexBox");
+                    .join("FatFish");
                 let _ = std::fs::create_dir_all(&log_dir);
-                let log_path = log_dir.join("nexbox.log");
+                let log_path = log_dir.join("fatfish.log");
                 if let Ok(log_file) = std::fs::OpenOptions::new()
                     .create(true)
                     .append(true)
@@ -456,7 +456,7 @@ pub fn run() {
                     .try_init();
                 }
                 log::info!(
-                    "NexBox v{} 启动 | exe: {:?} | cwd: {:?}",
+                    "FatFish v{} 启动 | exe: {:?} | cwd: {:?}",
                     env!("CARGO_PKG_VERSION"),
                     std::env::current_exe().ok(),
                     std::env::current_dir().ok(),
@@ -638,7 +638,7 @@ pub fn run() {
             // 启动外部客户端播放的后台系统媒体会话轮询
             external_player::start(app.handle().clone());
 
-            // 注册本应用内置播放器的 SMTC 媒体会话（音量浮层/锁屏显示「新境盒」并支持媒体键控制）
+            // 注册本应用内置播放器的 SMTC 媒体会话（音量浮层/锁屏显示「小肥鱼」并支持媒体键控制）
             smtc::start(app.handle().clone());
 
             // 键盘物理媒体键统一捕获（前台聚焦时 WebView2 会抢键，必须用低层钩子在 WebView2 之前接管）

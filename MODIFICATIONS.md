@@ -1,0 +1,297 @@
+# 修改记录（MODIFICATIONS）
+
+本文件按版本记录 FatFish（小肥鱼）相对上游 NexBox 的全部修改，用于满足
+GPLv3 §5(a)「显著标注修改及日期」的要求。每个发布版本的修改须与本文件条目一一对应。
+
+上游项目：NexBox（https://github.com/MuLiuSaMa/NexBox），GPL-3.0。
+同步基线：v10.6.7。
+
+---
+
+## v10.6.7-fft.1 — 2026-12-01
+
+本版本为 Fork 初始化版本，不含功能变更，仅完成许可、合规与品牌改造。
+
+### 许可证与声明
+
+- 新增 `LICENSE-AGPL`（AGPL-3.0 全文），覆盖 `nx-dl-engine` 与新增代码。
+- 新增 `NOTICE`：声明本作品为 NexBox 衍生作品，并依 GPLv3 §13 / AGPLv3 §13 整体按 AGPL-3.0 分发。
+- 新增 `THIRD-PARTY-NOTICES.md`：完整第三方组件清单与归属。
+- 新增 `MODIFICATIONS.md`（本文件）。
+- `package.json`、`src-tauri/Cargo.toml` 的 `license` 字段改为 `AGPL-3.0-or-later`。
+
+### 品牌与标识
+
+- 产品名：`NexBox` → `FatFish`；中文名：`新境盒` → `小肥鱼`（fft.4 起正式定名为「小肥鱼」）。
+- 应用标识：`NexBox` → `com.fatfish.app`。
+- 安装器标识：`com.nexbox.installer` → `com.fatfish.installer`。
+- 卸载器标识：`com.nexbox.uninstaller` → `com.fatfish.uninstaller`。
+- Rust crate：`nexbox` → `fatfish`，lib 名 `nexbox_lib` → `fatfish_lib`。
+- 硬件监控子进程：`NexBoxMonitor.exe` → `FatFishMonitor.exe`（含工程文件 `monitor/FatFishMonitor.csproj`）。
+- 卸载器 crate：`uninstnexbox` → `uninstfatfish`（lib 名 `uninstfatfish_lib`），安装器注册表 `Uninstall\NexBox`、`UninstallString`、卸载器目录校验中的 `nexbox.exe` 全部同步为 `FatFish` / `fatfish.exe`。
+- CI：`.github/workflows/build-and-sign.yml` 的产物名与路径改为 `fatfish.exe`；工作流名称改为 FatFish。
+- 数据目录与日志：`%LOCALAPPDATA%/NexBox`、`nexbox.log` → `FatFish`、`fatfish.log`。
+- 开机自启项：计划任务 / 启动快捷方式 `NexBox` → `FatFish`。
+- MSIX 清单：`IdentityName`、`Application Id`、`Executable`、`DisplayName` 全部更新；`Publisher` 改为占位符，发布前须替换为自有 Partner Center ID。
+- 修复 `msix/build-msix.ps1` 中硬编码的 `$Root = "D:\NexBox"`，改为按脚本位置推导仓库根目录。
+
+### 品牌资源与图标
+
+- 以新 Logo 重新生成 `src-tauri/icons/` 全套图标（32/64/128/128@2x、`icon.png`、`icon.ico`、`icon.icns`、Windows Store 各尺寸 Square Logo 与 `StoreLogo.png`）。
+- 同步替换 `installer/src-tauri/icons/`、`uninstaller/src-tauri/icons/`。
+- 替换站点资源：`public/logo/FatFishB|W.webp`（图形标）、`public/logo/ChineseB|W.webp`（中文标准字）、`public/favicon.png`。
+- 安装器/卸载器新增 `public/logo/` 资源（图形标 + 标准字 + 标语图），并更新引用路径。
+- 替换 README 横幅 `docs/screenshots/banner.png`。
+- 删除上游品牌图：`public/logo/Chinesew.webp`、`CNBB/CNBW.webp`、`NBB/NBW.webp`、`NexBoxB/W.webp`、`public/logo/logo/*.png`。
+
+### 构建修复
+
+- 补充开发依赖 `@types/three`：上游 `three@0.185` 不再内置类型声明，且项目未声明对应类型包，导致 `tsc` 报 `TS2307: Cannot find module 'three'`，`npm run build` 无法通过。补齐后类型检查与打包均通过。
+
+### 安全与合规清理
+
+- 移除 `community_tools.rs` 中硬编码的 GitCode OAuth `client_id` / `client_secret` 与个人访问令牌（PAT），改为环境变量 + 设置项读取，缺省为空并优雅降级。
+- 移除 `update-checker.ts` 中硬编码的 GitCode PAT，改为空默认值、按需附加请求头。
+- 公告、广告、致谢、赞助、社区工具、更新检查等上游服务地址改为可配置项，默认值为空（为空则不发起请求）。
+- 未处理项（遗留风险，发布前必须解决）：`src-tauri/resources/qishui-auth/` 仍包含未授权的平台专有资产。
+
+### 遗留待办（发布前必须完成）
+
+| # | 事项 | 位置 |
+| --- | --- | --- |
+| 1 | 移除未授权的汽水音乐专有资产与签名桥 | `src-tauri/resources/qishui-auth/`、`src-tauri/src/music_api/qishui.rs` |
+| 2 | 取得 FxSound VAD 再分发授权，或改为引导用户自行安装 | `src-tauri/resources/binaries/fxvad/` |
+| 3 | 核实并补齐 `monitor/` 内未标注许可的 DLL | `monitor/DiskInfoToolkit.dll`、`RAMSPDToolkit-NDD.dll`、`BlackSharp.Core.dll` |
+| 4 | 核实 `icc-tools/` 各工具许可证 | `src-tauri/resources/binaries/icc-tools/` |
+| 5 | 核实 NVAPI 静态链接分发条款 | `R560-developer/` |
+| 6 | 鸣谢页 8 个合作方 logo 仍指向上游 Gitee 仓库，需改指向自有托管 | `src-tauri/src/thanks.rs` |
+| 7 | 更新签名链路：当前下载无签名校验 | `src/lib/update-checker.ts` 及安装器 |
+| 8 | 替换 CI 签名密钥（上游 SignPath 密钥不可用） | `.github/workflows/build-and-sign.yml` |
+| 9 | README 截图仍为上游界面，需重新截图 | `docs/screenshots/` |
+| 10 | 清理残留的作者头像与上游社区资源 | `public/logo/MR.webp`、`MuLiuSaMa.webp`、`public/MuLiuSaMa.webp` |
+
+### 验证结果
+
+| 检查 | 命令 | 结果 |
+| --- | --- | --- |
+| ESLint | `npm run lint` | 0 error / 0 warning |
+| 类型检查 | `tsc -p tsconfig.json --noEmit` | 通过 |
+| 前端构建 | `npm run build` | 通过 |
+| Rust 编译 | `cargo check --manifest-path src-tauri/Cargo.toml` | 通过 |
+| 卸载器编译 | `cargo check --manifest-path uninstaller/src-tauri/Cargo.toml` | 通过 |
+| 单元测试 | `cargo test --workspace --manifest-path src-tauri/Cargo.toml` | 279 通过 / 0 失败 / 3 忽略 |
+
+### 未改动
+
+- 业务功能逻辑、UI 结构、数据模型均未修改。
+- 上游代码中原有的版权头、许可声明全部保留。
+
+---
+
+## v10.6.7-fft.2 — 2026-12-01
+
+本版本聚焦「软件主体可正常运行」，不涉及服务器与域名配置。
+
+### 运行时修复
+
+- **硬件监控子进程**：`monitor/FatFishMonitor.csproj` 已用 .NET SDK 构建，产出 `monitor/bin/Release/net48/FatFishMonitor.exe`；运行时配置同步重命名为 `FatFishMonitor.exe.config`；源码命名空间与日志前缀由 `NexBoxMonitor` 改为 `FatFishMonitor`。
+- 实测子进程协议：输入 `{"cmd":"read"}` 可返回真实传感器 JSON（CPU 各核心负载等），说明 `sensor.rs` ↔ 子进程链路可用。
+
+### 行为调整（未配置服务时不再报错）
+
+- 公告服务未配置：返回空公告列表，而非 `Err`。
+- 广告服务未配置：返回空广告配置。
+- 鸣谢服务未配置：返回空列表。
+- QQ 群未配置：内置兜底改为空列表，**不再内置上游社群**；首页与设置页的 QQ 群卡片在无数据时整块隐藏。
+
+### 验证
+
+| 检查 | 结果 |
+| --- | --- |
+| `dotnet build monitor/FatFishMonitor.csproj -c Release` | 成功，0 警告 0 错误 |
+| 监控子进程 JSON 协议实测 | 返回真实传感器数据 |
+| `tsc --noEmit` / `npm run lint` | 通过 |
+| `cargo check` | 通过 |
+| `npm run tauri -- build --no-bundle` | 成功，产出 `src-tauri/target/release/fatfish.exe`（83.7 MB） |
+| 实机启动（用户手动验证） | 主窗口正常，运行 31 分钟后正常退出 |
+
+### 启动日志复核后的补充修复
+
+- `hardware.rs` 中残留的 `NexBoxMonitor` 日志与注释改为 `FatFishMonitor`。
+- FPS 的 ETW 会话名由 `NexBox_FPS` 改为 `FatFish_FPS`。
+- 修正误导性日志：用户主动关闭 FPS 监控时不再记为 `ERROR`，改为 `INFO`。
+- 未配置 QQ 群 / 外设驱动时不再输出「fetch failed」告警，直接走内置数据。
+
+> 运行验证说明：主程序入口 `ensure_elevation()` 在初始化日志之前就会请求管理员权限，非提权环境下 UAC 被拒绝即直接退出（不会产生日志）。需在交互桌面手动双击 exe 并同意 UAC 后才能完成首启验证。
+
+---
+
+## v10.6.7-fft.3 — 2026-12-02
+
+本版本打通「安装 → 运行 → 卸载」闭环，为小范围测试提供可分发安装包。
+
+### 安装载荷
+
+- `installer/pack-payload.ps1` 重写：
+  - 移除硬编码 `D:\NexBox`，改为按脚本位置推导仓库根目录；
+  - 主程序改用 `fatfish.exe`；
+  - 卸载器产物 `uninstfatfish.exe` 复制为安装器注册的 `Uninstfatfish.exe`；
+  - 监控子进程缺失、主程序缺失、卸载器缺失时直接报错并给出构建命令；
+  - 打包后校验 `fatfish.exe`、`Uninstfatfish.exe`、`monitor/FatFishMonitor.exe` 三个关键条目；
+  - 兼容 .NET Framework 打包时使用反斜杠的条目命名。
+
+### 安装器 / 卸载器
+
+- 安装器 crate：`nexbox-installer` → `fatfish-setup`，lib 名 `fatfish_setup_lib`；窗口标题改为「小肥鱼 安装程序」（fft.4 更正为「小肥鱼 安装程序」）。
+- 卸载器快捷方式与显示名：`新境盒` → `小肥鱼`（fft.4 更名为「小肥鱼」；此前会导致安装后卸载残留桌面/开始菜单快捷方式）。
+- 子工程依赖安装需 `npm install --legacy-peer-deps`：React 19 与 framer-motion 11 的 peer 约束冲突（上游同样存在）。
+
+### 产物
+
+| 产物 | 路径 |
+| --- | --- |
+| 主程序 | `src-tauri/target/release/fatfish.exe` |
+| 监控子进程 | `monitor/bin/Release/net48/FatFishMonitor.exe` |
+| 卸载器 | `uninstaller/src-tauri/target/release/uninstfatfish.exe` |
+| 安装载荷 | `installer/src-tauri/payload.zip`（512 个文件，56 MB） |
+| 安装器 | `installer/src-tauri/target/release/fatfish-setup.exe` |
+
+---
+
+## v10.6.7-fft.4 — 2026-12-02
+
+中文名正式定名为「小肥鱼」（英文标识仍为 FatFish），并清理安装/卸载界面残留的上游名称。
+
+### 品牌定名
+
+- 中文名：`小肥鱼` → `小肥鱼`；全仓用户可见文案、窗口标题、快捷方式、注册表显示名、MSIX 清单、许可协议同步更新。
+- 安卓端（`NexBox-Android/`）界面文案与 README 中的「新境盒」同步替换为「小肥鱼」。
+
+### 安装器 / 卸载器
+
+- 安装器与卸载器的中文文案全部重写，修复安装时仍显示「正在安装新境盒」「欢迎安装 新境盒」的问题。
+- 安装器与卸载器的英文文案：`NexBox` → `FatFish`。
+- 安装器许可页重写：许可改为 AGPL-3.0、补充衍生作品与第三方组件说明、移除上游仓库与官网链接（改为安装目录许可文件与发布页说明）。
+- 安装器自定义安装路径：资源管理器选择目录后的默认子目录 `NexBox` → `FatFish`，输入框占位符同步修正。
+- 安装时清理品牌更名前遗留的「小肥鱼」「新境盒」快捷方式，避免覆盖安装后出现重复图标。
+- 修复 `installer/src/App.tsx` 中 `setError` 未定义导致的安装失败提示异常（上游遗留缺陷）。
+- `installer/build-installer.ps1`：移除硬编码 `D:\NexBox`，改为按脚本位置推导仓库根目录；产物名改为 `fatfish-setup.exe` / `FatFish_<版本>_Windows_x86_64.exe`。
+
+### 界面资源
+
+- 显示滤镜页「小肥鱼」预设分组图标由上游六边形 Logo 替换为新品牌图标（`src/assets/fatfish-b.webp`），删除 `src/assets/nexbox-b.webp`。
+
+### 产物
+
+| 产物 | 路径 | 大小 |
+| --- | --- | --- |
+| 主程序 | `src-tauri/target/release/fatfish.exe` | 83.69 MB |
+| 卸载器 | `uninstaller/src-tauri/target/release/uninstfatfish.exe` | 11.29 MB |
+| 安装载荷 | `installer/src-tauri/payload.zip` | 55.97 MB |
+| 安装器 | `installer/src-tauri/target/release/fatfish-setup.exe` | 60.48 MB |
+
+### 验证
+
+| 检查 | 结果 |
+| --- | --- |
+| 主前端 `npm run build` | 通过 |
+| 主程序 `tauri build --no-bundle` | 成功 |
+| 卸载器 `tauri build` | 成功 |
+| 安装器前端 `tsc --noEmit` | 通过 |
+| 安装器 `tauri build` | 成功 |
+| 安装载荷关键条目校验 | `fatfish.exe`、`Uninstfatfish.exe`、`monitor/FatFishMonitor.exe` 齐全 |
+| 界面文案残留检索 | 仅许可条款中的上游商标说明与变更记录保留「新境盒」 |
+
+---
+
+## v10.6.7-fft.5 — 2026-12-02
+
+中文名由「小肥鱼缸」正式简化为「小肥鱼」，英文标识由 `FatFishTank` 统一改为 `FatFish`。
+
+### 品牌定名
+
+- 中文名：`小肥鱼缸` → `小肥鱼`；此前遗漏的**图片内文字**（标准字、README 横幅、官网站点标准字与横幅）已重新生成。
+- 英文标识：`FatFishTank` → `FatFish`，覆盖全部大小写变体（`FatFishTank` / `fatfishtank` / `FATFISHTANK`）。
+
+### 标识迁移
+
+- Rust crate：`fatfishtank` → `fatfish`，lib 名 `fatfish_lib`；`main.rs` 同步。
+- 安装器 crate：`fatfishtank-setup` → `fatfish-setup`；卸载器 crate：`uninstfatfishtank` → `uninstfatfish`。
+- 可执行文件：`fatfishtank.exe` → `fatfish.exe`；`uninstfatfishtank.exe` → `uninstfatfish.exe`；安装器 `fatfish-setup.exe`。
+- 应用标识：`com.fatfishtank.app` → `com.fatfish.app`；安装器 / 卸载器标识符同步。
+- 默认安装目录：`Program Files\FatFish`；注册表 `Uninstall\FatFish`；数据目录 `%LOCALAPPDATA%\FatFish`；日志 `fatfish.log`。
+- 硬件监控子进程：`FatFishTankMonitor.exe` → `FatFishMonitor.exe`（工程文件 `monitor/FatFishMonitor.csproj`、命名空间、配置、日志前缀、`sensor.rs` 全部同步）。
+- MSIX 清单、CI 工作流、打包脚本、安装载荷校验条目同步更新。
+- 品牌资源文件重命名：`FatFishB/W.webp`、`src/assets/fatfish-b.webp`。
+- 安装器新增旧品牌清理：删除旧快捷方式（小肥鱼缸 / 新境盒）、`HKLM\...\Uninstall\NexBox` 与 `Uninstall\FatFishTank` 注册表项、`Program Files\FatFishTank` 与 `Program Files\NexBox` 旧目录，并结束旧版进程。
+
+### 构建产物
+
+| 产物 | 路径 |
+| --- | --- |
+| 主程序 | `src-tauri/target/release/fatfish.exe` |
+| 监控子进程 | `monitor/bin/Release/net48/FatFishMonitor.exe` |
+| 卸载器 | `uninstaller/src-tauri/target/release/uninstfatfish.exe` |
+| 安装载荷 | `installer/src-tauri/payload.zip` |
+| 安装器 | `installer/src-tauri/target/release/fatfish-setup.exe` |
+
+> 注意：英文标识变更后，旧版（`FatFishTank`）与新版的注册表键、安装目录、数据目录均不同，属于全新安装；旧版本需手动卸载并删除 `Program Files\FatFishTank` 与 `%LOCALAPPDATA%\FatFishTank`。
+
+---
+
+## v0.0.1-fft.6 — 2026-12-02
+
+版本线切换为 `0.0.1`，补齐作者、鸣谢、赞助与默认背景等品牌内容。
+
+### 版本
+
+- 主程序、安装器、卸载器的 `package.json` / `Cargo.toml` / `tauri.conf.json` 版本统一为 `0.0.1`。
+- 关于页版本号与更新检查基准版本同步为 `V0.0.1`。
+
+### 品牌内容
+
+- 作者：显示名改为「小小小怪将军阁下」，头像替换为 `public/logo/author.webp`；移除上游旧平台链接，仅保留 B 站（`https://bili2233.cn/z986CI7`）。
+- 特别鸣谢：恢复原有 8 个第三方项目（AtomGit、SJMC Launcher、图吧工具箱CE、Pyisland、Watt Toolkit、MCTier、MineRadio、小哆啦工具箱）。
+- 赞助者名单：标题去掉括号内名字，默认名单为空（显示“暂无赞助者”）。
+- 赞助收款码：从原始截图中裁剪出二维码区域，二维码中间头像替换为作者头像，输出 `public/sponsor/wechat.png` 与 `public/sponsor/alipay.webp`。
+
+### 默认背景
+
+- 曾移除原有 4 张默认背景并新增 9 张（`bg1-9.webp`）；按用户要求已还原原有 4 张 `preset1-4.webp` 与 4 项预设列表，新增图保留在目录中暂未启用。
+
+### QQ 群与安装器标语
+
+- 首页 QQ 群默认列表改为：4 群（主推，置顶）1135438973、2 群 274949893、3 群 1083891667，点击打开对应的 qun.qq.com 分享链接。
+- 群头像使用 `p.qlogo.cn/gh/<群号>/<群号>/640/` 公开接口，由后端下载缓存后显示。
+- 安装器 / 卸载器标语图 `tagline.png` 还原为原版「享受每一场游戏」。
+- 安装器不再删除旧品牌（NexBox / FatFishTank）的目录、注册表与快捷方式，也不再结束旧版进程，便于新旧版本并存对比。
+
+### 工具页
+
+- 移除「官方产品」区块中的 MeowCode、OpenMD 两张卡片，保留区块位置作为后续扩展入口。
+- 清理对应的打开逻辑与未使用导入。
+
+### 工程
+
+- ESLint 忽略 `website/**`（官网为独立静态站点，不参与主工程 lint）。
+
+### 验证
+
+| 检查 | 结果 |
+| --- | --- |
+| `npm run lint` | 通过 |
+| `tsc --noEmit` | 通过 |
+| `cargo check` | 通过 |
+
+### 其他
+
+- 首页随机语录署名：`木流` → `小小小怪将军阁下`（PC 端 `RandomQuote.tsx` 与安卓端 `Quotes.kt`）。
+
+### 产物
+
+| 产物 | 路径 | 大小 | 版本 |
+| --- | --- | --- | --- |
+| 主程序 | `src-tauri/target/release/fatfish.exe` | 84.77 MB | 0.0.1 |
+| 卸载器 | `uninstaller/src-tauri/target/release/uninstfatfish.exe` | 11.30 MB | 0.0.1 |
+| 安装载荷 | `installer/src-tauri/payload.zip` | 57.0 MB | — |
+| 安装器 | `installer/src-tauri/target/release/fatfish-setup.exe` | 61.6 MB | 0.0.1 |

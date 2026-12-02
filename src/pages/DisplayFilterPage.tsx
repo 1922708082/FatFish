@@ -75,7 +75,7 @@ import { listen } from "@tauri-apps/api/event";
 import { useAppStartup } from "@/contexts/app-startup-context";
 import { HotkeyRecorder } from "@/components/hotkey-recorder";
 import { store } from "@/lib/store";
-import nexboxLogo from "@/assets/nexbox-b.webp";
+import fatfishLogo from "@/assets/fatfish-b.webp";
 import championLogo from "@/assets/champion.webp";
 
 interface FilterSettings {
@@ -218,7 +218,7 @@ for (let i = 1; i <= CHAMPION_COUNT; i++) {
   ICC_TO_PRESET[`builtin_Champion${i}`] = `champion-${i}`;
 }
 
-/** 冠军调试系列预设（id 前缀 champion-），与「新境盒」系列区分开渲染。 */
+/** 冠军调试系列预设（id 前缀 champion-），与「小肥鱼」系列区分开渲染。 */
 const isChampionPreset = (preset: FilterPreset) =>
   preset.id.startsWith("champion-");
 
@@ -500,7 +500,7 @@ export default function DisplayFilterPage() {
   const [manualPresetChange, setManualPresetChange] = useState(false);
   const [iccPresets, setIccPresets] = useState<IccPresetInfo[]>([]);
   const [activeIccId, setActiveIccId] = useState<string | null>(null);
-  /** 滤镜预设分组 Tab：新境盒 / 冠军调试 / 自定义（数值调节） */
+  /** 滤镜预设分组 Tab：小肥鱼 / 冠军调试 / 自定义（数值调节） */
   const [presetTab, setPresetTab] = useState<"mine" | "nexbox" | "champion" | "custom">("nexbox");
   const [deleteIccId, setDeleteIccId] = useState<string | null>(null);
   const [deleteUserPresetId, setDeleteUserPresetId] = useState<string | null>(null);
@@ -2178,7 +2178,7 @@ export default function DisplayFilterPage() {
   );
 
   // ── 滤镜预设分组 ──
-  // 新境盒 = 参数化内置预设；冠军调试 = 纯 ICC 驱动的 champion-N 系列；自定义 = 数值调节面板。
+  // 小肥鱼 = 参数化内置预设；冠军调试 = 纯 ICC 驱动的 champion-N 系列；自定义 = 数值调节面板。
   const nexboxPresets = useMemo(
     () => presets.filter((p) => !isChampionPreset(p)),
     [presets]
@@ -2188,7 +2188,7 @@ export default function DisplayFilterPage() {
     [presets]
   );
 
-  /** Tab 项：我的预设放第一位；新境盒 / 冠军调试 用图片 Logo，我的预设/自定义 用图标。默认进入新境盒。 */
+  /** Tab 项：我的预设放第一位；小肥鱼 / 冠军调试 用图片 Logo，我的预设/自定义 用图标。默认进入小肥鱼。 */
   const presetTabs: {
     key: "mine" | "nexbox" | "champion" | "custom";
     label: string;
@@ -2197,7 +2197,7 @@ export default function DisplayFilterPage() {
     icon?: typeof Settings2;
   }[] = [
     { key: "mine", label: t("displayFilter.myPresets"), count: userPresets.length, logo: null, icon: Bookmark },
-    { key: "nexbox", label: t("displayFilter.groupNexbox"), count: nexboxPresets.length, logo: nexboxLogo },
+    { key: "nexbox", label: t("displayFilter.groupNexbox"), count: nexboxPresets.length, logo: fatfishLogo },
     { key: "champion", label: t("displayFilter.groupChampion"), count: championPresets.length, logo: championLogo },
     { key: "custom", label: t("displayFilter.custom"), count: null, logo: null, icon: Settings2 },
   ];
@@ -2553,7 +2553,7 @@ export default function DisplayFilterPage() {
           minW={0}
         >
           <Text color={textColor} fontSize="xs" fontWeight="500" noOfLines={1}>
-            启动新境盒时自动启用选中滤镜
+            启动小肥鱼时自动启用选中滤镜
           </Text>
           <ThemeSwitch
             isChecked={autoApplyOnStartup}
@@ -2574,7 +2574,7 @@ export default function DisplayFilterPage() {
             {t("displayFilter.presets")}
           </Text>
 
-          {/* 分组切换 Tab：我的预设 / 新境盒 / 冠军调试 / 自定义（默认新境盒） */}
+          {/* 分组切换 Tab：我的预设 / 小肥鱼 / 冠军调试 / 自定义（默认小肥鱼） */}
           <HStack
             spacing={1}
             p={1}

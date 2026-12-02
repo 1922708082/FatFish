@@ -1,4 +1,4 @@
-name: Build & Sign NexBox
+name: Build & Sign FatFish
 on:
   push:
     branches: [ main ]
@@ -24,7 +24,7 @@ jobs:
         run: npm ci
 
       # tauri-cli 来自 devDependencies，必须走 npm 脚本；它会先执行
-      # beforeBuildCommand（npm run build）再编译，产物按 productName 命名为 NexBox.exe
+      # beforeBuildCommand（npm run build）再编译，产物为 Cargo 包名对应的 fatfish.exe
       - name: Build Tauri App
         run: npm run tauri:build
 
@@ -33,8 +33,8 @@ jobs:
         id: upload-unsigned-artifact
         uses: actions/upload-artifact@v4
         with:
-          name: nexbox-build
-          path: src-tauri/target/release/nexbox.exe
+          name: fatfish-build
+          path: src-tauri/target/release/fatfish.exe
           retention-days: 14
 
       - name: Submit Signing Request to SignPath
@@ -52,5 +52,5 @@ jobs:
       - name: Upload signed exe
         uses: actions/upload-artifact@v4
         with:
-          name: nexbox-signed
+          name: fatfish-signed
           path: ./signed_output

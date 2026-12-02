@@ -1,6 +1,6 @@
 {
   "common": {
-    "appName": "NexBox",
+    "appName": "FatFish",
     "appFullName": "New Horizon Box",
     "description": "Plattformübergreifende Leistungsüberwachung (Tauri + Next.js + Sensordienst)",
     "close": "Schließen",
@@ -13,7 +13,7 @@
     "list": "Listenansicht"
   },
   "onboarding": {
-    "title": "Willkommen bei NexBox",
+    "title": "Willkommen bei FatFish",
     "subtitle": "Lassen Sie uns beginnen",
     "step": "Schritt",
     "steps": {
@@ -29,7 +29,7 @@
       },
       "complete": {
         "title": "Alles bereit!",
-        "description": "Sie haben alle Einstellungen abgeschlossen. Beginnen Sie jetzt mit NexBox!",
+        "description": "Sie haben alle Einstellungen abgeschlossen. Beginnen Sie jetzt mit FatFish!",
         "button": "Loslegen"
       }
     }
@@ -91,7 +91,7 @@
     "lockedDesc": "Erweiterte Prozessoreinstellungen betreffen systemnahe Energiepolitiken und können Stromverbrauch, Temperatur und Hardware-Lebensdauer beeinflussen. Im gesperrten Zustand können Sie aktuelle Werte ansehen, aber nicht ändern.",
     "unlockButton": "Erweiterte Einstellungen entsperren",
     "disclaimerTitle": "Haftungsausschluss",
-    "disclaimerText": "Erweiterte Prozessoreinstellungen ändern direkt systemnahe Parameter Ihres Windows-Energieplans und können Systemstabilität, Stromverbrauch und Hardware-Lebensdauer beeinflussen. NexBox übernimmt keine Verantwortung für daraus resultierende Folgen. Stellen Sie sicher, dass Sie jede Einstellung verstehen, bevor Sie sie ändern, und notieren Sie die aktuellen Werte zur Wiederherstellung.",
+    "disclaimerText": "Erweiterte Prozessoreinstellungen ändern direkt systemnahe Parameter Ihres Windows-Energieplans und können Systemstabilität, Stromverbrauch und Hardware-Lebensdauer beeinflussen. FatFish übernimmt keine Verantwortung für daraus resultierende Folgen. Stellen Sie sicher, dass Sie jede Einstellung verstehen, bevor Sie sie ändern, und notieren Sie die aktuellen Werte zur Wiederherstellung.",
     "agreeCheck": "Ich verstehe die Risiken und stimme der Entsperrung zu",
     "cancel": "Abbrechen",
     "confirmUnlock": "Zustimmen & Entsperren",
@@ -627,7 +627,7 @@
         "restored": "Kern-Isolation aufgehoben",
         "applyResult": "{{modified}} Prozesse geändert, {{failed}} fehlgeschlagen",
         "failedList": "Fehlgeschlagene Prozesse",
-        "permissionHint": "Tipp: Wenn viele Prozesse fehlschlagen, führen Sie NexBox als Administrator aus und versuchen Sie es erneut.",
+        "permissionHint": "Tipp: Wenn viele Prozesse fehlschlagen, führen Sie FatFish als Administrator aus und versuchen Sie es erneut.",
         "activeState": "Kern-Isolation aktiv",
         "idleState": "Keine aktive Kern-Isolation",
         "isolatedMaskLabel": "Isolationsmaske",
@@ -637,8 +637,8 @@
         "saveRuleBtn": "Regel speichern",
         "ruleNameRequired": "Bitte einen Regelnamen eingeben",
         "ruleNamePlaceholder": "Name eingeben",
-        "autoApply": "Beim NexBox-Start automatisch anwenden",
-        "autoApplyHint": "Diese Regel beim Start von NexBox anwenden",
+        "autoApply": "Beim FatFish-Start automatisch anwenden",
+        "autoApplyHint": "Diese Regel beim Start von FatFish anwenden",
         "autoApplyBadge": "Auto",
         "restoreRule": "Aufheben",
         "activeBadge": "Aktiv",
@@ -651,7 +651,7 @@
     }
   },
   "home": {
-    "title": "Willkommen bei NexBox",
+    "title": "Willkommen bei FatFish",
     "welcome": "Willkommen",
     "selectTools": "Schnelltools auswählen",
     "todayPopularity": "Heutige Beliebtheit",
@@ -865,7 +865,7 @@
     "title": "Anzeigefilter",
     "enable": "Filter aktivieren",
     "presets": "Voreinstellungen",
-    "groupNexbox": "NexBox",
+    "groupNexbox": "FatFish",
     "groupChampion": "Champion-Tuning",
     "shadowBoost": "Schatten-Anhebung",
     "currentSettings": "Aktuelle Einstellungen",
@@ -1559,7 +1559,7 @@
     "failed": "Vorgang fehlgeschlagen",
     "loadFailed": "CPU-Informationen konnten nicht gelesen werden",
     "restartHint": "Hinweis: Der Name liegt in einem flüchtigen Registry-Schlüssel, ein Neustart stellt den Originalnamen automatisch wieder her. Alternativ jederzeit „Originalnamen wiederherstellen“ klicken.",
-    "adminHint": "Schreiben in die Registry erfordert Administratorrechte. Bei Fehlern NexBox als Administrator starten."
+    "adminHint": "Schreiben in die Registry erfordert Administratorrechte. Bei Fehlern FatFish als Administrator starten."
   },
   "psoCache": {
     "title": "PSO-Cache-Bereinigung",
@@ -1665,7 +1665,7 @@
       },
       "startup": "Start",
       "autoStartLabel": "Beim Start ausführen",
-      "autoStartDesc": "NexBox automatisch beim Systemstart starten",
+      "autoStartDesc": "FatFish automatisch beim Systemstart starten",
       "autoStartEnabled": "Autostart aktiviert",
       "autoStartDisabled": "Autostart deaktiviert",
       "autoStartError": "Autostart-Einrichtung fehlgeschlagen",
@@ -1775,13 +1775,13 @@
     },
     "sponsorSettings": {
       "title": "Entwickler unterstützen",
-      "description": "Wenn Sie NexBox nützlich finden, laden Sie den Autor auf einen Kaffee ein ☕",
+      "description": "Wenn Sie FatFish nützlich finden, laden Sie den Autor auf einen Kaffee ein ☕",
       "wechat": "WeChat Pay",
       "alipay": "Alipay",
       "thankYou": "Vielen Dank für Ihre Unterstützung!",
       "placeholder": "Bitte QR-Code-Bild hinzufügen",
       "sponsorList": {
-        "title": "Sponsorenliste (NexBox, MeowCode, OpenMD, LingTab)",
+        "title": "Sponsorenliste",
         "loading": "Laden...",
         "error": "Laden fehlgeschlagen",
         "empty": "Noch keine Sponsoren"
@@ -2042,7 +2042,7 @@
     "installFailed": "Installation fehlgeschlagen",
     "uninstallSuccess": "Deinstallation erfolgreich",
     "uninstallFailed": "Deinstallation fehlgeschlagen",
-    "installHint": "Die Treiberinstallation erfordert Administratorrechte. Bitte führen Sie NexBox als Administrator aus.",
+    "installHint": "Die Treiberinstallation erfordert Administratorrechte. Bitte führen Sie FatFish als Administrator aus.",
     "eqEngine": "EQ-Engine",
     "eqEngineDesc": "Audio-Verarbeitungs-Engine starten, um EQ-Effekte anzuwenden",
     "running": "Läuft",

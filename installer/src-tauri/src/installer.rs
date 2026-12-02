@@ -83,27 +83,27 @@ pub struct FileEntry {
 /// Embedded payload ZIP (created by build.ps1 staging step)
 const PAYLOAD_ZIP: &[u8] = include_bytes!("../payload.zip");
 
-/// 从注册表读取已安装 NexBox 的路径（用于更新场景）
+/// 从注册表读取已安装 FatFish 的路径（用于更新场景）
 fn get_existing_install_path() -> Option<String> {
     let hklm = RegKey::predef(HKEY_LOCAL_MACHINE);
-    let uninstall_key_path = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\NexBox";
+    let uninstall_key_path = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\FatFish";
 
     // 检查 64 位注册表视图
     if let Ok(key) = hklm.open_subkey_with_flags(uninstall_key_path, KEY_READ) {
         if let Ok(install_location) = key.get_value::<String, _>("InstallLocation") {
             let path = Path::new(&install_location);
-            if path.exists() && path.join("nexbox.exe").exists() {
+            if path.exists() && path.join("fatfish.exe").exists() {
                 return Some(install_location);
             }
         }
     }
 
     // 检查 32 位注册表视图 (WOW6432Node)，兼容旧版安装
-    let wow64_path = r"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\NexBox";
+    let wow64_path = r"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\FatFish";
     if let Ok(key) = hklm.open_subkey_with_flags(wow64_path, KEY_READ) {
         if let Ok(install_location) = key.get_value::<String, _>("InstallLocation") {
             let path = Path::new(&install_location);
-            if path.exists() && path.join("nexbox.exe").exists() {
+            if path.exists() && path.join("fatfish.exe").exists() {
                 return Some(install_location);
             }
         }
@@ -112,7 +112,7 @@ fn get_existing_install_path() -> Option<String> {
     None
 }
 
-/// 检测电脑上是否已安装 NexBox（注册表存在且 nexbox.exe 有效）
+/// 检测电脑上是否已安装 FatFish（注册表存在且 fatfish.exe 有效）
 #[tauri::command]
 pub fn is_existing_install() -> bool {
     get_existing_install_path().is_some()
@@ -125,11 +125,11 @@ pub fn get_default_install_path() -> String {
         IS_UPDATE_INSTALL.store(true, Ordering::SeqCst);
         return existing_path;
     }
-    // 全新安装：默认 Program Files\NexBox
+    // 全新安装：默认 Program Files\FatFish
     let program_files = std::env::var("ProgramFiles")
         .unwrap_or_else(|_| "C:\\Program Files".to_string());
     Path::new(&program_files)
-        .join("NexBox")
+        .join("FatFish")
         .display()
         .to_string()
 }
@@ -216,19 +216,19 @@ pub fn get_resource_files() -> Result<Vec<FileEntry>, String> {
     Ok(files)
 }
 
-/// 强制结束正在运行的 NexBox 本体（nexbox.exe）及其子进程。
+/// 强制结束正在运行的 FatFish 本体（fatfish.exe）及其子进程。
 /// 若本体正在运行，其 exe/dll 文件被占用会导致解压失败、安装卡住，
 /// 因此安装开始前先强制结束本体，并等待其完全退出、文件句柄释放。
 fn kill_running_app() {
-    // taskkill /T 会连带结束本体的子进程树（如 NexBoxMonitor.exe）
+    // taskkill /T 会连带结束本体的子进程树（如 FatFishMonitor.exe）
     let _ = Command::new("taskkill")
-        .args(["/F", "/T", "/IM", "nexbox.exe"])
+        .args(["/F", "/T", "/IM", "fatfish.exe"])
         .creation_flags(CREATE_NO_WINDOW)
         .status();
 
     // 兜底清理可能残留的监控子进程，避免其独占文件
     let _ = Command::new("taskkill")
-        .args(["/F", "/IM", "NexBoxMonitor.exe"])
+        .args(["/F", "/IM", "FatFishMonitor.exe"])
         .creation_flags(CREATE_NO_WINDOW)
         .status();
 
@@ -261,17 +261,17 @@ pub fn install(
         .map_err(|e| format!("无法注册卸载信息: {}", e))?;
 
     // Remove any existing shortcuts to avoid duplicates from old version
-    delete_existing_shortcuts("新境盒");
+    delete_existing_shortcuts("小肥鱼");
 
     // Create Start Menu shortcut (non-fatal — installation succeeds regardless)
-    let exe_path = target.join("nexbox.exe");
-    if let Err(e) = create_lnk_shortcut("新境盒", &exe_path, "StartMenu") {
+    let exe_path = target.join("fatfish.exe");
+    if let Err(e) = create_lnk_shortcut("小肥鱼", &exe_path, "StartMenu") {
         eprintln!("创建开始菜单快捷方式失败 (非致命): {}", e);
     }
 
     // Create Desktop shortcut if requested (non-fatal)
     if create_desktop_shortcut {
-        if let Err(e) = create_lnk_shortcut("新境盒", &exe_path, "Desktop") {
+        if let Err(e) = create_lnk_shortcut("小肥鱼", &exe_path, "Desktop") {
             eprintln!("创建桌面快捷方式失败 (非致命): {}", e);
         }
     }
@@ -291,9 +291,9 @@ pub fn cancel_install(target_dir: String) -> Result<(), String> {
 
 #[tauri::command]
 pub fn launch_installed_app(target_dir: String) -> Result<(), String> {
-    let exe_path = Path::new(&target_dir).join("nexbox.exe");
+    let exe_path = Path::new(&target_dir).join("fatfish.exe");
     if !exe_path.exists() {
-        return Err("未找到 nexbox.exe".to_string());
+        return Err("未找到 fatfish.exe".to_string());
     }
 
     Command::new(&exe_path)
@@ -401,16 +401,16 @@ fn get_common_programs_path() -> Option<String> {
 
 fn register_uninstall(install_dir: &str, version: &str) -> Result<(), String> {
     let hklm = RegKey::predef(HKEY_LOCAL_MACHINE);
-    let uninstall_path = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\NexBox";
+    let uninstall_path = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\FatFish";
 
     let (key, _) = hklm
         .create_subkey(uninstall_path)
         .map_err(|e| format!("无法创建注册表键: {}", e))?;
 
-    let icon_path = format!("{}\\nexbox.exe", install_dir);
-    let uninstaller_path = format!("{}\\Uninstnexbox.exe", install_dir);
+    let icon_path = format!("{}\\fatfish.exe", install_dir);
+    let uninstaller_path = format!("{}\\Uninstfatfish.exe", install_dir);
 
-    key.set_value("DisplayName", &"新境盒")
+    key.set_value("DisplayName", &"小肥鱼")
         .map_err(|e| format!("写入注册表失败: {}", e))?;
     key.set_value("DisplayVersion", &version)
         .map_err(|e| format!("写入注册表失败: {}", e))?;
@@ -428,8 +428,7 @@ fn register_uninstall(install_dir: &str, version: &str) -> Result<(), String> {
         .map_err(|e| format!("写入注册表失败: {}", e))?;
     key.set_value("EstimatedSize", &250_000u32)
         .map_err(|e| format!("写入注册表失败: {}", e))?;
-    key.set_value("URLInfoAbout", &"https://www.nexbox.top/")
-        .map_err(|e| format!("写入注册表失败: {}", e))?;
+    // 上游为 URLInfoAbout 写入官网地址；本衍生作品暂无可公开的官网，故不写入，避免指向非本项目站点。
 
     Ok(())
 }
@@ -465,7 +464,7 @@ fn cleanup_old_innosetup_registry() {
 
     for hive in &hive_paths {
         if let Ok(uninstall_key) = hklm.open_subkey_with_flags(hive, KEY_ALL_ACCESS) {
-            // Collect INNO _is1 keys whose DisplayName matches NexBox
+            // Collect INNO _is1 keys whose DisplayName matches FatFish
             let to_delete: Vec<String> = uninstall_key
                 .enum_keys()
                 .filter_map(|k| k.ok())
@@ -475,8 +474,8 @@ fn cleanup_old_innosetup_registry() {
                         uninstall_key.open_subkey_with_flags(key_name, KEY_READ)
                     {
                         if let Ok(name) = subkey.get_value::<String, _>("DisplayName") {
-                            return name.contains("新境盒")
-                                || name.to_lowercase().contains("nexbox");
+                            return name.contains("小肥鱼")
+                                || name.to_lowercase().contains("fatfish");
                         }
                     }
                     false

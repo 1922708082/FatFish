@@ -104,7 +104,7 @@ private fun MenuBody(onScanDevices: () -> Unit, onScanQr: () -> Unit, onDismiss:
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
             )
-            Text("把同一局域网里的新境盒 PC 端连到这台手机", fontSize = 11.5.sp, color = TextSecondary)
+            Text("把同一局域网里的小肥鱼 PC 端连到这台手机", fontSize = 11.5.sp, color = TextSecondary)
         }
 
         OptionRow(

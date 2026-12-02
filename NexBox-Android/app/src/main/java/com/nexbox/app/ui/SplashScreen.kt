@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.dp
 import com.nexbox.app.R
 
 /**
- * 开屏画面：纯黑背景，中央为标语（tagline），底部为左右排列的新境盒双 Logo。
+ * 开屏画面：纯黑背景，中央为标语（tagline），底部为左右排列的小肥鱼双 Logo。
  * 画面本身无入场动画，仅在结束时由外层 AnimatedVisibility 做淡出。
  */
 @Composable
@@ -39,7 +39,7 @@ fun SplashScreen() {
                 .padding(horizontal = 48.dp)
                 .size(width = 280.dp, height = 120.dp),
         )
-        // 底部：新境盒双 Logo（六边形标识在前、中文标准字在后，左右排列）
+        // 底部：小肥鱼双 Logo（六边形标识在前、中文标准字在后，左右排列）
         // 两个 Image 的尺寸严格按素材实际宽高比给出，避免 box 内出现多余空白，
         // 这样 spacedBy 的 12.dp 就是肉眼看到的真实间距。
         Row(
@@ -52,13 +52,13 @@ fun SplashScreen() {
         ) {
             Image(
                 painter = painterResource(R.drawable.logo_nexbox),
-                contentDescription = "新境盒标识",
+                contentDescription = "小肥鱼标识",
                 contentScale = ContentScale.Fit,
                 modifier = Modifier.size(width = 15.95.dp, height = 18.3.dp),
             )
             Image(
                 painter = painterResource(R.drawable.logo_chinese),
-                contentDescription = "新境盒",
+                contentDescription = "小肥鱼",
                 contentScale = ContentScale.Fit,
                 modifier = Modifier.size(width = 64.86.dp, height = 16.8.dp),
             )

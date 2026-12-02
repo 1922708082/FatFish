@@ -13,6 +13,7 @@ export default tseslint.config(
       // third-party / vendored / generated assets
       "NexBox-Android/**",
       "NexBox-Tools/**",
+      "website/**",
       "R560-developer/**",
       "Temp/**",
       "monitor/**",

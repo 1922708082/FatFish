@@ -1,11 +1,48 @@
-import { Box, Spinner, Text, VStack, useColorModeValue } from "@chakra-ui/react";
-import { useState } from "react";
+import { Box, Button, HStack, Text, VStack } from "@chakra-ui/react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { getRandomQuote } from "@/components/RandomQuote";
+
+// 若配置了外部心境页地址则内嵌；留空时使用内置本地心境页
+const MOOD_URL = import.meta.env.VITE_MOOD_URL ?? "";
+
+function formatDate(d: Date) {
+  return d.toLocaleDateString("zh-CN", { year: "numeric", month: "long", day: "numeric", weekday: "long" });
+}
+
+function formatTime(d: Date) {
+  return d.toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" });
+}
 
 export default function MoodPage() {
-  const [loading, setLoading] = useState(true);
-  const textColor = useColorModeValue("white", "white");
   const { t } = useTranslation();
+  const [quote, setQuote] = useState(() => getRandomQuote());
+  const [now, setNow] = useState(() => new Date());
+
+  // 本地心境页：每 15 秒自动换一句，同时刷新时钟
+  useEffect(() => {
+    if (MOOD_URL) return;
+    const quoteTimer = setInterval(() => setQuote(getRandomQuote()), 15000);
+    const clockTimer = setInterval(() => setNow(new Date()), 1000);
+    return () => {
+      clearInterval(quoteTimer);
+      clearInterval(clockTimer);
+    };
+  }, []);
+
+  if (MOOD_URL) {
+    return (
+      <Box position="absolute" top={0} left={0} right={0} bottom={0} borderRadius="12px" overflow="hidden">
+        <iframe
+          src={MOOD_URL}
+          style={{ width: "100%", height: "100%", border: "none" }}
+          title={t("mood.title")}
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allowFullScreen
+        />
+      </Box>
+    );
+  }
 
   return (
     <Box
@@ -14,52 +51,79 @@ export default function MoodPage() {
       left={0}
       right={0}
       bottom={0}
-      p={4}
+      overflow="hidden"
+      bgGradient="linear(135deg, #141a33 0%, #2a1846 48%, #0f3540 100%)"
+      userSelect="none"
     >
-      <VStack
-        position="absolute"
-        top="50%"
-        left="50%"
-        transform="translate(-50%, -50%)"
-        zIndex={1}
-        spacing={4}
-        opacity={loading ? 1 : 0}
-        visibility={loading ? "visible" : "hidden"}
-        transition="opacity 0.4s ease, visibility 0.4s ease"
-        pointerEvents={loading ? "auto" : "none"}
-      >
-        <Spinner size="lg" color="purple.500" thickness="3px" />
-        <Text
-          fontSize="md"
-          fontWeight="semibold"
-          color={textColor}
-          sx={{
-            textShadow: "0 0 10px rgba(168, 85, 247, 0.8), 0 2px 8px rgba(0, 0, 0, 1), -1px -1px 2px rgba(255,255,255,0.5), 1px 1px 2px rgba(0,0,0,0.8)",
-          }}
-        >
-          {t("mood.connecting")}
-        </Text>
-      </VStack>
+      {/* 背景光斑 */}
       <Box
-        opacity={loading ? 0 : 1}
-        transition="opacity 0.5s ease 0.2s"
-        h="100%"
-        borderRadius="12px"
-        overflow="hidden"
-      >
-        <iframe
-          src="https://www.nexbox.top/love"
-          style={{
-            width: "100%",
-            height: "100%",
-            border: "none",
-          }}
-          title={t("mood.title")}
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-          allowFullScreen
-          onLoad={() => setLoading(false)}
-        />
-      </Box>
+        position="absolute"
+        top="-18%"
+        left="-10%"
+        w="52%"
+        h="52%"
+        borderRadius="full"
+        bg="rgba(139, 92, 246, 0.35)"
+        filter="blur(110px)"
+      />
+      <Box
+        position="absolute"
+        bottom="-20%"
+        right="-8%"
+        w="50%"
+        h="50%"
+        borderRadius="full"
+        bg="rgba(34, 211, 238, 0.28)"
+        filter="blur(120px)"
+      />
+      <Box
+        position="absolute"
+        top="30%"
+        right="26%"
+        w="26%"
+        h="26%"
+        borderRadius="full"
+        bg="rgba(244, 114, 182, 0.18)"
+        filter="blur(90px)"
+      />
+
+      <VStack position="relative" zIndex={1} h="100%" justify="center" align="center" spacing={9} px={14}>
+        <Text fontSize="xs" letterSpacing="0.5em" color="whiteAlpha.500" textTransform="uppercase">
+          MOOD
+        </Text>
+
+        <Text
+          fontSize={{ base: "2xl", md: "4xl" }}
+          fontWeight="semibold"
+          color="white"
+          textAlign="center"
+          lineHeight="1.7"
+          maxW="820px"
+          textShadow="0 8px 30px rgba(0,0,0,0.35)"
+        >
+          「{quote.text}」
+        </Text>
+
+        <Text fontSize="md" color="whiteAlpha.700">
+          — {quote.author}
+        </Text>
+
+        <HStack spacing={5} pt={4}>
+          <Button
+            size="sm"
+            variant="outline"
+            color="white"
+            borderColor="whiteAlpha.400"
+            _hover={{ bg: "whiteAlpha.200", borderColor: "whiteAlpha.600" }}
+            onClick={() => setQuote(getRandomQuote())}
+          >
+            换一句
+          </Button>
+          <Text fontSize="sm" color="whiteAlpha.500">
+            {formatDate(now)} · {formatTime(now)}
+          </Text>
+        </HStack>
+      </VStack>
     </Box>
   );
 }

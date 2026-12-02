@@ -1,6 +1,6 @@
 {
-  "name": "nexbox-uninstaller",
-  "version": "10.0.0",
+  "name": "fatfish-uninstaller",
+  "version": "0.0.1",
   "private": true,
   "type": "module",
   "scripts": {

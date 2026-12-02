@@ -1,6 +1,6 @@
 {
   "common": {
-    "appName": "NexBox",
+    "appName": "FatFish",
     "appFullName": "New Horizon Box",
     "description": "Cross-platform performance monitoring (Tauri + Next.js + Sensor Service)",
     "close": "Close",
@@ -15,7 +15,7 @@
     "list": "List View"
   },
   "onboarding": {
-    "title": "Welcome to NexBox",
+    "title": "Welcome to FatFish",
     "subtitle": "Let's get started",
     "step": "Step",
     "steps": {
@@ -31,7 +31,7 @@
       },
       "complete": {
         "title": "All set!",
-        "description": "You've completed all the setup. Start using NexBox now!",
+        "description": "You've completed all the setup. Start using FatFish now!",
         "button": "Get Started"
       }
     }
@@ -160,7 +160,7 @@
     "lockedDesc": "Processor advanced settings affect low-level system power policies and may impact power consumption, temperature and hardware lifespan. You can view current values while locked, but cannot modify them.",
     "unlockButton": "Unlock advanced settings",
     "disclaimerTitle": "Disclaimer",
-    "disclaimerText": "Processor advanced settings directly modify low-level parameters in your Windows power plan, which may affect system stability, power consumption and hardware lifespan. NexBox is not responsible for any consequences. Make sure you understand each setting before changing it, and record current values for recovery.",
+    "disclaimerText": "Processor advanced settings directly modify low-level parameters in your Windows power plan, which may affect system stability, power consumption and hardware lifespan. FatFish is not responsible for any consequences. Make sure you understand each setting before changing it, and record current values for recovery.",
     "agreeCheck": "I understand the risks and agree to unlock",
     "cancel": "Cancel",
     "confirmUnlock": "Agree & Unlock",
@@ -837,7 +837,7 @@
         "restored": "Core isolation restored",
         "applyResult": "Modified {{modified}} processes, failed {{failed}}",
         "failedList": "Failed processes",
-        "permissionHint": "Tip: if many processes failed, run NexBox as administrator and retry.",
+        "permissionHint": "Tip: if many processes failed, run FatFish as administrator and retry.",
         "activeState": "Core isolation active",
         "idleState": "Core isolation is not active",
         "isolatedMaskLabel": "Isolated mask",
@@ -847,8 +847,8 @@
         "saveRuleBtn": "Save Rule",
         "ruleNameRequired": "Please enter a rule name",
         "ruleNamePlaceholder": "Enter a name",
-        "autoApply": "Auto-apply on NexBox startup",
-        "autoApplyHint": "Apply this isolation rule when NexBox starts",
+        "autoApply": "Auto-apply on FatFish startup",
+        "autoApplyHint": "Apply this isolation rule when FatFish starts",
         "autoApplyBadge": "Auto",
         "restoreRule": "Restore",
         "activeBadge": "Active",
@@ -861,7 +861,7 @@
     }
   },
   "home": {
-    "title": "Welcome to NexBox",
+    "title": "Welcome to FatFish",
     "welcome": "Welcome",
     "selectTools": "Select Quick Tools",
     "todayPopularity": "Today's Popularity",
@@ -1165,7 +1165,7 @@
       "close": "Close",
       "confirmInstall": "Trust & Download",
       "unknownAuthor": "unknown user",
-      "trustWarning": "Community tools are submitted by community users and cannot be guaranteed safe. NexBox is not responsible for them. Only download if you trust",
+      "trustWarning": "Community tools are submitted by community users and cannot be guaranteed safe. FatFish is not responsible for them. Only download if you trust",
       "deleteTitle": "Delete Community Tool",
       "deleteDesc": "This will create a deletion Pull Request, removed from the community after review. Already-installed users are unaffected.",
       "confirmDelete": "Confirm Delete",
@@ -1214,7 +1214,7 @@
     "title": "Display Filter",
     "enable": "Enable Filter",
     "presets": "Presets",
-    "groupNexbox": "NexBox",
+    "groupNexbox": "FatFish",
     "groupChampion": "Champion Tuning",
     "shadowBoost": "Shadow Boost",
     "currentSettings": "Current Settings",
@@ -2156,7 +2156,7 @@
       "checking": "Checking...",
       "installed": "Installed",
       "notInstalled": "Not Installed",
-      "description": "PawnIO is an optional kernel-level driver that enables reading CPU temperature, fan speed, and other detailed hardware data. This driver is optional and NexBox works normally without it.",
+      "description": "PawnIO is an optional kernel-level driver that enables reading CPU temperature, fan speed, and other detailed hardware data. This driver is optional and FatFish works normally without it.",
       "descriptionShort": "Optional kernel-level driver for CPU temperature, fan speed, and more detailed hardware data.",
       "install": "Install PawnIO Driver",
       "uninstall": "Uninstall Driver",
@@ -2187,7 +2187,7 @@
       "clearDataConfirm": "This will clear all data and reset all settings. This cannot be undone. Confirm reset?",
       "confirmReset": "Confirm Reset",
       "mediaKeysTitle": "Keyboard Media Keys Control Music (SMTC)",
-      "mediaKeysDesc": "When off, the system media session (SMTC) is disabled: NexBox disappears from the volume overlay/lock screen and media keys are handed back to other apps",
+      "mediaKeysDesc": "When off, the system media session (SMTC) is disabled: FatFish disappears from the volume overlay/lock screen and media keys are handed back to other apps",
       "islandExternalTitle": "Show Dynamic Island on the desktop",
       "islandExternalDesc": "When on, notifications and the playback island leave the main window and stay pinned to the top-center of the screen. Still visible after the main window is hidden to the tray; the window is click-through unless the cursor is over the island.",
       "memorySavingTitle": "Memory Saving (Destroy Window on Tray)",
@@ -2279,7 +2279,7 @@
       },
       "startup": "Startup",
       "autoStartLabel": "Launch on Startup",
-      "autoStartDesc": "Automatically launch NexBox when system starts",
+      "autoStartDesc": "Automatically launch FatFish when system starts",
       "autoStartEnabled": "Startup launch enabled",
       "autoStartDisabled": "Startup launch disabled",
       "autoStartError": "Auto-start setup failed",
@@ -2420,13 +2420,13 @@
     },
     "sponsorSettings": {
       "title": "Support the Developer",
-      "description": "If you find NexBox helpful, consider buying the author a coffee ☕",
+      "description": "If you find FatFish helpful, consider buying the author a coffee ☕",
       "wechat": "WeChat Pay",
       "alipay": "Alipay",
       "thankYou": "Thank you for your support!",
       "placeholder": "Please add QR code image",
       "sponsorList": {
-        "title": "Sponsors (NexBox, MeowCode, OpenMD, LingTab)",
+        "title": "Sponsors",
         "loading": "Loading...",
         "error": "Failed to load",
         "empty": "No sponsors yet"
@@ -3136,7 +3136,7 @@
     "failed": "Operation failed",
     "loadFailed": "Failed to read CPU info",
     "restartHint": "Note: the name lives in a volatile registry key, so a reboot restores the original automatically. You can also click \"Restore original name\" at any time.",
-    "adminHint": "Writing to the registry requires administrator rights. If it fails, run NexBox as administrator."
+    "adminHint": "Writing to the registry requires administrator rights. If it fails, run FatFish as administrator."
   },
   "psoCache": {
     "title": "PSO Cache Cleanup",
@@ -3353,7 +3353,7 @@
     "installFailed": "Installation Failed",
     "uninstallSuccess": "Uninstallation Successful",
     "uninstallFailed": "Uninstallation Failed",
-    "installHint": "Installing the driver requires administrator privileges. Please run NexBox as administrator.",
+    "installHint": "Installing the driver requires administrator privileges. Please run FatFish as administrator.",
     "eqEngine": "EQ Engine",
     "eqEngineDesc": "Start the audio processing engine to apply EQ effects",
     "running": "Running",

@@ -346,7 +346,7 @@ fn runtime_packages(runtime_id: &str, missing_components: &[String]) -> Result<V
 fn runtime_cache_dir() -> Result<PathBuf, String> {
     let path = dirs::data_local_dir()
         .unwrap_or_else(|| PathBuf::from("."))
-        .join("NexBox")
+        .join("FatFish")
         .join("RuntimeRepair");
     fs::create_dir_all(&path).map_err(|error| format!("无法创建运行库缓存目录: {}", error))?;
     Ok(path)

@@ -207,7 +207,7 @@ class ConnectViewModel : ViewModel() {
     // ───────── 扫描设备（只列清单，不自动配对）→ 手动点「配对」→ 等 PC 端确认 ─────────
 
     /**
-     * 搜索同一 Wi-Fi 下的新境盒 PC 端，把结果列进弹窗 —— **不会自动发起配对**，
+     * 搜索同一 Wi-Fi 下的小肥鱼 PC 端，把结果列进弹窗 —— **不会自动发起配对**，
      * 配对永远由用户点设备行的「手动配对」触发（[requestPairWith]）。
      */
     fun startScan(restart: Boolean = false) {
@@ -245,7 +245,7 @@ class ConnectViewModel : ViewModel() {
     private suspend fun requestApproval(device: DiscoveryReply) {
         val host = device.ip.orEmpty()
         val port = device.tcpPort
-        val name = device.name.orEmpty().ifBlank { "新境盒 PC 端" }
+        val name = device.name.orEmpty().ifBlank { "小肥鱼 PC 端" }
         if (host.isBlank() || port !in 1..65535) return
 
         _state.update {

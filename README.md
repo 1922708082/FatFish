@@ -1,43 +1,24 @@
-<p align="center">
-  <img src="docs/screenshots/banner.png" alt="NexBox Logo" width="820" style=""></p>
+# 小肥鱼 · FatFish
+
+> **本仓库是 NexBox 的修改版（衍生作品），并非官方版本，也不代表上游项目立场。**
+>
+> - 上游项目：[NexBox](https://github.com/MuLiuSaMa/NexBox)，GPL-3.0，© MuLiu_SaMa 及 NexBox 贡献者
+> - 本修改版依 GPLv3 §13 / AGPLv3 §13 整体以 **AGPL-3.0** 分发
+> - 修改说明：[MODIFICATIONS.md](MODIFICATIONS.md)　第三方归属：[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)　声明：[NOTICE](NOTICE)
 
 <p align="center">
-  <a href="https://github.com/MuLiuSaMa/NexBox/releases">
-    <img src="https://img.shields.io/github/v/release/MuLiuSaMa/NexBox?style=flat-square&amp;logo=github&amp;color=2dd4bf" alt="Release">
-  </a>
-  <a href="https://github.com/MuLiuSaMa/NexBox">
-    <img src="https://img.shields.io/github/stars/MuLiuSaMa/NexBox?style=flat-square&amp;logo=github&amp;color=2dd4bf" alt="Stars">
-  </a>
-  <a href="https://gitcode.com/MuLiuSaMa/nexbox">
-    <img src="https://gitcode.com/MuLiuSaMa/nexbox/star/badge.svg" alt="GitCode Stars">
-  </a>
-  <a href="https://github.com/MuLiuSaMa/NexBox/releases">
-    <img src="https://img.shields.io/github/downloads/MuLiuSaMa/NexBox/total?style=flat-square&amp;logo=github&amp;label=%E4%B8%8B%E8%BD%BD%E9%87%8F&amp;color=2dd4bf" alt="GitHub 下载量">
-  </a>
+  <img src="docs/screenshots/banner.png" alt="FatFish 小肥鱼" width="820" style=""></p>
+
+<p align="center">
   <img src="https://img.shields.io/badge/Tauri-2.12-ffc131?style=flat-square&amp;logo=tauri" alt="Tauri">
   <img src="https://img.shields.io/badge/React-19-61dafb?style=flat-square&amp;logo=react" alt="React">
   <img src="https://img.shields.io/badge/Rust-1.90-dea584?style=flat-square&amp;logo=rust" alt="Rust">
-  <img src="https://img.shields.io/badge/license-GPL--3.0-green?style=flat-square" alt="License">
-</p>
-
-<p align="center">
-  <a href="https://nexbox.cn">
-    <img src="https://img.shields.io/badge/官网-nexbox.cn-2dd4bf?style=flat-square" alt="官网">
-  </a>
-  <a href="https://github.com/MuLiuSaMa/NexBox"><img src="https://img.shields.io/badge/GitHub-仓库-181717?style=flat-square&amp;logo=github" alt="GitHub"></a>
-  <a href="https://gitee.com/muliuawa/nexbox"><img src="https://img.shields.io/badge/Gitee-仓库-C71D23?style=flat-square&amp;logo=gitee" alt="Gitee"></a>
-  <a href="https://gitcode.com/MuLiuSaMa/nexbox"><img src="https://img.shields.io/badge/GitCode-仓库-1677FF?style=flat-square&amp;logo=gitcode" alt="GitCode"></a>
-</p>
-
-<p align="center">
-  <a href="https://atomgit.com/MuLiuSaMa/nexbox">
-    <img src="https://atomgit.com/MuLiuSaMa/nexbox/star/new_badge.svg" alt="AtomGitStars">
-  </a>
+  <img src="https://img.shields.io/badge/license-AGPL--3.0-blue?style=flat-square" alt="License">
 </p>
 
 <p align="center">
   <a href="#核心亮点">
-    <img src="docs/screenshots/home.png" alt="NexBox 首页" width="80%">
+    <img src="docs/screenshots/home.png" alt="小肥鱼 首页" width="80%">
   </a>
 </p>
 
@@ -45,13 +26,13 @@
 
 PC 玩家在游戏中常常需要**同时运行七八个工具软件**——看帧率需要 MSI Afterburner、调色彩需要 DisplayCAL、清内存需要 Mem Reduct……安装繁琐、切换低效，部分工具还会被反作弊系统误判。
 
-**NexBox 把这一切装进一个盒子。**
+**小肥鱼把这一切装进一个盒子。**
 
 | 亮点 | 说明 |
 | --- | --- |
 | **零性能干扰** | 基于 Tauri v2 构建，内存占用极低，游戏时近乎零开销 |
 | **纯本地运行** | 核心功能无需联网，不上传任何隐私数据 |
-| **完全免费开源** | GPL-3.0 协议，代码透明可审计 |
+| **完全免费开源** | AGPL-3.0 协议，代码透明可审计 |
 | **持续迭代** | 社区驱动，功能随玩家需求不断进化 |
 
 ## 界面预览
@@ -155,7 +136,7 @@ PC 玩家在游戏中常常需要**同时运行七八个工具软件**——看�
 
 ### 更多功能
 
--   **设备互联** — 与新境盒安卓端配对，局域网内文件互传，双向进度实时可视
+-   **设备互联** — 与小肥鱼安卓端配对，局域网内文件互传，双向进度实时可视
 -   **主题定制** — 深色 / 浅色模式、自定义主题色、毛玻璃效果、视频壁纸
 -   **全局热键** — 准星叠加、叠加面板、显示滤镜均支持自定义快捷键
 -   **系统托盘** — 最小化到托盘，自定义关闭行为，托盘菜单独立配置
@@ -178,11 +159,7 @@ PC 玩家在游戏中常常需要**同时运行七八个工具软件**——看�
 
 ### 下载
 
-<a href="https://apps.microsoft.com/detail/9MWKLDP3PTB1">
-  <img src="docs/microsoft-store-badge-dark.svg" alt="从 Microsoft Store 下载 NexBox" width="205" height="56">
-</a>
-
-也可前往[官网](https://nexbox.cn)、[GitHub Releases](https://github.com/MuLiuSaMa/NexBox/releases)（或 [GitCode](https://gitcode.com/MuLiuSaMa/nexbox) / [Gitee](https://gitee.com/muliuawa/nexbox) 发布页）下载最新版安装程序，运行后按提示完成安装。
+本衍生作品暂未提供官方二进制分发渠道，请从源码构建。上游 NexBox 的安装包与本项目无关，请勿混用。
 
 ## 从源码构建
 
@@ -197,9 +174,9 @@ PC 玩家在游戏中常常需要**同时运行七八个工具软件**——看�
 ### 构建步骤
 
 ```bash
-# 1. 克隆仓库
-git clone https://github.com/MuLiuSaMa/NexBox.git
-cd NexBox
+# 1. 克隆仓库（请替换为你自己的仓库地址）
+git clone <你的仓库地址>
+cd FatFish
 
 # 2. 安装前端依赖
 npm install
@@ -228,7 +205,7 @@ npm run tauri:build
 ## 项目结构
 
 ```
-nexbox/
+fatfish/
 ├── ARCHITECTURE.md               # 架构说明
 ├── src/                          # React 前端源码
 │   ├── pages/                    # 页面组件（60 余个功能页面 / 面板）
@@ -324,20 +301,20 @@ cargo test --workspace --manifest-path src-tauri/Cargo.toml
 
 ## 许可证
 
-本项目采用 [GPL-3.0](LICENSE) 许可证。
+本项目为 NexBox 的衍生作品，整体采用 **AGPL-3.0** 许可证发布：
 
-## Star History
+- `LICENSE` — GPL-3.0 全文，覆盖源自 NexBox 的原始代码
+- `LICENSE-AGPL` — AGPL-3.0 全文，覆盖 `nx-dl-engine` 与本衍生作品的新增代码
+- `NOTICE` — 上游项目归属、修改声明与整体分发许可说明
+- `THIRD-PARTY-NOTICES.md` — 第三方组件许可与归属
+
+依据 GPLv3 第 13 条与 AGPLv3 第 13 条，组合作品整体以 AGPL-3.0 分发。上游 NexBox 版权归 MuLiu_SaMa 及 NexBox 贡献者所有，本修改版修改部分版权归 FatFish 贡献者所有。
+
+## 致谢
+
+本项目的全部基础能力来自 [NexBox](https://github.com/MuLiuSaMa/NexBox) 及其社区贡献者，特此致谢。
+上游项目的 Star 历史与统计数据请见上游仓库。
 
 <p align="center">
-  <a href="https://star-history.com/#MuLiuSaMa/NexBox&amp;Date">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=MuLiuSaMa/NexBox&amp;type=Date&amp;theme=dark">
-      <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=MuLiuSaMa/NexBox&amp;type=Date">
-      <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=MuLiuSaMa/NexBox&amp;type=Date" width="80%">
-    </picture>
-  </a>
-</p>
-
-<p align="center">
-  <sub>由 <a href="https://github.com/MuLiuSaMa">MuLiu_SaMa</a> 与 NexBox 社区共同开发 · 官网：<a href="https://nexbox.cn">nexbox.cn</a></sub>
+  <sub>FatFish（小肥鱼）是 NexBox 的衍生作品 · 整体以 AGPL-3.0 分发 · 非上游官方版本</sub>
 </p>

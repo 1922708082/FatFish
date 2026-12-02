@@ -56,7 +56,7 @@ const LAUNCHER_PROCS: &[&str] = &["wegame", "wemezone", "tensafe", "tensafewatch
 // ─── 路径记录 ───
 
 fn storage_file() -> Option<PathBuf> {
-    dirs::data_local_dir().map(|d| d.join("NexBox").join("pso_cache_path.txt"))
+    dirs::data_local_dir().map(|d| d.join("FatFish").join("pso_cache_path.txt"))
 }
 
 fn load_saved_path() -> Option<String> {

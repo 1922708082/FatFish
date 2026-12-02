@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace NexBoxMonitor;
+namespace FatFishMonitor;
 
 public class SensorReading
 {

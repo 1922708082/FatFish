@@ -70,9 +70,13 @@ interface LoadoutsResponse {
 }
 
 // ── API ──
-const API_BASE = "https://df.nexbox.top";
+// 数据接口由构建期环境变量注入；留空时直接抛错，页面显示加载失败而不是请求上游服务
+const API_BASE = import.meta.env.VITE_DF_API_BASE ?? "";
 
 async function apiGet<T>(path: string): Promise<T> {
+  if (!API_BASE) {
+    throw new Error("数据服务未配置");
+  }
   const res = await fetch(`${API_BASE}${path}`);
   if (!res.ok) {
     const text = await res.text();

@@ -45,7 +45,7 @@ pub struct GpuOption {
 fn get_appdata_backup_path() -> Result<PathBuf, String> {
     let appdata_dir = dirs::config_dir()
         .ok_or("无法获取 APPDATA 目录")?
-        .join("NexBox");
+        .join("FatFish");
     std::fs::create_dir_all(&appdata_dir)
         .map_err(|e| format!("创建数据目录失败: {}", e))?;
     Ok(appdata_dir.join("gpu_rename_backup.json"))

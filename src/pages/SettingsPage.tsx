@@ -42,7 +42,7 @@ import {
   LuSlidersHorizontal,
   LuGithub,
 } from "react-icons/lu";
-import { RiBilibiliFill, RiTiktokFill, RiGithubFill, RiGiteeFill } from "react-icons/ri";
+import { RiBilibiliFill, RiGithubFill, RiGiteeFill } from "react-icons/ri";
 import { useState, useRef, useEffect, useMemo, useCallback, memo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useBackground, MAX_BG_IMAGES, MIN_CAROUSEL_INTERVAL, MAX_CAROUSEL_INTERVAL, BACKGROUND_ADJUSTMENT_RANGES, DEFAULT_BACKGROUND_ADJUSTMENTS } from "@/contexts/background-context";
@@ -95,6 +95,12 @@ import { getLanguagePreference, setLanguagePreference } from "@/lib/i18n";
 import { APP_TOP_FADE_PX } from "@/config/ui-metrics";
 
 import { useColorValue } from "@/hooks/use-color-value";
+
+// 项目仓库入口由构建期环境变量注入；留空则隐藏对应图标（避免指向上游项目）
+const PROJECT_REPO_URL = import.meta.env.VITE_PROJECT_REPO ?? "https://github.com/1922708082/FatFish";
+const PROJECT_MIRROR_URL = import.meta.env.VITE_PROJECT_MIRROR ?? "";
+const PROJECT_FEEDBACK_URL = import.meta.env.VITE_PROJECT_FEEDBACK ?? "https://www.muyaa.top/feedback.html";
+
 /** 限制导航栏拖拽只能沿竖直方向移动，禁止左右（向右）拖动 */
 const restrictToVerticalAxis: Modifier = ({ transform }) => ({
   ...transform,
@@ -1242,7 +1248,7 @@ function GeneralSettings() {
                 flexShrink={0}
               >
                 <img
-                  src={splashLogo || "/logo/Chinesew.webp"}
+                  src={splashLogo || "/logo/WordmarkW.webp"}
                   alt="Splash Logo"
                   style={{ width: "100%", height: "100%", objectFit: "contain" }}
                 />
@@ -3100,15 +3106,17 @@ function ThanksItemCard({ item, onOpen }: { item: ThanksItem; onOpen: (url: stri
   const cm = useColorValue();
   const labelColor = cm("gray.700", "#ffffff");
   const arrowColor = cm("gray.400", "#6b7280");
-  const { src } = useQQIcon(item.logo);
+  const { src: remoteSrc } = useQQIcon(item.logo.startsWith("http") ? item.logo : undefined);
+  // 本地头像（/logo/...）直接作为站点资源显示，远程 logo 才走后端缓存
+  const src = item.logo.startsWith("/") ? item.logo : remoteSrc;
 
   return (
     <LiquidGlassCard
       className="no-bounce"
       p={3}
       w="200px"
-      cursor="pointer"
-      onClick={() => onOpen(item.url)}
+      cursor={item.url ? "pointer" : "default"}
+      onClick={() => item.url && onOpen(item.url)}
     >
       <HStack spacing={3}>
         <Box
@@ -3132,34 +3140,13 @@ function ThanksItemCard({ item, onOpen }: { item: ThanksItem; onOpen: (url: stri
         <Text fontSize="sm" fontWeight="bold" color={labelColor} noOfLines={1} flex={1}>
           {item.name}
         </Text>
-        <Box color={arrowColor}>
-          <Text fontSize="lg" lineHeight="1">›</Text>
-        </Box>
+        {item.url && (
+          <Box color={arrowColor}>
+            <Text fontSize="lg" lineHeight="1">›</Text>
+          </Box>
+        )}
       </HStack>
     </LiquidGlassCard>
-  );
-}
-
-/** 站点 favicon 图标：无对应矢量图标库资源时用远程 favicon，加载失败回退为首字母，避免破图 */
-function FaviconIcon({ src, name, size = 20 }: { src: string; name: string; size?: number }) {
-  const cm = useColorValue();
-  const [failed, setFailed] = useState(false);
-  const fallbackColor = cm("#1a202c", "#ffffff");
-
-  if (failed) {
-    return (
-      <Text fontSize="sm" fontWeight="bold" color={fallbackColor} lineHeight="1">
-        {name.charAt(0)}
-      </Text>
-    );
-  }
-  return (
-    <img
-      src={src}
-      alt={name}
-      style={{ width: size, height: size, objectFit: "contain" }}
-      onError={() => setFailed(true)}
-    />
   );
 }
 
@@ -3171,13 +3158,13 @@ function AboutSettings() {
   const titleColor = cm("gray.800", "#ffffff");
   const labelColor = cm("gray.700", "#ffffff");
   const subLabelColor = cm("gray.500", "#ffffff");
-  const graphicLogoSrc = cm("/logo/NBB.webp", "/logo/NBW.webp");
-  const textLogoSrc = cm("/logo/CNBB.webp", "/logo/CNBW.webp");
+  const graphicLogoSrc = cm("/logo/FatFishB.webp", "/logo/FatFishW.webp");
+  const textLogoSrc = cm("/logo/WordmarkB.webp", "/logo/WordmarkW.webp");
   const changelogScrollColor = getActiveColor();
   // 卡片图标底色（浅色/深色适配）
   const iconBg = cm("#f1f2f4", "#262626");
 
-  const currentVersion = "10.6.7";
+  const currentVersion = "0.0.1";
   const [currentRelease, setCurrentRelease] = useState<ReleaseInfo | null>(null);
   const [isLoadingChangelog, setIsLoadingChangelog] = useState(true);
 
@@ -3331,7 +3318,7 @@ function AboutSettings() {
           />
           <img
             src={textLogoSrc}
-            alt="新境盒"
+            alt="小肥鱼"
             style={{ height: "40px", width: "auto", objectFit: "contain", pointerEvents: "none" }}
           />
         </HStack>
@@ -3364,56 +3351,44 @@ function AboutSettings() {
               </Text>
             </VStack>
             <Flex align="center" gap={2}>
-              <Tooltip label="GitHub">
-                <Box
-                  w="30px"
-                  h="30px"
-                  borderRadius="md"
-                  display="flex"
-                  alignItems="center"
-                  justifyContent="center"
-                  color={cm("#1a202c", "#ffffff")}
-                  cursor="pointer"
-                  transition="all 0.2s"
-                  _hover={{ bg: "rgba(128, 128, 128, 0.18)", transform: "scale(1.1)" }}
-                  onClick={() => handleOpenLink("https://github.com/MuLiuSaMa/NexBox")}
-                >
-                  <RiGithubFill size={20} />
-                </Box>
-              </Tooltip>
-              <Tooltip label="Gitee">
-                <Box
-                  w="30px"
-                  h="30px"
-                  borderRadius="md"
-                  display="flex"
-                  alignItems="center"
-                  justifyContent="center"
-                  color="#C71D23"
-                  cursor="pointer"
-                  transition="all 0.2s"
-                  _hover={{ bg: "rgba(199, 29, 35, 0.12)", transform: "scale(1.1)" }}
-                  onClick={() => handleOpenLink("https://gitee.com/muliuawa/nexbox")}
-                >
-                  <RiGiteeFill size={20} />
-                </Box>
-              </Tooltip>
-              <Tooltip label="AtomGit">
-                <Box
-                  w="30px"
-                  h="30px"
-                  borderRadius="md"
-                  display="flex"
-                  alignItems="center"
-                  justifyContent="center"
-                  cursor="pointer"
-                  transition="all 0.2s"
-                  _hover={{ bg: "rgba(128, 128, 128, 0.18)", transform: "scale(1.1)" }}
-                  onClick={() => handleOpenLink("https://atomgit.com/MuLiuSaMa/nexbox")}
-                >
-                  <FaviconIcon src="https://atomgit.com/favicon.ico" name="AtomGit" />
-                </Box>
-              </Tooltip>
+              {PROJECT_REPO_URL && (
+                <Tooltip label="GitHub">
+                  <Box
+                    w="30px"
+                    h="30px"
+                    borderRadius="md"
+                    display="flex"
+                    alignItems="center"
+                    justifyContent="center"
+                    color={cm("#1a202c", "#ffffff")}
+                    cursor="pointer"
+                    transition="all 0.2s"
+                    _hover={{ bg: "rgba(128, 128, 128, 0.18)", transform: "scale(1.1)" }}
+                    onClick={() => handleOpenLink(PROJECT_REPO_URL)}
+                  >
+                    <RiGithubFill size={20} />
+                  </Box>
+                </Tooltip>
+              )}
+              {PROJECT_MIRROR_URL && (
+                <Tooltip label="镜像仓库">
+                  <Box
+                    w="30px"
+                    h="30px"
+                    borderRadius="md"
+                    display="flex"
+                    alignItems="center"
+                    justifyContent="center"
+                    color="#C71D23"
+                    cursor="pointer"
+                    transition="all 0.2s"
+                    _hover={{ bg: "rgba(199, 29, 35, 0.12)", transform: "scale(1.1)" }}
+                    onClick={() => handleOpenLink(PROJECT_MIRROR_URL)}
+                  >
+                    <RiGiteeFill size={20} />
+                  </Box>
+                </Tooltip>
+              )}
             </Flex>
           </HStack>
         </LiquidGlassCard>
@@ -3518,7 +3493,8 @@ function AboutSettings() {
           ) : null}
         </LiquidGlassCard>
 
-        {/* 问题反馈 */}
+        {/* 问题反馈（未配置反馈地址时整块隐藏） */}
+        {PROJECT_FEEDBACK_URL && (
         <LiquidGlassCard
           className="no-bounce"
           role="group"
@@ -3526,7 +3502,7 @@ function AboutSettings() {
           flex="1"
           minW="200px"
           cursor="pointer"
-          onClick={() => handleOpenLink("https://nexbox.top/feedback")}
+          onClick={() => handleOpenLink(PROJECT_FEEDBACK_URL)}
           tabIndex={0}
           transition="border-color 0.2s"
           _hover={{ borderColor: getActiveColor() }}
@@ -3553,7 +3529,7 @@ function AboutSettings() {
                 {t("settings.aboutSettings.feedbackTitle")}
               </Text>
               <Text fontSize="sm" color={subLabelColor} noOfLines={1}>
-                nexbox.top/feedback
+                {PROJECT_FEEDBACK_URL.replace(/^https?:\/\//, "")}
               </Text>
             </VStack>
             <Box color={cm("gray.400", "#6b7280")} _groupHover={{ color: getActiveColor() }}>
@@ -3561,11 +3537,12 @@ function AboutSettings() {
             </Box>
           </HStack>
         </LiquidGlassCard>
+        )}
       </HStack>
 
-      {/* 第二行：作者（木流）+ 官方QQ群 */}
+      {/* 第二行：作者（小小小怪将军阁下）+ 官方QQ群 */}
       <HStack spacing={4} align="stretch" flexWrap="wrap" mb={4}>
-        {/* 作者 木流 */}
+        {/* 作者 小小小怪将军阁下 */}
         <LiquidGlassCard className="no-bounce" role="group" p={5} flex="1" minW="200px">
           <HStack spacing={4}>
             <Box
@@ -3579,82 +3556,41 @@ function AboutSettings() {
               flexShrink={0}
             >
               <img
-                src="/logo/MuLiuSaMa.webp"
-                alt="木流"
+                src="/logo/author.webp"
+                alt="小小小怪将军阁下"
                 style={{ width: "100%", height: "100%", objectFit: "cover" }}
               />
             </Box>
             <VStack spacing={1} align="start" flex={1}>
               <Text fontSize="md" fontWeight="bold" color={labelColor}>
-                木流
+                小小小怪将军阁下
               </Text>
               <Text fontSize="sm" color={subLabelColor}>
                 {t("settings.aboutSettings.author")}
               </Text>
             </VStack>
-            {/* 作者的三个平台图标（小黑盒/B站/抖音）：商店版隐藏站外链接，见 Store 10.1.5 */}
-            {!IS_STORE_BUILD && (
-            <Flex align="center" gap={2}>
-              <Tooltip label="小黑盒">
-                <Box
-                  w="30px"
-                  h="30px"
-                  borderRadius="md"
-                  display="flex"
-                  alignItems="center"
-                  justifyContent="center"
-                  cursor="pointer"
-                  transition="all 0.2s"
-                  _hover={{ bg: "rgba(128, 128, 128, 0.18)", transform: "scale(1.1)" }}
-                  onClick={() => handleOpenLink("https://xiaoheihe.cn/app/user/profile/56380800")}
-                >
-                  <img
-                    src="/icons/xiaoheihe.webp"
-                    alt="小黑盒"
-                    style={{ width: "22px", height: "22px", objectFit: "contain" }}
-                  />
-                </Box>
-              </Tooltip>
-              <Tooltip label="Bilibili">
-                <Box
-                  w="30px"
-                  h="30px"
-                  borderRadius="md"
-                  display="flex"
-                  alignItems="center"
-                  justifyContent="center"
-                  color="#00A1D6"
-                  cursor="pointer"
-                  transition="all 0.2s"
-                  _hover={{ bg: "rgba(0, 161, 214, 0.1)", transform: "scale(1.1)" }}
-                  onClick={() => handleOpenLink("https://space.bilibili.com/1614951812")}
-                >
-                  <RiBilibiliFill size={20} />
-                </Box>
-              </Tooltip>
-              <Tooltip label="抖音">
-                <Box
-                  w="30px"
-                  h="30px"
-                  borderRadius="md"
-                  display="flex"
-                  alignItems="center"
-                  justifyContent="center"
-                  color="#000000"
-                  cursor="pointer"
-                  transition="all 0.2s"
-                  _hover={{ bg: "rgba(0, 0, 0, 0.1)", transform: "scale(1.1)" }}
-                  onClick={() => handleOpenLink("https://www.douyin.com/user/MS4wLjABAAAAytD1zP6zVeXgPQuG-PWHq4AhsZz9zNXPcJap2JVaoG88Ani9tmBj0FtH7DLrQWsH")}
-                >
-                  <RiTiktokFill size={18} />
-                </Box>
-              </Tooltip>
-            </Flex>
-            )}
+            <Tooltip label="Bilibili">
+              <Box
+                w="30px"
+                h="30px"
+                borderRadius="md"
+                display="flex"
+                alignItems="center"
+                justifyContent="center"
+                color="#00A1D6"
+                cursor="pointer"
+                transition="all 0.2s"
+                _hover={{ bg: "rgba(0, 161, 214, 0.1)", transform: "scale(1.1)" }}
+                onClick={() => handleOpenLink("https://bili2233.cn/z986CI7")}
+              >
+                <RiBilibiliFill size={20} />
+              </Box>
+            </Tooltip>
           </HStack>
         </LiquidGlassCard>
 
-        {/* 官方QQ群：点击打开完整群列表弹窗（与主页一致） */}
+        {/* 官方QQ群：点击打开完整群列表弹窗（未配置群时整块隐藏，避免空弹窗） */}
+        {qqGroups.length > 0 && (
         <LiquidGlassCard
           className="no-bounce"
           role="group"
@@ -3698,6 +3634,7 @@ function AboutSettings() {
             </Box>
           </HStack>
         </LiquidGlassCard>
+        )}
       </HStack>
 
       <QqGroupModal isOpen={isQqModalOpen} onClose={onQqModalClose} />

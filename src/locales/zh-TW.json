@@ -1,7 +1,7 @@
 {
   "common": {
-    "appName": "NexBox",
-    "appFullName": "新境盒",
+    "appName": "FatFish",
+    "appFullName": "小肥鱼",
     "description": "跨平台性能監控（Tauri + Next.js + 傳感器服務）",
     "close": "關閉",
     "success": "操作成功",
@@ -13,7 +13,7 @@
     "list": "列表視圖"
   },
   "onboarding": {
-    "title": "歡迎使用新境盒",
+    "title": "歡迎使用小肥鱼",
     "subtitle": "讓我們一起開始",
     "step": "步驟",
     "steps": {
@@ -29,7 +29,7 @@
       },
       "complete": {
         "title": "一切就緒！",
-        "description": "您已經完成了所有設定，現在開始使用新境盒吧！",
+        "description": "您已經完成了所有設定，現在開始使用小肥鱼吧！",
         "button": "開始使用"
       }
     }
@@ -91,7 +91,7 @@
     "lockedDesc": "處理器進階設定涉及系統底層電源策略，可能影響功耗、溫度與硬體壽命。解鎖前僅可查看目前值，無法修改。",
     "unlockButton": "解鎖進階設定",
     "disclaimerTitle": "免責聲明",
-    "disclaimerText": "處理器進階設定將直接修改 Windows 電源方案中的底層參數，可能影響系統穩定性、功耗與硬體壽命。NexBox 不對由此產生的任何後果負責。請確保您了解每項設定的作用後再進行修改，並建議在操作前記錄目前值以便恢復。",
+    "disclaimerText": "處理器進階設定將直接修改 Windows 電源方案中的底層參數，可能影響系統穩定性、功耗與硬體壽命。FatFish 不對由此產生的任何後果負責。請確保您了解每項設定的作用後再進行修改，並建議在操作前記錄目前值以便恢復。",
     "agreeCheck": "我已了解相關風險，同意並解鎖",
     "cancel": "取消",
     "confirmUnlock": "同意並解鎖",
@@ -611,7 +611,7 @@
         "restored": "核心隔離已恢復",
         "applyResult": "成功修改 {{modified}} 個進程，失敗 {{failed}} 個",
         "failedList": "失敗進程",
-        "permissionHint": "提示：如失敗進程較多，請以管理員身分執行 NexBox 後重試。",
+        "permissionHint": "提示：如失敗進程較多，請以管理員身分執行 FatFish 後重試。",
         "activeState": "核心隔離已生效",
         "idleState": "目前未啟用核心隔離",
         "isolatedMaskLabel": "隔離核心遮罩",
@@ -621,8 +621,8 @@
         "saveRuleBtn": "儲存規則",
         "ruleNameRequired": "請輸入規則名稱",
         "ruleNamePlaceholder": "輸入名稱",
-        "autoApply": "啟動新境盒自動應用",
-        "autoApplyHint": "勾選後啟動新境盒時自動套用此隔離規則",
+        "autoApply": "啟動小肥鱼自動應用",
+        "autoApplyHint": "勾選後啟動小肥鱼時自動套用此隔離規則",
         "autoApplyBadge": "自動",
         "restoreRule": "恢復",
         "activeBadge": "生效中",
@@ -635,7 +635,7 @@
     }
   },
   "home": {
-    "title": "歡迎使用新境盒",
+    "title": "歡迎使用小肥鱼",
     "welcome": "歡迎",
     "selectTools": "選擇快捷工具",
     "todayPopularity": "今日人氣",
@@ -850,7 +850,7 @@
     "title": "顯示器濾鏡",
     "enable": "啟用濾鏡",
     "presets": "預設模式",
-    "groupNexbox": "新境盒",
+    "groupNexbox": "小肥鱼",
     "groupChampion": "冠軍調試",
     "shadowBoost": "暗部增強",
     "currentSettings": "目前設定",
@@ -1544,7 +1544,7 @@
     "failed": "操作失敗",
     "loadFailed": "讀取 CPU 資訊失敗",
     "restartHint": "提示：名稱儲存在易失性登錄檔機碼中，重新開機後會自動變回原始名稱；也可以隨時點「還原原始名稱」立即恢復。",
-    "adminHint": "寫入登錄檔需要系統管理員權限，若提示失敗，請以系統管理員身分重新執行 NexBox。"
+    "adminHint": "寫入登錄檔需要系統管理員權限，若提示失敗，請以系統管理員身分重新執行 FatFish。"
   },
   "psoCache": {
     "title": "PSO 快取清理",
@@ -1650,7 +1650,7 @@
       },
       "startup": "啟動",
       "autoStartLabel": "開機自啟",
-      "autoStartDesc": "系統啟動時自動執行 NexBox",
+      "autoStartDesc": "系統啟動時自動執行 FatFish",
       "autoStartEnabled": "開機自啟已開啟",
       "autoStartDisabled": "開機自啟已關閉",
       "autoStartError": "開機自啟設定失敗",
@@ -1760,13 +1760,13 @@
     },
     "sponsorSettings": {
       "title": "支持開發者",
-      "description": "如果您覺得 NexBox 對您有幫助，歡迎請作者喝杯咖啡 ☕",
+      "description": "如果您覺得 FatFish 對您有幫助，歡迎請作者喝杯咖啡 ☕",
       "wechat": "微信支付",
       "alipay": "支付寶",
       "thankYou": "感謝您的支持！",
       "placeholder": "請新增收款碼圖片",
       "sponsorList": {
-        "title": "贊助者名單（新境盒、MeowCode、OpenMD、LingTab）",
+        "title": "贊助者名單",
         "loading": "載入中...",
         "error": "載入失敗",
         "empty": "暫無贊助者"
@@ -2027,7 +2027,7 @@
     "installFailed": "安裝失敗",
     "uninstallSuccess": "解除安裝成功",
     "uninstallFailed": "解除安裝失敗",
-    "installHint": "安裝驅動需要管理員權限，請以管理員身分執行 NexBox",
+    "installHint": "安裝驅動需要管理員權限，請以管理員身分執行 FatFish",
     "eqEngine": "EQ 引擎",
     "eqEngineDesc": "啟動音訊處理引擎以套用 EQ 效果",
     "running": "執行中",

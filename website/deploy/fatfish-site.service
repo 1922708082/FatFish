@@ -1,0 +1,23 @@
+[Unit]
+Description=FatFish official website feedback API
+After=network.target
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/opt/fatfish-site
+# 若 node 不在 /usr/bin，用 `which node` 确认后改成实际路径
+ExecStart=/usr/bin/node /opt/fatfish-site/server.mjs
+Environment=HOST=127.0.0.1
+Environment=PORT=8080
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/opt/fatfish-site/data
+
+[Install]
+WantedBy=multi-user.target

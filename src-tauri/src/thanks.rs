@@ -3,8 +3,11 @@ use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 use tokio::sync::RwLock;
 
-/// 「特别鸣谢」配置文件地址（gitee 仓库 muliuawa/nexbox，与 qq_groups.json / sponsors.json 同目录）
-const THANKS_URL: &str = "https://gitee.com/muliuawa/nexbox/raw/master/thanks.json";
+/// 「特别鸣谢」配置文件地址，由构建期环境变量注入，默认留空即关闭（不请求任何上游服务）
+const THANKS_URL: &str = match option_env!("FFT_THANKS_URL") {
+    Some(v) => v,
+    None => "",
+};
 const CONNECT_TIMEOUT_SECS: u64 = 3;
 const REQUEST_TIMEOUT_SECS: u64 = 6;
 /// 内存缓存时长：关于页每次打开都要尽量实时，所以 TTL 设短一些
@@ -25,7 +28,7 @@ pub struct ThanksRoot {
     pub items: Vec<ThanksItem>,
 }
 
-/// 内置兜底数据：gitee 拉取失败/为空时使用（与 thanks.json 内容一致）
+/// 内置兜底数据：未配置鸣谢服务时展示的第三方项目
 fn default_thanks() -> Vec<ThanksItem> {
     vec![
         ThanksItem {
@@ -108,6 +111,10 @@ fn get_memory_cache() -> Arc<RwLock<MemoryCache>> {
 }
 
 async fn fetch_thanks() -> Result<Vec<ThanksItem>, String> {
+    if THANKS_URL.is_empty() {
+        // 未配置鸣谢服务时返回内置默认列表（本地作者/合作方）
+        return Ok(default_thanks());
+    }
     let client = reqwest::Client::builder()
         .connect_timeout(Duration::from_secs(CONNECT_TIMEOUT_SECS))
         .timeout(Duration::from_secs(REQUEST_TIMEOUT_SECS))

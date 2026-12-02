@@ -31,6 +31,12 @@ icon-src.png
 .env.*.local
 .env.store
 
+# 官网本地反馈数据与部署产物
+website/data/
+website/deploy/*.zip
+__pycache__/
+*.pyc
+
 # 日志与编辑器
 npm-debug.log
 .temp_old_filter.rs

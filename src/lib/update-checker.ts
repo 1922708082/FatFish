@@ -1,12 +1,15 @@
 "use client";
 
-const GITCODE_OWNER = "MuLiuSaMa";
-const GITCODE_REPO = "nexbox";
+// 更新源仓库由构建期环境变量注入，默认留空即关闭更新检查（不会请求任何上游服务）。
+//   VITE_UPDATE_OWNER / VITE_UPDATE_REPO  更新源仓库的 owner / repo
+//   VITE_UPDATE_TOKEN                     可选只读令牌，留空则匿名请求
+const GITCODE_OWNER = import.meta.env.VITE_UPDATE_OWNER ?? "";
+const GITCODE_REPO = import.meta.env.VITE_UPDATE_REPO ?? "";
 const GITCODE_WEB = "https://gitcode.com";
 
-// GitCode 全局只读令牌（Repository「bash 客户端的上传下载」仅只读）。
-// 用于 release 接口请求走认证以规避匿名限流；该令牌无写权限，公开仓库下不存在额外风险。
-const GITCODE_READ_TOKEN = "WmAt3-nHJiYGKrCby8bGajtw";
+const GITCODE_READ_TOKEN = import.meta.env.VITE_UPDATE_TOKEN ?? "";
+
+const updateConfigured = () => Boolean(GITCODE_OWNER && GITCODE_REPO);
 
 export interface ReleaseInfo {
   tag_name: string;
@@ -30,13 +33,17 @@ function releaseHtmlUrl(tagName: string): string {
   return `${GITCODE_WEB}/${GITCODE_OWNER}/${GITCODE_REPO}/releases/tag/${tagName}`;
 }
 
-// 携带只读令牌的请求头：让 release 接口走认证以提升限流配额
-const authenticatedHeaders = () => ({
-  "Content-Type": "application/json",
-  Authorization: `Bearer ${GITCODE_READ_TOKEN}`,
-});
+// 携带只读令牌的请求头（仅在配置了令牌时附加），用于提升 release 接口限流配额
+const authenticatedHeaders = () => {
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (GITCODE_READ_TOKEN) {
+    headers.Authorization = `Bearer ${GITCODE_READ_TOKEN}`;
+  }
+  return headers;
+};
 
 export async function fetchLatestRelease(): Promise<ReleaseInfo | null> {
+  if (!updateConfigured()) return null;
   try {
     const response = await fetch(releaseBaseUrl("/releases/latest"), {
       headers: authenticatedHeaders(),
@@ -54,6 +61,7 @@ export async function fetchLatestRelease(): Promise<ReleaseInfo | null> {
 }
 
 export async function fetchAllReleases(): Promise<ReleaseInfo[]> {
+  if (!updateConfigured()) return [];
   try {
     const response = await fetch(releaseBaseUrl("/releases", "?per_page=100"), {
       headers: authenticatedHeaders(),
@@ -74,6 +82,7 @@ export async function fetchAllReleases(): Promise<ReleaseInfo[]> {
 }
 
 export async function fetchReleaseByTag(tag: string): Promise<ReleaseInfo | null> {
+  if (!updateConfigured()) return null;
   try {
     const response = await fetch(
       releaseBaseUrl(`/releases/tags/${encodeURIComponent(tag)}`),

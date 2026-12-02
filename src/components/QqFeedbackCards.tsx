@@ -14,8 +14,9 @@ import { openExternal, useQQGroups } from "@/hooks/use-qq-groups";
 import { useThemeColor } from "@/contexts/theme-color-context";
 import { store } from "@/lib/store";
 
-const FEEDBACK_URL = "https://nexbox.top/feedback";
-const DOCS_URL = "https://docs.nexbox.top";
+// 反馈与文档地址由构建期环境变量注入；留空则对应卡片不渲染
+const FEEDBACK_URL = import.meta.env.VITE_FEEDBACK_URL ?? "https://www.muyaa.top/feedback.html";
+const DOCS_URL = import.meta.env.VITE_DOCS_URL ?? "https://www.muyaa.top/docs.html";
 /** 本地兜底的 QQ 群图标 */
 
 
@@ -131,6 +132,7 @@ export function FeedbackCard() {
   // 注意：react-icons 的 <svg color> 不经过 Chakra 主题解析，必须传真实 hex，
   // 不能用 Chakra token（如 gray.800），否则浅色模式下图标会退化为白色
   const iconColor = useColorModeValue("#1a202c", "#ffffff");
+  if (!FEEDBACK_URL) return null;
   return (
     <FeedbackLinkCard
       icon={<FaBug size={18} color={iconColor} />}
@@ -147,6 +149,7 @@ export function DocsCard() {
   // 注意：react-icons 的 <svg color> 不经过 Chakra 主题解析，必须传真实 hex，
   // 不能用 Chakra token（如 gray.800），否则浅色模式下图标会退化为白色
   const iconColor = useColorModeValue("#1a202c", "#ffffff");
+  if (!DOCS_URL) return null;
   return (
     <FeedbackLinkCard
       icon={<FaBook size={18} color={iconColor} />}
@@ -162,6 +165,9 @@ export function QqGroupCard() {
   const { t } = useTranslation();
   const { isOpen, onOpen, onClose } = useDisclosure();
   const { groups } = useQQGroups();
+
+  // 未配置 QQ 群（衍生作品默认不内置上游社群）时不渲染该卡片
+  if (groups.length === 0) return null;
 
   return (
     <>
@@ -260,7 +266,7 @@ export function RemoteAccessCard() {
   const hasRequest = requests.length > 0;
   const isConnected = connected.length > 0;
   let title = t("home.remoteAccess.cardTitle") || "手机远程";
-  let subtitle = t("home.remoteAccess.cardSubtitle") || "新境盒-安卓端连接到PC";
+  let subtitle = t("home.remoteAccess.cardSubtitle") || "小肥鱼-安卓端连接到PC";
   if (hasRequest) {
     subtitle = `「${requests[0].device_name}」请求连接${requests.length > 1 ? ` · 共 ${requests.length} 个` : ""}`;
   } else if (isConnected) {

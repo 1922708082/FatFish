@@ -1,8 +1,8 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "NexBox",
-  "version": "10.6.7",
-  "identifier": "NexBox",
+  "productName": "FatFish",
+  "version": "0.0.1",
+  "identifier": "com.fatfish.app",
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://127.0.0.1:3000",
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "新境盒",
+        "title": "小肥鱼",
         "width": 1230,
         "height": 771,
         "minWidth": 1140,
@@ -25,7 +25,7 @@
         "additionalBrowserArgs": "--disable-features=MediaSessionService,HardwareMediaKeyHandling,msWebOOUI,msPdfOOUI,msSmartScreenProtection,msEdgeAutofill,msEdgeShopping,msEdgeWallet,CalculateNativeWinOcclusion --autoplay-policy=no-user-gesture-required --disable-background-networking --disable-client-side-phishing-detection --disable-component-update --disable-default-apps --disable-extensions --disable-sync --disable-backgrounding-occluded-windows --disable-renderer-backgrounding --disable-background-timer-throttling --js-flags=--scavenger_max_new_space_capacity_mb=8 --disk-cache-size=67108864"
       },
       {
-        "title": "NexBox Desktop Lyrics",
+        "title": "FatFish Desktop Lyrics",
         "width": 800,
         "height": 200,
         "resizable": false,

@@ -355,14 +355,14 @@ private fun AboutHeader() {
                 LogoImage(
                     painter = painterResource(R.drawable.logo_nexbox_black),
                     colorFilter = if (isDarkTheme()) ColorFilter.tint(Color.White) else null,
-                    contentDescription = "新境盒标识",
+                    contentDescription = "小肥鱼标识",
                     contentScale = ContentScale.Fit,
                     modifier = Modifier.size(48.dp),
                 )
                 LogoImage(
                     painter = painterResource(R.drawable.logo_chinese_black),
                     colorFilter = if (isDarkTheme()) ColorFilter.tint(Color.White) else null,
-                    contentDescription = "新境盒",
+                    contentDescription = "小肥鱼",
                     contentScale = ContentScale.Fit,
                     modifier = Modifier.size(width = 133.dp, height = 44.5.dp),
                 )

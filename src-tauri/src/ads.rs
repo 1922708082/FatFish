@@ -6,8 +6,11 @@ use std::time::{Duration, Instant};
 use tauri::Manager;
 use tokio::sync::RwLock;
 
-/// 广告配置文件地址（gitee 仓库 muliuawa/nexbox，与 qq_groups.json / notice.json 同目录）
-const ADS_URL: &str = "https://gitee.com/muliuawa/nexbox/raw/master/ads.json";
+/// 广告配置文件地址，由构建期环境变量注入，默认留空即关闭（不请求任何上游服务）
+const ADS_URL: &str = match option_env!("FFT_ADS_URL") {
+    Some(v) => v,
+    None => "",
+};
 const CONNECT_TIMEOUT_SECS: u64 = 3;
 const REQUEST_TIMEOUT_SECS: u64 = 6;
 /// 内存缓存时长，避免每次启动/回到主页都请求 gitee
@@ -86,6 +89,10 @@ fn get_memory_cache() -> Arc<RwLock<MemoryCache>> {
 }
 
 async fn fetch_ads() -> Result<AdsConfig, String> {
+    if ADS_URL.is_empty() {
+        // 未配置广告服务时返回空配置，前端按「无广告」渲染
+        return Ok(AdsConfig::default());
+    }
     let client = reqwest::Client::builder()
         .connect_timeout(Duration::from_secs(CONNECT_TIMEOUT_SECS))
         .timeout(Duration::from_secs(REQUEST_TIMEOUT_SECS))

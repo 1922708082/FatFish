@@ -867,7 +867,7 @@ mod win32 {
                 | WS_EX_TOOLWINDOW
                 | WS_EX_NOACTIVATE,
             class_name,
-            windows_sys::core::w!("NexBox Crosshair"),
+            windows_sys::core::w!("FatFish Crosshair"),
             WS_POPUP,
             0,
             0,

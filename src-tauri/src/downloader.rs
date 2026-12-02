@@ -27,7 +27,7 @@ pub fn auto_update_enabled() -> bool {
     let Some(config_dir) = dirs::config_dir() else {
         return true;
     };
-    let settings_path = config_dir.join("NexBox").join("settings.json");
+    let settings_path = config_dir.join("FatFish").join("settings.json");
     let Ok(content) = std::fs::read_to_string(&settings_path) else {
         return true;
     };

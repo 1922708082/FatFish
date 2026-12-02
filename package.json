@@ -1,9 +1,9 @@
 {
-  "name": "nexbox",
-  "version": "10.6.7",
+  "name": "fatfish",
+  "version": "0.0.1",
   "private": true,
   "type": "module",
-  "license": "GPL-3.0",
+  "license": "AGPL-3.0-or-later",
   "scripts": {
     "dev": "vite",
     "build": "node scripts/build.mjs",
@@ -18,6 +18,7 @@
     "tauri:build:store": "tauri build --config src-tauri/tauri.store.conf.json",
     "msix": "powershell -NoProfile -ExecutionPolicy Bypass -File msix/build-msix.ps1",
     "msix:install": "powershell -NoProfile -ExecutionPolicy Bypass -File msix/install-msix.ps1",
+    "site:dev": "node website/server.mjs",
     "prepare": "husky"
   },
   "dependencies": {
@@ -55,6 +56,7 @@
     "@types/node": "^22.13.10",
     "@types/react": "^19.0.10",
     "@types/react-dom": "^19.0.4",
+    "@types/three": "^0.185.4",
     "@vitejs/plugin-react": "^5.2.0",
     "eslint": "^9.39.4",
     "eslint-plugin-react-hooks": "^5.2.0",

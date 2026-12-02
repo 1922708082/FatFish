@@ -5,7 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
-/** 默认主题色：新境盒品牌蓝 */
+/** 默认主题色：小肥鱼品牌蓝 */
 const val DefaultAccentHex = "#4C8DFF"
 
 /** 主题模式。存枚举名，改名/加项时旧值落回 [ThemeMode.System] 而不是崩 */

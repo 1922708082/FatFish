@@ -14,13 +14,13 @@ export default function UninstallerLayout({ children }: UninstallerLayoutProps) 
       <div className="brand-corner">
         <img
           className="corner-icon"
-          src="/logo/NexBoxW.webp"
-          alt="NexBox"
+          src="/logo/FatFishW.webp"
+          alt="FatFish"
           draggable={false}
         />
         <img
           className="corner-word"
-          src="/logo/Chinesew.webp"
+          src="/logo/WordmarkW.webp"
           alt=""
           draggable={false}
         />

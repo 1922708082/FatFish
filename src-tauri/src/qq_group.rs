@@ -7,7 +7,11 @@ use tauri::Manager;
 use tokio::sync::RwLock;
 
 /// 官方 QQ 群配置文件地址（gitee 仓库 muliuawa/nexbox，与 notice.json / sponsors.json 同目录）
-const QQ_GROUPS_URL: &str = "https://gitee.com/muliuawa/nexbox/raw/master/qq_groups.json";
+/// QQ 群配置地址，由构建期环境变量注入，默认留空即不拉取远程配置
+const QQ_GROUPS_URL: &str = match option_env!("FFT_QQ_GROUPS_URL") {
+    Some(v) => v,
+    None => "",
+};
 const CONNECT_TIMEOUT_SECS: u64 = 3;
 const REQUEST_TIMEOUT_SECS: u64 = 6;
 /// 内存缓存时长，避免每次打开弹窗都请求 gitee
@@ -32,20 +36,27 @@ pub struct QqGroupResponse {
     pub groups: Vec<QqGroup>,
 }
 
-/// 内置兜底数据：gitee 拉取失败/为空时使用，保证功能可用
+/// 内置默认群列表：主推群置顶。
+/// 远程群配置为空时直接使用本列表。
 fn default_groups() -> Vec<QqGroup> {
     vec![
         QqGroup {
-            name: "①群".to_string(),
-            number: "526045683".to_string(),
-            link: "https://qm.qq.com/q/atlGEA2tQk".to_string(),
-            icon: String::new(),
+            name: "4 群（主推）".to_string(),
+            number: "1135438973".to_string(),
+            link: "https://qun.qq.com/universal-share/share?ac=1&authKey=xet8jSH9DdbSgxUOHMhqYUte593AjLZk%2BhlNZQBQfRutDaLbX3YBu7lTxkn0fU4M&busi_data=eyJncm91cENvZGUiOiIxMTM1NDM4OTczIiwidG9rZW4iOiJVcWRWVmRYdkZoSHRHZlpQM2txVGg5WnNnODlZWUJlL3Y1b2poMVlWYnIvRTRwRHBPSlo1bURhb1NFUmhSNVJVIiwidWluIjoiMTkyMjcwODA4MiJ9&data=35qoYB3V5ltz4EkW1EWXGmLf-X6R25J7fiFv_5QMykhwQtciD1uddMzHXlecT7nwDhgKhjPaC16ul2AB4UtqVg&svctype=4&tempid=h5_group_info".to_string(),
+            icon: "https://p.qlogo.cn/gh/1135438973/1135438973/640/".to_string(),
         },
         QqGroup {
-            name: "②群".to_string(),
-            number: "957472962".to_string(),
-            link: String::new(),
-            icon: String::new(),
+            name: "2 群".to_string(),
+            number: "274949893".to_string(),
+            link: "https://qun.qq.com/universal-share/share?ac=1&authKey=xtX7qt8OQtEhiFvCPuCRlyAWAN%2FH1LwlB9iVdnYCd1prQ1C3GqLILzlImC95HA8z&busi_data=eyJncm91cENvZGUiOiIyNzQ5NDk4OTMiLCJ0b2tlbiI6ImRBejB0eFpZcFBSdTB6MWJCU2svc0NtbzV0WDN6cC9rUjdDNXR4UkdSbkpIQmczUmJoRU5WL29IVE5JV2hzQm8iLCJ1aW4iOiIxOTIyNzA4MDgyIn0%3D&data=lhHcAwVjmgOiGbu3xTwvOfmerVgmZTJJfy5lvXZJ5xm4ZSL9C-sGqUVbVwvjKy1PxvrMutBx3IkTZDKf7N7wHw&svctype=4&tempid=h5_group_info".to_string(),
+            icon: "https://p.qlogo.cn/gh/274949893/274949893/640/".to_string(),
+        },
+        QqGroup {
+            name: "3 群".to_string(),
+            number: "1083891667".to_string(),
+            link: "https://qun.qq.com/universal-share/share?ac=1&authKey=Y%2Behtfm1hK1udXmPqwi%2BWnXGIpxsv3B4O7INDDtO%2FOhqzZQAyApz7YpDpjcVYFAB&busi_data=eyJncm91cENvZGUiOiIxMDgzODkxNjY3IiwidG9rZW4iOiJoLy91aGl0RVA0b05xOTZ6b296SnRmSmVMZkFadDg4cDRIczJObGRvb2k1c1UzMzFKei84d2duOGhVZUpDREFqIiwidWluIjoiMTkyMjcwODA4MiJ9&data=61hSqVrh9H-U4yuAXJgGVQqNMhGBOXOTs2jP20QNnL3B91ffdWwh7Iqz7qblx6iNXrO8v0RqOotJ2WilnzMTlw&svctype=4&tempid=h5_group_info".to_string(),
+            icon: "https://p.qlogo.cn/gh/1083891667/1083891667/640/".to_string(),
         },
     ]
 }
@@ -87,6 +98,9 @@ fn get_memory_cache() -> Arc<RwLock<MemoryCache>> {
 }
 
 async fn fetch_qq_groups() -> Result<Vec<QqGroup>, String> {
+    if QQ_GROUPS_URL.is_empty() {
+        return Err("QQ 群配置未配置".to_string());
+    }
     let client = reqwest::Client::builder()
         .connect_timeout(Duration::from_secs(CONNECT_TIMEOUT_SECS))
         .timeout(Duration::from_secs(REQUEST_TIMEOUT_SECS))
@@ -127,6 +141,10 @@ async fn fetch_qq_groups() -> Result<Vec<QqGroup>, String> {
 /// 获取官方 QQ 群列表：优先内存缓存，其次 gitee 配置，最后内置兜底
 #[tauri::command]
 pub async fn get_qq_groups() -> Vec<QqGroup> {
+    // 未配置远程列表时返回内置群（主推群置顶）
+    if QQ_GROUPS_URL.is_empty() {
+        return default_groups();
+    }
     {
         let cache = get_memory_cache();
         if let Some(data) = cache.read().await.get() {

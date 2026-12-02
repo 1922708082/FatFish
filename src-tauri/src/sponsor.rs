@@ -47,7 +47,20 @@ fn format_number(v: f64) -> String {
 }
 
 async fn fetch_sponsors() -> Result<SponsorRoot, reqwest::Error> {
-    let url = "https://gitee.com/muliuawa/nexbox/raw/master/sponsors.json";
+    // 赞助名单地址由构建期环境变量注入；留空则返回空名单（不请求任何上游服务）
+    let url = match option_env!("FFT_SPONSOR_URL") {
+        Some(v) if !v.is_empty() => v,
+        _ => {
+            return Ok(SponsorRoot {
+                update_time: String::new(),
+                list: vec![SponsorItem {
+                    name: "大大大怪将军阁下".to_string(),
+                    amount: String::new(),
+                }],
+                total_amount: "0".to_string(),
+            })
+        }
+    };
 
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(5))

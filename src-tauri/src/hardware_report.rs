@@ -58,7 +58,7 @@ pub struct RecordingStatus {
 
 fn data_dir() -> PathBuf {
     let base = dirs::data_local_dir().unwrap_or_else(|| PathBuf::from("."));
-    base.join("NexBox")
+    base.join("FatFish")
 }
 
 fn data_file_path() -> PathBuf {
@@ -380,7 +380,7 @@ fn generate_html_report(
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>新境盒硬件监控报告</title>
+<title>小肥鱼硬件监控报告</title>
 <style>
 :root {
     --bg-primary: #0a0a0a;

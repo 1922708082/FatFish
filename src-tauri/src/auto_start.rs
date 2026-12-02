@@ -1,8 +1,8 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-const APP_NAME: &str = "NexBox";
-const TASK_NAME: &str = "NexBox";
+const APP_NAME: &str = "FatFish";
+const TASK_NAME: &str = "FatFish";
 
 /// 执行命令（隐藏窗口）
 #[cfg(windows)]
@@ -158,7 +158,7 @@ fn remove_registry_run() -> Result<(), String> {
 #[cfg(windows)]
 fn remove_startup_shortcut() -> Result<(), String> {
     let startup_dir = get_startup_folder()?;
-    let lnk_path = startup_dir.join("NexBox.lnk");
+    let lnk_path = startup_dir.join("FatFish.lnk");
 
     if lnk_path.exists() {
         std::fs::remove_file(&lnk_path)
@@ -171,7 +171,7 @@ fn remove_startup_shortcut() -> Result<(), String> {
 #[cfg(windows)]
 fn check_startup_shortcut() -> bool {
     if let Ok(startup_dir) = get_startup_folder() {
-        return startup_dir.join("NexBox.lnk").exists();
+        return startup_dir.join("FatFish.lnk").exists();
     }
     false
 }

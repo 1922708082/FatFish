@@ -1,6 +1,6 @@
 {
-  "app_title": "NexBox Setup",
-  "app_name": "NexBox",
+  "app_title": "FatFish Setup",
+  "app_name": "FatFish",
   "app_description": "Game Toolkit for Modern Players",
 
   "quick_install": "Quick Install",
@@ -16,29 +16,29 @@
   "step_install": "Installing",
   "step_finish": "Finish",
 
-  "welcome_title": "Welcome to NexBox Setup",
-  "welcome_desc": "This wizard will guide you through installing NexBox, a system optimization toolkit designed for gamers.",
+  "welcome_title": "Welcome to FatFish Setup",
+  "welcome_desc": "This wizard will guide you through installing FatFish, a system optimization toolkit designed for gamers.",
 
   "license_title": "License Agreement",
   "license_desc": "Please read the following license agreement before installing.",
   "license_agree": "I accept the agreement",
 
   "dir_title": "Choose Install Location",
-  "dir_desc": "Select the directory where NexBox will be installed.",
+  "dir_desc": "Select the directory where FatFish will be installed.",
   "dir_browse": "Browse",
   "dir_space": "Available Space",
   "dir_required": "Required Space",
 
   "install_title": "Installing",
-  "install_desc": "Please wait while NexBox is being installed...",
+  "install_desc": "Please wait while FatFish is being installed...",
   "install_copying": "Copying files...",
   "install_shortcuts": "Creating shortcuts...",
   "install_register": "Registering system information...",
   "install_done": "Installation complete!",
 
   "finish_title": "Installation Complete",
-  "finish_desc": "NexBox has been successfully installed.",
-  "finish_launch": "Run NexBox",
+  "finish_desc": "FatFish has been successfully installed.",
+  "finish_launch": "Run FatFish",
   "finish_desktop": "Create desktop shortcut",
   "finish_done": "Finish",
 

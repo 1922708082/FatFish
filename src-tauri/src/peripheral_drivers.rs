@@ -6,10 +6,15 @@ use std::time::{Duration, Instant};
 use tauri::Manager;
 use tokio::sync::RwLock;
 
-/// 外设驱动配置文件地址（gitee 仓库 muliuawa/nexbox，与 qq_groups.json / ads.json 同目录）。
-/// 数据文件更新后，应用在缓存过期后自动拉到最新列表，实现"外设驱动"栏目远程增改。
-const PERIPHERAL_DRIVERS_URL: &str =
-    "https://gitee.com/muliuawa/nexbox/raw/master/peripheral_drivers.json";
+/// 外设驱动配置与图标地址由构建期环境变量注入，默认留空（列表回退到内置兜底数据，图标显示品牌首字母）。
+const PERIPHERAL_DRIVERS_URL: &str = match option_env!("FFT_PERIPHERAL_DRIVERS_URL") {
+    Some(v) => v,
+    None => "",
+};
+const PERIPHERAL_ICON_BASE: &str = match option_env!("FFT_PERIPHERAL_ICON_BASE") {
+    Some(v) => v,
+    None => "",
+};
 const CONNECT_TIMEOUT_SECS: u64 = 3;
 const REQUEST_TIMEOUT_SECS: u64 = 6;
 /// 内存缓存时长，避免每次进入外设驱动页面都请求 gitee
@@ -41,10 +46,12 @@ fn default_drivers() -> Vec<PeripheralDriver> {
     let d = |id: &str, name: &str, url: &str, kind: &str, _icon: &str| PeripheralDriver {
         id: id.to_string(),
         name: name.to_string(),
-        // 图标统一托管在 gitee 仓库 icons/ 目录，按品牌 id 命名（<id>.webp）
-        icon: format!(
-            "https://raw.giteeusercontent.com/muliuawa/nexbox/raw/master/icons/{id}.webp"
-        ),
+        // 图标基址可配置；未配置时留空，前端回退显示品牌首字母
+        icon: if PERIPHERAL_ICON_BASE.is_empty() {
+            String::new()
+        } else {
+            format!("{PERIPHERAL_ICON_BASE}/{id}.webp")
+        },
         url: url.to_string(),
         kind: kind.to_string(),
     };
@@ -123,6 +130,9 @@ fn get_memory_cache() -> Arc<RwLock<MemoryCache>> {
 }
 
 async fn fetch_peripheral_drivers() -> Result<Vec<PeripheralDriver>, String> {
+    if PERIPHERAL_DRIVERS_URL.is_empty() {
+        return Err("外设驱动配置未配置".to_string());
+    }
     let client = reqwest::Client::builder()
         .connect_timeout(Duration::from_secs(CONNECT_TIMEOUT_SECS))
         .timeout(Duration::from_secs(REQUEST_TIMEOUT_SECS))
@@ -163,6 +173,10 @@ async fn fetch_peripheral_drivers() -> Result<Vec<PeripheralDriver>, String> {
 /// 获取外设驱动列表：优先内存缓存，其次 gitee 配置，最后内置兜底
 #[tauri::command]
 pub async fn get_peripheral_drivers() -> Vec<PeripheralDriver> {
+    // 未配置远程列表时直接用内置数据，不产生告警
+    if PERIPHERAL_DRIVERS_URL.is_empty() {
+        return default_drivers();
+    }
     {
         let cache = get_memory_cache();
         if let Some(data) = cache.read().await.get() {

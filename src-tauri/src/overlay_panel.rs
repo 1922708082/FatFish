@@ -1283,7 +1283,7 @@ mod win32 {
         let hwnd = CreateWindowExW(
             WS_EX_TOPMOST | WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_TRANSPARENT,
             class_name,
-            windows_sys::core::w!("NexBox Overlay Panel"),
+            windows_sys::core::w!("FatFish Overlay Panel"),
             WS_POPUP,
             x,
             y,

@@ -5,7 +5,11 @@ use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 use tokio::sync::RwLock;
 
-const ANNOUNCEMENT_URL: &str = "https://gitee.com/muliuawa/nexbox/raw/master/notice.json";
+// 公告服务地址由构建期环境变量注入，默认留空即关闭公告拉取（不请求任何上游服务）
+const ANNOUNCEMENT_URL: &str = match option_env!("FFT_ANNOUNCEMENT_URL") {
+    Some(v) => v,
+    None => "",
+};
 const CACHE_FILE_NAME: &str = "announcement_cache.json";
 const CONNECT_TIMEOUT_SECS: u64 = 3;
 const REQUEST_TIMEOUT_SECS: u64 = 5;
@@ -62,7 +66,7 @@ fn get_memory_cache() -> Arc<RwLock<MemoryCache>> {
 }
 
 fn get_cache_path() -> Option<PathBuf> {
-    dirs::cache_dir().map(|p| p.join("NexBox").join(CACHE_FILE_NAME))
+    dirs::cache_dir().map(|p| p.join("FatFish").join(CACHE_FILE_NAME))
 }
 
 fn save_to_cache(data: &AnnouncementResponse) {
@@ -90,6 +94,10 @@ fn load_from_cache() -> Option<AnnouncementResponse> {
 }
 
 pub async fn fetch_announcements() -> Result<AnnouncementResponse, String> {
+    if ANNOUNCEMENT_URL.is_empty() {
+        // 未配置公告服务时视为「暂无公告」，避免把正常状态当成错误抛给前端
+        return Ok(AnnouncementResponse::default());
+    }
     let client = reqwest::Client::builder()
         .connect_timeout(Duration::from_secs(CONNECT_TIMEOUT_SECS))
         .timeout(Duration::from_secs(REQUEST_TIMEOUT_SECS))
