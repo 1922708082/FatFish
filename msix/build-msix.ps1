@@ -43,11 +43,12 @@ Write-Host "[1/6] SDK 工具：$($sdkVer.Name)"
 # --- 版本号：读 src-tauri/tauri.conf.json ---
 $conf = Get-Content "$Root\src-tauri\tauri.conf.json" -Raw
 if ($conf -match '"version"\s*:\s*"([\d\.]+)"') { $Version = $Matches[1] } else { throw "无法从 tauri.conf.json 读取版本号" }
-# MSIX 版本号必须为四段式（如 9.5.3 -> 9.5.3.0）
+# 包名沿用三段式版本，MSIX 清单使用四段式
+$DisplayVersion = $Version
 $parts = $Version.Split('.')
 while ($parts.Count -lt 4) { $parts += '0' }
 $Version = $parts -join '.'
-Write-Host "[2/6] 应用版本：$Version"
+Write-Host "[2/6] 应用版本：V$DisplayVersion（MSIX 清单：$Version）"
 
 # --- 解包 payload 到 staging ---
 if (Test-Path $Staging) { Remove-Item $Staging -Recurse -Force }
@@ -156,7 +157,7 @@ Write-Host "[4/6] AppxManifest.xml 已生成"
 
 # --- makeappx 打包 ---
 $suffix = ""; if ($MinimalCaps) { $suffix = "_mincaps" }; if ($Diagnostic) { $suffix = "_diag" + ($(if ($OnlyAdd.Count) { "-" + ($OnlyAdd -join "-") } else { "" })) }
-$MsixOut = "$WorkDir\FatFish_${Version}_x64$suffix.msix"
+$MsixOut = "$WorkDir\FatFish_${DisplayVersion}_Windows_X86_64$suffix.msix"
 if (Test-Path $MsixOut) { Remove-Item $MsixOut -Force }
 & $MakeAppx pack /d $Staging /p $MsixOut /o 2>&1 | Out-Null
 if (-not (Test-Path $MsixOut)) { throw "makeappx 打包失败" }

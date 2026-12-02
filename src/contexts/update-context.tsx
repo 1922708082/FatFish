@@ -287,6 +287,7 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
 
       try {
         const asset =
+          release.assets.find((a) => /^FatFish_.+_Windows_X86_64\.exe$/i.test(a.name)) ||
           release.assets.find((a) => a.name === "fatfish-setup.exe") ||
           release.assets.find((a) => a.name.endsWith(".exe")) ||
           release.assets.find((a) => a.name.endsWith(".msi"));

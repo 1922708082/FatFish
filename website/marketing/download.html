@@ -9,10 +9,10 @@
       content="下载或从源码构建小肥鱼 FatFish。Windows 10 22H2 及以上 64 位系统，Tauri 2 + Rust 构建，AGPL-3.0 开源。"
     />
     <meta name="theme-color" content="#05080f" />
-    <link rel="icon" type="image/png" href="assets/images/favicon.png?v=20261202d" />
-    <link rel="apple-touch-icon" href="assets/images/favicon.png?v=20261202d" />
-    <link rel="manifest" href="manifest.webmanifest?v=20261202d" />
-    <link rel="stylesheet" href="assets/styles.css?v=20261202d" />
+    <link rel="icon" type="image/png" href="assets/images/favicon.png?v=20261202e" />
+    <link rel="apple-touch-icon" href="assets/images/favicon.png?v=20261202e" />
+    <link rel="manifest" href="manifest.webmanifest?v=20261202e" />
+    <link rel="stylesheet" href="assets/styles.css?v=20261202e" />
     <link rel="canonical" href="https://www.muyaa.top/download.html" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="下载小肥鱼 FatFish" />
@@ -44,8 +44,8 @@
     <header class="site-header" id="siteHeader">
       <div class="nav-shell">
         <a class="brand" href="index.html" aria-label="小肥鱼 FatFish 首页">
-          <img class="brand-mark logo-for-dark" src="assets/images/logo-mark-w.webp?v=20261202d" alt="" width="38" height="38" />
-          <img class="brand-mark logo-for-light" src="assets/images/logo-mark-b.webp?v=20261202d" alt="" width="38" height="38" />
+          <img class="brand-mark logo-for-dark" src="assets/images/logo-mark-w.webp?v=20261202e" alt="" width="38" height="38" />
+          <img class="brand-mark logo-for-light" src="assets/images/logo-mark-b.webp?v=20261202e" alt="" width="38" height="38" />
           <span class="brand-text"><strong>小肥鱼</strong><small>FatFish</small></span>
         </a>
         <nav class="nav-links" aria-label="主导航">
@@ -123,18 +123,18 @@
                   <p>FatFish for Windows x64</p>
                 </div>
               </div>
-              <span class="pill"><span class="pill-dot"></span>v0.0.2</span>
+              <span class="pill"><span class="pill-dot"></span><span data-download-version>v0.0.2</span></span>
             </div>
             <p class="muted">从 GitHub Releases 下载最新安装包；如需自行编译，也可按下方步骤从源码构建。</p>
 
             <div class="download-meta">
               <div><span>平台</span><strong>Windows x64</strong></div>
-              <div><span>版本</span><strong>0.0.2</strong></div>
+              <div><span>版本</span><strong data-download-version="plain">0.0.2</strong></div>
               <div><span>许可证</span><strong>AGPL-3.0</strong></div>
             </div>
 
             <div class="download-actions">
-              <a class="btn btn-primary" href="https://github.com/1922708082/FatFish/releases/latest/download/fatfish-setup.exe">
+              <a class="btn btn-primary" data-download-latest href="https://github.com/1922708082/FatFish/releases/latest" target="_blank" rel="noopener noreferrer">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                   <path d="M12 3v12m0 0l4-4m-4 4l-4-4M4 21h16" />
                 </svg>
@@ -148,7 +148,7 @@
                 <path d="M12 9v4M12 17h.01" />
                 <path d="M10.3 3.9L2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
               </svg>
-              <span>安装包由 GitHub Releases 分发；请核对版本号、文件大小与发布说明。</span>
+              <span>安装包统一命名为 <code>FatFish_&lt;版本&gt;_Windows_X86_64.exe</code>，由 GitHub Releases 分发；请核对版本号、文件大小与发布说明。</span>
             </div>
           </article>
 
@@ -242,6 +242,7 @@ powershell -ExecutionPolicy Bypass -File installer/build-installer.ps1</pre>
                 <tr><th>卸载器</th><td><code>uninstaller/src-tauri/target/release/uninstfatfish.exe</code></td></tr>
                 <tr><th>安装载荷</th><td><code>installer/src-tauri/payload.zip</code></td></tr>
                 <tr><th>安装器</th><td><code>installer/src-tauri/target/release/fatfish-setup.exe</code></td></tr>
+                <tr><th>发布包</th><td><code>installer/FatFish_&lt;版本&gt;_Windows_X86_64.exe</code></td></tr>
               </tbody>
             </table>
             <div class="note">
@@ -292,8 +293,8 @@ powershell -ExecutionPolicy Bypass -File installer/build-installer.ps1</pre>
         <div class="footer-grid">
           <div class="footer-brand">
             <a class="brand" href="index.html" aria-label="小肥鱼首页">
-              <img class="brand-mark logo-for-dark" src="assets/images/logo-mark-w.webp?v=20261202d" alt="" width="38" height="38" />
-              <img class="brand-mark logo-for-light" src="assets/images/logo-mark-b.webp?v=20261202d" alt="" width="38" height="38" />
+              <img class="brand-mark logo-for-dark" src="assets/images/logo-mark-w.webp?v=20261202e" alt="" width="38" height="38" />
+              <img class="brand-mark logo-for-light" src="assets/images/logo-mark-b.webp?v=20261202e" alt="" width="38" height="38" />
               <span class="brand-text"><strong>小肥鱼</strong><small>FatFish</small></span>
             </a>
             <p>为 PC 玩家打造的本地游戏工具箱。小肥鱼以 AGPL-3.0 开源。</p>
@@ -339,6 +340,6 @@ powershell -ExecutionPolicy Bypass -File installer/build-installer.ps1</pre>
       </svg>
     </button>
 
-    <script src="assets/app.js?v=20261202d" defer></script>
+    <script src="assets/app.js?v=20261202e" defer></script>
   </body>
 </html>

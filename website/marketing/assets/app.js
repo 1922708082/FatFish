@@ -473,6 +473,51 @@
     loadReleases();
   }
 
+  /* ---------- 下载页：自动指向最新版本安装包 ---------- */
+  const downloadLatest = document.querySelector("[data-download-latest]");
+
+  if (downloadLatest) {
+    const versionNodes = document.querySelectorAll("[data-download-version]");
+
+    const applyDownloadVersion = (tag) => {
+      if (!tag) return;
+      const display = /^v/i.test(tag) ? tag : `v${tag}`;
+      versionNodes.forEach((node) => {
+        node.textContent =
+          node.dataset.downloadVersion === "plain" ? display.replace(/^v/i, "") : display;
+      });
+    };
+
+    (async () => {
+      const controller = new AbortController();
+      const timer = window.setTimeout(() => controller.abort(), 8000);
+
+      try {
+        const response = await fetch(
+          "https://api.github.com/repos/1922708082/FatFish/releases/latest",
+          {
+            headers: { Accept: "application/vnd.github+json" },
+            signal: controller.signal,
+          }
+        );
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+        const release = await response.json();
+        const assets = Array.isArray(release.assets) ? release.assets : [];
+        const asset =
+          assets.find((item) => /^FatFish_.+_Windows_X86_64\.exe$/i.test(item.name)) ||
+          assets.find((item) => item.name === "fatfish-setup.exe");
+
+        if (asset) downloadLatest.href = asset.browser_download_url;
+        applyDownloadVersion(release.tag_name);
+      } catch {
+        /* 保留指向 Release 页面的兜底链接 */
+      } finally {
+        window.clearTimeout(timer);
+      }
+    })();
+  }
+
   /* ---------- 反馈表单 ---------- */
   const feedbackForm = document.getElementById("feedbackForm");
 

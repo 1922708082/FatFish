@@ -459,7 +459,7 @@ pub fn run() {
                     .try_init();
                 }
                 log::info!(
-                    "FatFish v{} 启动 | exe: {:?} | cwd: {:?}",
+                    "FatFish V{} 启动 | exe: {:?} | cwd: {:?}",
                     env!("CARGO_PKG_VERSION"),
                     std::env::current_exe().ok(),
                     std::env::current_dir().ok(),

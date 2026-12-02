@@ -42,7 +42,7 @@ pub fn check_and_send_statistics(app: &tauri::App) {
 
     let version = env!("CARGO_PKG_VERSION").to_string();
     let os = std::env::consts::OS.to_string();
-    log::info!("Sending statistics: version={}, os={}", version, os);
+    log::info!("Sending statistics: version=V{}, os={}", version, os);
 
     let app_handle = app.handle().clone();
     tauri::async_runtime::spawn(async move {
