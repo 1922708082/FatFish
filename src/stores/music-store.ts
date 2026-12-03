@@ -3319,10 +3319,11 @@ export const useMusicStore = create<MusicState>((set, get) => ({
   },
 
   loadLyrics: async (songId) => {
-    set({ loadingLyrics: true });
+    // 归属标记先清空：歌词请求期间不让灵动岛/桌面歌词把上一首的歌词当成本曲的
+    set({ loadingLyrics: true, currentLyricsSongId: null });
     try {
       const lyrics = await invoke<Lyrics>("music_lyric", { id: songId });
-      set({ currentLyrics: lyrics });
+      set({ currentLyrics: lyrics, currentLyricsSongId: songId });
       // 歌词到位后立刻补推一次 SMTC 状态：手机远程端的歌词走这份 LRC，
       // 暂停状态下没有 timeupdate 事件，不补推的话手机永远拿不到歌词
       pushSmtc(true);
@@ -3330,7 +3331,7 @@ export const useMusicStore = create<MusicState>((set, get) => ({
         get().emitDesktopLyricsData();
       }
     } catch {
-      set({ currentLyrics: null });
+      set({ currentLyrics: null, currentLyricsSongId: songId });
       if (get().desktopLyricsVisible) {
         get().emitDesktopLyricsData();
       }
@@ -3396,7 +3397,7 @@ export const useMusicStore = create<MusicState>((set, get) => ({
       }
       return;
     }
-    set({ loadingLyrics: true });
+    set({ loadingLyrics: true, currentLyricsSongId: null });
     try {
       const lyrics = song.provider === "kugou"
         ? await invoke<Lyrics>("kugou_lyric", {
@@ -3417,14 +3418,14 @@ export const useMusicStore = create<MusicState>((set, get) => ({
         : song.provider === "qishui"
         ? await invoke<Lyrics>("qishui_lyric", { id: song.id })
         : await invoke<Lyrics>("music_lyric", { id: song.id });
-      set({ currentLyrics: lyrics });
+      set({ currentLyrics: lyrics, currentLyricsSongId: song.id });
       // 歌词到位后立刻补推一次 SMTC 状态（暂停时无 timeupdate 事件，必须主动推）
       pushSmtc(true);
       if (get().desktopLyricsVisible) {
         get().emitDesktopLyricsData();
       }
     } catch {
-      set({ currentLyrics: null });
+      set({ currentLyrics: null, currentLyricsSongId: song.id });
       if (get().desktopLyricsVisible) {
         get().emitDesktopLyricsData();
       }
