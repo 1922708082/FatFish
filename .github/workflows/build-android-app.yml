@@ -20,7 +20,7 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - uses: android-actions/setup-android@v3
+      # ubuntu-latest 自带 Android SDK；不用 setup-android，避免它安装已废弃的 tools 包失败
 
       - name: Build debug APK
         working-directory: NexBox-Android
