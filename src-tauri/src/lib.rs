@@ -658,6 +658,8 @@ pub fn run() {
         pet::runtime::pet_runtime_stop,
         pet::menu::pet_menu_action,
         pet::menu::pet_menu_ready,
+        pet::preferences::pet_preferences_get,
+        pet::preferences::pet_preferences_apply,
         announcement::get_announcements,
         announcement::get_important_announcements,
         auto_start::set_nexbox_auto_start,

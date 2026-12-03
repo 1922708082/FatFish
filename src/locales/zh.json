@@ -3931,7 +3931,8 @@
     "tabs": {
       "model": "模型",
       "agent": "Agent",
-      "connection": "连接"
+      "connection": "连接",
+      "basic": "基础设置"
     },
     "model": {
       "notConnectedHint": "桌宠运行时尚未连接。Phase 3 会自动启动运行时，现在可在「连接」页手动填写联调参数。",
@@ -4058,6 +4059,56 @@
       "quit": "退出桌宠",
       "agentHint": "先在设置里启用并连接 Agent",
       "resetPosition": "重置位置"
+    },
+    "basic": {
+      "sectionAppearance": "外观与动作",
+      "sectionDisplay": "显示与截图",
+      "sectionAi": "AI 与模型",
+      "scale": "角色大小",
+      "bubbleScale": "气泡大小",
+      "animationInterval": "随机动作间隔",
+      "animationIntervalHint": "30–300 秒，当前动作播放完后切换",
+      "bubbleDuration": "气泡停留时长",
+      "speechInterval": "主动说话间隔",
+      "meals": "三餐时间",
+      "breakfast": "早餐",
+      "lunch": "午餐",
+      "dinner": "晚餐",
+      "hour": "{hour} 点",
+      "hideOnFullscreen": "全屏游戏时隐藏",
+      "hideFromCapture": "截图/录屏时隐藏",
+      "modelEnabled": "启用内置模型",
+      "stopOnBattery": "拔电时暂停 AI",
+      "checkUpdates": "启动时检查更新",
+      "agentDailySpeech": "日常说话交给 Agent",
+      "weatherRegion": "天气地区代码",
+      "weatherRegionHint": "中国填 6 位区县代码，如 340104",
+      "save": "保存并重启桌宠",
+      "saved": "设置已保存",
+      "loadFailed": "读取设置失败",
+      "restartTitle": "保存并重启桌宠？",
+      "restartMessage": "这些设置需要重启桌宠才能生效。桌宠会短暂退出后自动重新启动。",
+      "restartConfirm": "保存并重启",
+      "notRunningHint": "桌宠当前未运行，保存后下次启动生效。",
+      "seconds": "秒",
+      "speech": {
+        "2": "2–3 分钟",
+        "3": "3–5 分钟",
+        "5": "5–8 分钟",
+        "10": "10–16 分钟",
+        "15": "15–23 分钟",
+        "20": "20–30 分钟"
+      },
+      "bubble": {
+        "0": "5 秒",
+        "1": "10 秒",
+        "2": "15 秒",
+        "3": "30 秒",
+        "4": "60 秒",
+        "5": "120 秒",
+        "6": "180 秒",
+        "7": "直到下一句"
+      }
     }
   }
 }

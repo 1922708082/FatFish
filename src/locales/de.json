@@ -3931,7 +3931,8 @@
     "tabs": {
       "model": "Modell",
       "agent": "Agent",
-      "connection": "Verbindung"
+      "connection": "Verbindung",
+      "basic": "Grundeinstellungen"
     },
     "model": {
       "notConnectedHint": "Die Desktop-Pet-Laufzeit ist noch nicht verbunden. Phase 3 startet sie automatisch; alternativ können Sie auf der Registerkarte „Verbindung“ manuelle Parameter eingeben.",
@@ -4058,6 +4059,56 @@
       "quit": "Desktop-Pet beenden",
       "agentHint": "Zuerst in den Einstellungen einen Agent aktivieren und verbinden",
       "resetPosition": "Position zurücksetzen"
+    },
+    "basic": {
+      "sectionAppearance": "Aussehen und Animation",
+      "sectionDisplay": "Anzeige und Aufnahme",
+      "sectionAi": "KI und Modell",
+      "scale": "Figurengröße",
+      "bubbleScale": "Blasengröße",
+      "animationInterval": "Intervall für Zufallsaktionen",
+      "animationIntervalHint": "30–300 Sekunden, wechselt nach der aktuellen Aktion",
+      "bubbleDuration": "Anzeigedauer der Blase",
+      "speechInterval": "Sprechintervall",
+      "meals": "Essenszeiten",
+      "breakfast": "Frühstück",
+      "lunch": "Mittagessen",
+      "dinner": "Abendessen",
+      "hour": "{hour} Uhr",
+      "hideOnFullscreen": "Bei Vollbild ausblenden",
+      "hideFromCapture": "Bei Aufnahme ausblenden",
+      "modelEnabled": "Integriertes Modell aktivieren",
+      "stopOnBattery": "KI im Akkubetrieb pausieren",
+      "checkUpdates": "Beim Start nach Updates suchen",
+      "agentDailySpeech": "Tägliche Sprache dem Agenten überlassen",
+      "weatherRegion": "Wetter-Regionscode",
+      "weatherRegionHint": "China: 6-stelliger Bezirkscode, z. B. 340104",
+      "save": "Speichern und neu starten",
+      "saved": "Einstellungen gespeichert",
+      "loadFailed": "Einstellungen konnten nicht geladen werden",
+      "restartTitle": "Speichern und neu starten?",
+      "restartMessage": "Diese Einstellungen erfordern einen Neustart. Das Haustier wird kurz beendet und startet automatisch neu.",
+      "restartConfirm": "Speichern und neu starten",
+      "notRunningHint": "Das Haustier läuft nicht; Änderungen gelten beim nächsten Start.",
+      "seconds": "Sek.",
+      "speech": {
+        "2": "2–3 Min.",
+        "3": "3–5 Min.",
+        "5": "5–8 Min.",
+        "10": "10–16 Min.",
+        "15": "15–23 Min.",
+        "20": "20–30 Min."
+      },
+      "bubble": {
+        "0": "5 Sek.",
+        "1": "10 Sek.",
+        "2": "15 Sek.",
+        "3": "30 Sek.",
+        "4": "60 Sek.",
+        "5": "120 Sek.",
+        "6": "180 Sek.",
+        "7": "Bis zur nächsten Zeile"
+      }
     }
   }
 }

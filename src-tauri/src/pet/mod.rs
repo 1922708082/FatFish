@@ -5,4 +5,5 @@
 pub mod events;
 pub mod management;
 pub mod menu;
+pub mod preferences;
 pub mod runtime;

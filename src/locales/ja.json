@@ -3931,7 +3931,8 @@
     "tabs": {
       "model": "モデル",
       "agent": "Agent",
-      "connection": "接続"
+      "connection": "接続",
+      "basic": "基本設定"
     },
     "model": {
       "notConnectedHint": "ペットのランタイムは未接続です。Phase 3 ではランタイムが自動で起動します。現在は「接続」タブで接続テスト用のパラメータを手動で入力できます。",
@@ -4058,6 +4059,56 @@
       "quit": "ペットを終了",
       "agentHint": "先に設定で Agent を有効化して接続してください",
       "resetPosition": "位置をリセット"
+    },
+    "basic": {
+      "sectionAppearance": "外観と動作",
+      "sectionDisplay": "表示とキャプチャ",
+      "sectionAi": "AI とモデル",
+      "scale": "キャラクターの大きさ",
+      "bubbleScale": "吹き出しの大きさ",
+      "animationInterval": "ランダム動作の間隔",
+      "animationIntervalHint": "30～300 秒、現在の動作の終了後に切り替え",
+      "bubbleDuration": "吹き出しの表示時間",
+      "speechInterval": "自発的な発話の間隔",
+      "meals": "食事の時間",
+      "breakfast": "朝食",
+      "lunch": "昼食",
+      "dinner": "夕食",
+      "hour": "{hour}時",
+      "hideOnFullscreen": "全画面時に隠す",
+      "hideFromCapture": "キャプチャ時に隠す",
+      "modelEnabled": "内蔵モデルを有効化",
+      "stopOnBattery": "バッテリー時に AI を停止",
+      "checkUpdates": "起動時に更新を確認",
+      "agentDailySpeech": "日常の発話を Agent に任せる",
+      "weatherRegion": "天気の地域コード",
+      "weatherRegionHint": "中国は6桁の地区コード（例：340104）",
+      "save": "保存してペットを再起動",
+      "saved": "設定を保存しました",
+      "loadFailed": "設定の読み込みに失敗しました",
+      "restartTitle": "保存してペットを再起動しますか？",
+      "restartMessage": "これらの設定はペットの再起動が必要です。ペットは一時終了して自動的に再起動します。",
+      "restartConfirm": "保存して再起動",
+      "notRunningHint": "ペットは起動していません。次回起動時に反映されます。",
+      "seconds": "秒",
+      "speech": {
+        "2": "2～3分",
+        "3": "3～5分",
+        "5": "5～8分",
+        "10": "10～16分",
+        "15": "15～23分",
+        "20": "20～30分"
+      },
+      "bubble": {
+        "0": "5秒",
+        "1": "10秒",
+        "2": "15秒",
+        "3": "30秒",
+        "4": "60秒",
+        "5": "120秒",
+        "6": "180秒",
+        "7": "次のセリフまで"
+      }
     }
   }
 }

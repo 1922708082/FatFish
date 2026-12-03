@@ -3931,7 +3931,8 @@
     "tabs": {
       "model": "Modèle",
       "agent": "Agent",
-      "connection": "Connexion"
+      "connection": "Connexion",
+      "basic": "Réglages de base"
     },
     "model": {
       "notConnectedHint": "Le runtime de la mascotte n'est pas connecté. La phase 3 le démarrera automatiquement ; vous pouvez aussi saisir les paramètres manuellement dans l'onglet « Connexion ».",
@@ -4058,6 +4059,56 @@
       "quit": "Quitter la mascotte",
       "agentHint": "Activez et connectez d'abord un Agent dans les paramètres",
       "resetPosition": "Réinitialiser la position"
+    },
+    "basic": {
+      "sectionAppearance": "Apparence et animation",
+      "sectionDisplay": "Affichage et capture",
+      "sectionAi": "IA et modèle",
+      "scale": "Taille du personnage",
+      "bubbleScale": "Taille de la bulle",
+      "animationInterval": "Intervalle des actions aléatoires",
+      "animationIntervalHint": "30 à 300 secondes, après l'action en cours",
+      "bubbleDuration": "Durée de la bulle",
+      "speechInterval": "Intervalle de parole",
+      "meals": "Heures des repas",
+      "breakfast": "Petit-déjeuner",
+      "lunch": "Déjeuner",
+      "dinner": "Dîner",
+      "hour": "{hour} h",
+      "hideOnFullscreen": "Masquer en plein écran",
+      "hideFromCapture": "Masquer lors des captures",
+      "modelEnabled": "Activer le modèle intégré",
+      "stopOnBattery": "Suspendre l'IA sur batterie",
+      "checkUpdates": "Vérifier les mises à jour au démarrage",
+      "agentDailySpeech": "Confier les paroles quotidiennes à l'Agent",
+      "weatherRegion": "Code de région météo",
+      "weatherRegionHint": "Chine : code de district à 6 chiffres, ex. 340104",
+      "save": "Enregistrer et redémarrer",
+      "saved": "Réglages enregistrés",
+      "loadFailed": "Impossible de charger les réglages",
+      "restartTitle": "Enregistrer et redémarrer ?",
+      "restartMessage": "Ces réglages nécessitent un redémarrage. Le compagnon va se fermer puis redémarrer automatiquement.",
+      "restartConfirm": "Enregistrer et redémarrer",
+      "notRunningHint": "Le compagnon n'est pas lancé ; les modifications s'appliqueront au prochain démarrage.",
+      "seconds": "s",
+      "speech": {
+        "2": "2–3 min",
+        "3": "3–5 min",
+        "5": "5–8 min",
+        "10": "10–16 min",
+        "15": "15–23 min",
+        "20": "20–30 min"
+      },
+      "bubble": {
+        "0": "5 s",
+        "1": "10 s",
+        "2": "15 s",
+        "3": "30 s",
+        "4": "60 s",
+        "5": "120 s",
+        "6": "180 s",
+        "7": "Jusqu'à la prochaine phrase"
+      }
     }
   }
 }

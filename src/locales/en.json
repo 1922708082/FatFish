@@ -3931,7 +3931,8 @@
     "tabs": {
       "model": "Model",
       "agent": "Agent",
-      "connection": "Connection"
+      "connection": "Connection",
+      "basic": "Basic"
     },
     "model": {
       "notConnectedHint": "The pet runtime is not connected. Phase 3 starts it automatically; you can also enter manual parameters on the Connection tab.",
@@ -4058,6 +4059,56 @@
       "quit": "Quit pet",
       "agentHint": "Enable and connect an Agent in settings first",
       "resetPosition": "Reset position"
+    },
+    "basic": {
+      "sectionAppearance": "Appearance & animation",
+      "sectionDisplay": "Display & capture",
+      "sectionAi": "AI & model",
+      "scale": "Character size",
+      "bubbleScale": "Bubble size",
+      "animationInterval": "Random action interval",
+      "animationIntervalHint": "30–300 seconds, switches after the current action",
+      "bubbleDuration": "Bubble duration",
+      "speechInterval": "Speech interval",
+      "meals": "Meal times",
+      "breakfast": "Breakfast",
+      "lunch": "Lunch",
+      "dinner": "Dinner",
+      "hour": "{hour}:00",
+      "hideOnFullscreen": "Hide in fullscreen",
+      "hideFromCapture": "Hide from capture",
+      "modelEnabled": "Enable built-in model",
+      "stopOnBattery": "Pause AI on battery",
+      "checkUpdates": "Check for updates on startup",
+      "agentDailySpeech": "Let the Agent write daily speech",
+      "weatherRegion": "Weather region code",
+      "weatherRegionHint": "For China use a 6-digit district code, e.g. 340104",
+      "save": "Save and restart pet",
+      "saved": "Settings saved",
+      "loadFailed": "Failed to load settings",
+      "restartTitle": "Save and restart the pet?",
+      "restartMessage": "These settings require a pet restart. The pet will close briefly and start again automatically.",
+      "restartConfirm": "Save and restart",
+      "notRunningHint": "The pet is not running; changes apply on next start.",
+      "seconds": "s",
+      "speech": {
+        "2": "2–3 min",
+        "3": "3–5 min",
+        "5": "5–8 min",
+        "10": "10–16 min",
+        "15": "15–23 min",
+        "20": "20–30 min"
+      },
+      "bubble": {
+        "0": "5 s",
+        "1": "10 s",
+        "2": "15 s",
+        "3": "30 s",
+        "4": "60 s",
+        "5": "120 s",
+        "6": "180 s",
+        "7": "Until next line"
+      }
     }
   }
 }

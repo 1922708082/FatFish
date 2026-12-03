@@ -44,6 +44,7 @@ import { useTranslation } from "react-i18next";
 import { open } from "@tauri-apps/plugin-dialog";
 import { useDynamicIsland } from "@/components/ui/dynamic-island";
 import { DesktopPetAgentTab } from "@/components/desktop-pet/DesktopPetAgentTab";
+import { DesktopPetBasicTab } from "@/components/desktop-pet/DesktopPetBasicTab";
 import { probePetManagement, callPetManagement } from "@/lib/pet/management";
 import {
   cancelPetModelInstall,
@@ -495,6 +496,9 @@ export function DesktopPetSettingsModal({ isOpen, onClose }: DesktopPetSettingsM
           <Tabs variant="soft-rounded" isFitted>
             <TabList mb={4}>
               <Tab _selected={{ bg: getActiveColor(), color: getContrastTextColor() }}>
+                {t("desktopPet.tabs.basic")}
+              </Tab>
+              <Tab _selected={{ bg: getActiveColor(), color: getContrastTextColor() }}>
                 {t("desktopPet.tabs.model")}
               </Tab>
               <Tab _selected={{ bg: getActiveColor(), color: getContrastTextColor() }}>
@@ -505,6 +509,17 @@ export function DesktopPetSettingsModal({ isOpen, onClose }: DesktopPetSettingsM
               </Tab>
             </TabList>
             <TabPanels>
+              <TabPanel px={0}>
+                <DesktopPetBasicTab
+                  connected={connected}
+                  runtimePath={runtimePath}
+                  confirm={askConfirm}
+                  onRuntimeRestarted={(status) => {
+                    void applyRuntime(status);
+                  }}
+                />
+              </TabPanel>
+
               <TabPanel px={0}>
                 {!connected ? (
                   <Alert status="warning" borderRadius="lg">
