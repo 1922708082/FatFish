@@ -77,6 +77,9 @@ foreach ($file in $rootFiles) {
     }
 }
 
+# 6.0 RustDesk 远控服务端：随安装包分发，主程序启动时自动配置并拉起
+Copy-DirIfExists (Join-Path $Root "installer\vendor\rustdesk") "rustdesk" "rustdesk/*" | Out-Null
+
 # 6.1 许可证与声明文件：AGPL 分发要求随安装目录提供
 $licenseFiles = @(
     "LICENSE",
@@ -141,7 +144,8 @@ try {
     $required = @(
         "fatfish.exe",
         $UninstallerExeName,
-        "monitor/FatFishMonitor.exe"
+        "monitor/FatFishMonitor.exe",
+        "rustdesk/rustdesk.exe"
     )
     foreach ($r in $required) {
         if ($names -notcontains $r) {

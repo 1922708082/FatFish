@@ -55,6 +55,7 @@ mod runtime_repair;
 mod optimization;
 mod overlay_panel;
 mod remote_access;
+mod rustdesk_control;
 mod power_settings;
 mod vertical_overlay;
 mod vac_repair;
@@ -830,6 +831,9 @@ pub fn run() {
         // === 剪贴板同步（PC ↔ 已配对手机 · 纯文本） ===
         remote_access::clipboard_sync::cmd_get_clipboard_sync,
         remote_access::clipboard_sync::cmd_set_clipboard_sync,
+        rustdesk_control::rustdesk_remote_info,
+        rustdesk_control::rustdesk_remote_enable,
+        rustdesk_control::rustdesk_remote_reset_password,
         downloader::download_file,
         downloader::open_system_browser,
         downloader::open_installer,

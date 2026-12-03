@@ -12,6 +12,8 @@ out/
 src-tauri/target/
 installer/src-tauri/target/
 uninstaller/src-tauri/target/
+installer/vendor/rustdesk/
+installer/src-tauri/payload.zip
 
 # C#（传感器服务位于 tools/ 根目录，与 csproj 同级）
 tools/bin/

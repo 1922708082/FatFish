@@ -30,6 +30,7 @@ import { ThemeSwitch } from "@/components/special/theme-switch";
 import { PawnioInstallModal } from "@/components/PawnioInstallModal";
 import { IS_STORE_BUILD } from "@/lib/build-flags";
 import { PetRuntimeInstaller } from "@/components/desktop-pet/PetRuntimeInstaller";
+import { RemoteControlCard } from "@/components/remote-control/RemoteControlCard";
 import { startPetRuntime } from "@/lib/pet/runtime";
 import { store } from "@/lib/store";
 import { useMusicStore } from "@/stores/music-store";
@@ -433,6 +434,8 @@ export default function AdvancedPage() {
                 void startPetRuntime().catch(() => undefined);
               }}
             />
+            <Divider borderColor={dividerColor} />
+            <RemoteControlCard />
           </VStack>
         </LiquidGlassCard>
       )}
