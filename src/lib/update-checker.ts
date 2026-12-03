@@ -29,8 +29,8 @@ export interface ReleaseInfo {
 // Release 正文除了「更新内容」还可能有「安装说明」等章节，更新日志只展示前者。
 const CHANGELOG_HEADING_RE =
   /^#{1,4}\s*(更新内容|更新日志|本次更新|版本更新|更新说明|changelog|release notes|what'?s new|changes)\s*$/i;
-const INSTALL_HEADING_RE =
-  /^#{1,4}\s*(安装说明|安装步骤|安装方法|下载与安装|installation|install)\s*$/i;
+const EXCLUDED_SECTION_RE =
+  /^#{1,6}\s*(修复内容|修复|安装说明|安装步骤|安装方法|下载与安装|installation|install)\s*$/i;
 
 /** 从 Release 正文中提取「更新内容」，没有对应章节时原样返回。 */
 export function extractChangelog(body?: string | null): string {
@@ -42,13 +42,15 @@ export function extractChangelog(body?: string | null): string {
     const rest = lines.slice(start + 1);
     const level = (lines[start].trim().match(/^#+/) ?? ["##"])[0].length;
     const end = rest.findIndex((line) => {
-      const heading = line.trim().match(/^(#{1,4})\s+\S/);
+      const trimmed = line.trim();
+      if (EXCLUDED_SECTION_RE.test(trimmed)) return true;
+      const heading = trimmed.match(/^(#{1,4})\s+\S/);
       return heading ? heading[1].length <= level : false;
     });
     const picked = (end >= 0 ? rest.slice(0, end) : rest).join("\n").trim();
     if (picked) return picked;
   }
-  const install = lines.findIndex((line) => INSTALL_HEADING_RE.test(line.trim()));
+  const install = lines.findIndex((line) => EXCLUDED_SECTION_RE.test(line.trim()));
   if (install > 0) {
     const picked = lines.slice(0, install).join("\n").trim();
     if (picked) return picked;

@@ -1,7 +1,7 @@
 # FatFish Project Handover Checklist
 
 > Handover date: 2026-12-03
-> Code baseline: `main` @ v0.1.1 development baseline (2026-12-03, not yet published), ahead of `upstream/main`
+> Code baseline: `main` @ v0.1.2 (2026-12-03, published), ahead of `upstream/main`
 > Workspace state: clean; all three Chinese handover/plan documents have been translated into English
 > Document purpose: the single entry point for the new owner to build a global picture, re-verify runtime state, and track outstanding items
 > Maintenance requirement: update sections 4, 6, and 7 together after every release or major architectural change
@@ -14,7 +14,7 @@
 | --- | --- |
 | What the project is | A Windows desktop "game toolbox": hardware monitoring, system optimization, display enhancement, game assistance, music playback, and tools integrated into one Tauri client |
 | Relationship to upstream | A derivative work of NexBox (GPL-3.0), baseline v10.6.7; this repository as a whole is distributed under AGPL-3.0 |
-| Current version | `0.1.1` (main program / installer / uninstaller all consistent); not yet published (GitHub latest release is `v0.1.0`); the desktop pet runtime 1.1.6 is downloaded on demand and can be updated independently |
+| Current version | `0.1.2` (main program / installer / uninstaller all consistent); published as GitHub `v0.1.2`; the desktop pet runtime 1.1.6 is downloaded on demand and can be updated independently |
 | Can it be built | Yes. Frontend lint/build pass, 282 Rust unit tests pass, the Tauri release build has produced an exe |
 | Can it run | Yes. On-machine logs confirm hardware monitoring, the desktop pet management pipe, the context menu, NVAPI, and shutdown cleanup all work |
 | Biggest risks | ① Unlicensed Qishui Music ("汽水音乐") assets are still inside the package (release blocker) ② No code signing and no update package verification ③ The website has not yet been deployed at 0.1.0 ④ Phone remote control is still at the design stage |
@@ -196,8 +196,8 @@ Registry / WMI / NVML / NVAPI / Win32    stdin/stdout JSON, auto-restart on cras
 | Main repository | `https://github.com/1922708082/FatFish` (origin) |
 | Upstream repository | `https://github.com/MuLiuSaMa/NexBox` (upstream, sync reference only) |
 | Current branch tracking | `main` → `upstream/main` (convenient for comparing against upstream; pushing requires an explicit `git push origin main`) |
-| Latest published release | `v0.1.0` (2026-12-03); `v0.1.1` is pending publication; `v0.0.6` is retained and hosts the 1.1.6 runtime asset |
-| Release assets | `v0.1.0`: `FatFish_0.1.0_Windows_X86_64.exe`; `v0.1.1` (pending): `FatFish_0.1.1_Windows_X86_64.exe`; `v0.0.6`: `pet-runtime-v1.1.6-win-x64.zip` (566,869,644 B) |
+| Latest published release | `v0.1.2` (2026-12-03); `v0.0.6` is retained and hosts the 1.1.6 runtime asset |
+| Release assets | `v0.1.2`: `FatFish_0.1.2_Windows_X86_64.exe`; mobile APK `0.1.0` pending; `v0.0.6`: `pet-runtime-v1.1.6-win-x64.zip` (566,869,644 B) |
 | Runtime version manifest | `pet-runtime.json` at the repository root (`version` / `url` / `sha256` / `size`); the app reads it from the raw URL, so editing it is enough to push a runtime-only update |
 | Code signing | None. The former SignPath flow has been removed; CI only builds and uploads an unsigned exe |
 
@@ -241,10 +241,10 @@ Registry / WMI / NVML / NVAPI / Win32    stdin/stdout JSON, auto-restart on cras
 
 | Artifact | Path | Time | Size | Conclusion |
 | --- | --- | --- | --- | --- |
-| Main program (built from source) | `src-tauri/target/release/fatfish.exe` | 2026-12-03 | — | v0.1.0 build |
-| Install payload | `installer/src-tauri/payload.zip` | 2026-12-03 | 83.6 MB | v0.1.0 payload (includes RustDesk, license and notice files) |
-| Installer | `release/FatFish_0.1.0_Windows_X86_64.exe` | 2026-12-03 | 88.2 MB | Built locally; publication pending |
-| Uninstaller | `uninstaller/src-tauri/target/release/uninstfatfish.exe` | 2026-12-03 | — | v0.1.0 build |
+| Main program (built from source) | `src-tauri/target/release/fatfish.exe` | 2026-12-03 | — | v0.1.2 build |
+| Install payload | `installer/src-tauri/payload.zip` | 2026-12-03 | 83.6 MB | v0.1.2 payload (includes RustDesk, license and notice files) |
+| Installer | `release/FatFish_0.1.2_Windows_X86_64.exe` | 2026-12-03 | 88.2 MB | Published as `v0.1.2` |
+| Uninstaller | `uninstaller/src-tauri/target/release/uninstfatfish.exe` | 2026-12-03 | — | v0.1.2 build |
 | Desktop pet runtime (release package) | `release/pet-runtime-v1.1.6-win-x64.zip` | 2026-12-03 | 566,869,644 B | Hosted on the v0.0.6 Release; the manifest points to this version |
 | Desktop pet runtime (manifest) | `pet-runtime.json` | 2026-12-03 | — | version 1.1.6 / sha256 `425768bd…` |
 
@@ -279,7 +279,7 @@ Registry / WMI / NVML / NVAPI / Win32    stdin/stdout JSON, auto-restart on cras
 | GitHub Release | GitHub API | Latest published release is `v0.0.9`; `v0.1.0` is not yet published |
 | On-machine runtime evidence | Local `fatfish.log` (2026-12-03 11:30–11:40) | Desktop pet event listening/context-menu requests, hardware monitoring, NVAPI initialization, monitor/mainboard information, and subprocess cleanup on exit all normal |
 
-**Build result**: `npm run tauri -- build --no-bundle` succeeded with all v0.1.0 changes; the installer `release/FatFish_0.1.0_Windows_X86_64.exe` (88.2 MB, SHA-256 `123BF5C5C56A56CF6FC32FC5C48D5C2F62C0BBE4B9F07B63DD8FF9FD274E12CE`) is built locally and pending publication.
+**Build result**: `npm run tauri -- build --no-bundle` succeeded with all v0.1.2 changes; the installer `release/FatFish_0.1.2_Windows_X86_64.exe` (88.2 MB, SHA-256 `9D780C7A3D2646FAE99AF99C4439146336579B6BB49EA828DAA6CBBCFD896855`) is published as `v0.1.2`.
 
 ### 5.2 Not Covered / Needs Manual Regression
 

@@ -1,5 +1,4 @@
 import { Badge, Box, Button, HStack, Text, VStack, useColorModeValue } from "@chakra-ui/react";
-import { QRCodeSVG } from "qrcode.react";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Copy, Eye, EyeOff, RefreshCw } from "lucide-react";
@@ -159,31 +158,6 @@ export function RemoteControlCard({ onInfoChange }: RemoteControlCardProps) {
                 {t("settings.remoteControl.copy", "复制")}
               </Button>
             </HStack>
-            {info.qrPayload && (
-              <HStack spacing={3} align="start" pt={1}>
-                <Box bg="white" p={2} borderRadius="lg">
-                  <QRCodeSVG value={info.qrPayload} size={104} />
-                </Box>
-                <VStack align="start" spacing={1} flex={1}>
-                  <Text fontSize="xs" color={hintColor}>
-                    {t(
-                      "settings.remoteControl.qrHint",
-                      "用「小肥鱼远控」App 扫码即可连接这台电脑；二维码包含 ID 与密码，请勿截图外传。"
-                    )}
-                  </Text>
-                  <Button
-                    size="xs"
-                    variant="ghost"
-                    leftIcon={<Copy size={12} />}
-                    onClick={() =>
-                      copy(info.qrPayload!, t("settings.remoteControl.copiedQr", "已复制二维码内容"))
-                    }
-                  >
-                    {t("settings.remoteControl.copyQr", "复制二维码内容")}
-                  </Button>
-                </VStack>
-              </HStack>
-            )}
           </VStack>
         )}
 

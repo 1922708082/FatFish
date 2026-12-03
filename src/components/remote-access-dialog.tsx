@@ -33,6 +33,7 @@ import {
   Plus,
   Save,
   FolderOpen,
+  Copy,
 } from "lucide-react";
 import { PageBackButton } from "@/components/special/page-back-button";
 import { QRCodeSVG } from "qrcode.react";
@@ -435,6 +436,14 @@ export function RemoteAccessDialog({ isOpen, onClose }: { isOpen: boolean; onClo
     return JSON.stringify(payload);
   }, [access, remoteInfo]);
 
+  const copyPairQr = () => {
+    if (!pairQrValue) return;
+    void navigator.clipboard.writeText(pairQrValue).then(
+      () => toast({ title: "已复制二维码内容", status: "success", duration: 1800, isClosable: true }),
+      () => toast({ title: "复制失败", status: "error", duration: 2000, isClosable: true })
+    );
+  };
+
   const openFilesPage = (d: PairedDevice) => {
     setSelectedDevice(d);
     setTransfer(null);
@@ -739,9 +748,14 @@ export function RemoteAccessDialog({ isOpen, onClose }: { isOpen: boolean; onClo
                       <Box bg="white" p={2} borderRadius="lg">
                         <QRCodeSVG value={pairQrValue} size={168} />
                       </Box>
-                      <Button size="xs" data-corner="round" variant="outline" leftIcon={<RefreshCw size={12} />} onClick={rotateCode}>
-                        刷新二维码
-                      </Button>
+                      <HStack spacing={2}>
+                        <Button size="xs" data-corner="round" variant="outline" leftIcon={<RefreshCw size={12} />} onClick={rotateCode}>
+                          刷新二维码
+                        </Button>
+                        <Button size="xs" data-corner="round" variant="ghost" leftIcon={<Copy size={12} />} onClick={copyPairQr}>
+                          复制二维码内容
+                        </Button>
+                      </HStack>
                       <Text fontSize="xs" color={textColor} opacity={0.8}>
                         {secondsLeft > 0
                           ? `${t("overlayPanel.remoteAccess.codeExpires") || "有效期剩余"} ${fmtLeft(secondsLeft)}`
