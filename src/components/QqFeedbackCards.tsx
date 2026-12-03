@@ -5,6 +5,7 @@ import type { MouseEvent, ReactNode } from "react";
 import { useState, useEffect, useCallback } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useTranslation } from "react-i18next";
 import { LiquidGlassCard } from "@/components/special/liquid-glass-card";
 import { QqGroupModal } from "@/components/ui/qq-group-modal";
@@ -218,6 +219,19 @@ export function RemoteAccessCard() {
     }
   }, []);
 
+  // 手机发起配对时主动把窗口拉到前台并弹窗，避免用户没看到主页卡片上的「允许/拒绝」
+  const openForPairRequest = useCallback(async () => {
+    try {
+      const win = getCurrentWindow();
+      await win.unminimize();
+      await win.show();
+      await win.setFocus();
+    } catch {
+      /* 非 Tauri 环境忽略 */
+    }
+    onOpen();
+  }, [onOpen]);
+
   // 初始拉一次 + 每 4s 兼顶（请求过期 / 断连兵底），再挂上后端即时事件做到秒级刷新
   useEffect(() => {
     refresh();
@@ -229,14 +243,19 @@ export function RemoteAccessCard() {
         .then((fn) => (disposed ? fn() : unlisten.push(fn)))
         .catch(() => {});
     sub("remote-access://connection-changed");
-    sub("remote-access://pair-request");
     sub("remote-access://transfer-changed");
+    listen("remote-access://pair-request", () => {
+      refresh();
+      void openForPairRequest();
+    })
+      .then((fn) => (disposed ? fn() : unlisten.push(fn)))
+      .catch(() => {});
     return () => {
       disposed = true;
       clearInterval(timer);
       unlisten.forEach((fn) => fn());
     };
-  }, [refresh]);
+  }, [refresh, openForPairRequest]);
 
   const disconnect = async (e: MouseEvent, deviceId: string) => {
     e.stopPropagation();
