@@ -16,7 +16,8 @@ const LOADERS: Record<string, () => Promise<{ default: object }>> = {
   de: () => import("@/locales/de.json"),
 };
 
-const FALLBACK_LNG = "zh";
+/** 回退语言用英文：中文以外的语言缺 key 时不应回退成中文 */
+const FALLBACK_LNG = "en";
 const SUPPORTED_LANGUAGES = Object.keys(LOADERS);
 
 function isSupportedLanguage(value: string | null): value is keyof typeof LOADERS {

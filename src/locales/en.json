@@ -73,7 +73,10 @@
     "appManager": "App Manager",
     "timeSync": "Time Sync",
     "screenTest": "Screen Test",
-    "bsodLog": "BSOD Log"
+    "bsodLog": "BSOD Log",
+    "resolutionConverter": "Resolution Manager",
+    "nvidiaDriver": "GPU Settings (NVIDIA only)",
+    "autoclicker": "Autoclicker"
   },
   "customPage": {
     "title": "Custom Dashboard",
@@ -921,6 +924,10 @@
       "number": "Group",
       "copied": "Group number copied",
       "tip": "Click a group to join, click the number to copy"
+    },
+    "remoteAccess": {
+      "cardTitle": "Phone Remote",
+      "cardSubtitle": "Connect the FatFish Android app to this PC"
     }
   },
   "gameLauncher": {
@@ -1201,6 +1208,10 @@
       "icon": "Tool icon",
       "pickIcon": "Choose icon",
       "submitPr": "Submit (PR)"
+    },
+    "hardwareModel": {
+      "loading": "Loading hardware info...",
+      "unknown": "Unable to read hardware info"
     }
   },
   "displayFilter": {
@@ -1272,7 +1283,11 @@
     "multiFilterTitle": "Use Multiple Filters",
     "multiFilterSelected": "Selected",
     "stackedMode": "Stack Mode",
-    "stackedCount": "Stacked Filters"
+    "stackedCount": "Stacked Filters",
+    "rgbGamma": "RGB Channel Gamma",
+    "rGamma": "Red",
+    "gGamma": "Green",
+    "bGamma": "Blue"
   },
   "floatingNav": {
     "title": "Floating Navigation Box",
@@ -1427,7 +1442,52 @@
     "positionSaved": "Position saved",
     "resetPosition": "Reset Position",
     "positionReset": "Position restored to default",
-    "positionResetFailed": "Failed to reset position"
+    "positionResetFailed": "Failed to reset position",
+    "remoteAccess": {
+      "title": "Phone Remote Connection",
+      "control": "Remote Control (FatFish Android)",
+      "controlDesc": "When enabled, the FatFish Android app can pair via QR code or discovery and remotely control the authorized featured functions",
+      "browser": "Browser Read-only Monitor",
+      "browserDesc": "No pairing needed: open the address below in a phone browser and enter the access code to view hardware readings in real time",
+      "codeExpires": "Expires in",
+      "discoveryHint": "Tap \"Search devices\" in the app to discover this PC automatically, or scan the QR code to connect.",
+      "apkHint": "The FatFish Android package is available on the official website or in the QQ group files",
+      "pairedDevices": "Paired Devices",
+      "noDevices": "No paired devices yet",
+      "pairedHint": "Tap \"File Transfer\" under a device to send or receive files; add a new phone via \"Scan to add device\"",
+      "lastSeen": "Last seen",
+      "revoke": "Revoke",
+      "noIp": "No LAN IP detected. Make sure the PC is connected via Wi-Fi or Ethernet",
+      "addNewDevice": "Scan to Add Device",
+      "hideQr": "Hide QR Code",
+      "fileTransfer": "File Transfer",
+      "transferEnterHint": "Click to send or receive files",
+      "transferEnterOffline": "Phone offline, files will be queued",
+      "clipboardSync": "Clipboard Sync",
+      "clipboardSyncOn": "Sending enabled",
+      "clipboardSyncOff": "Receive only",
+      "transferConnected": "Online",
+      "transferOffline": "Offline",
+      "transferLanHint": "Files are transferred directly over the local network",
+      "transferAdd": "Add Files",
+      "transferList": "Files",
+      "transferTagTo": "To phone",
+      "transferTagFrom": "From phone",
+      "transferRecvProgress": "Receiving",
+      "transferPhoneRecv": "Phone receiving",
+      "transferPending": "Pending",
+      "transferAcked": "Received",
+      "transferUnsaved": "Needs save",
+      "transferSaved": "Saved",
+      "transferSaveAs": "Save As",
+      "transferOpenFolder": "Open Location",
+      "transferEmpty": "No files yet. Click \"Add Files\" to send to the phone; files sent from the phone will also appear here",
+      "transferAddOk": "Added to send queue",
+      "transferSaveOk": "File saved",
+      "transferRemoveOk": "Deleted",
+      "transferPickTitle": "Choose files to send",
+      "transferSaveTitle": "Save File"
+    }
   },
   "deltaForce": {
     "title": "Delta Force",
@@ -1722,7 +1782,14 @@
     "appManagerDesc": "View and uninstall installed applications on this PC",
     "timeSyncDesc": "Calibrate system time, check time server latency and offset",
     "screenTestDesc": "Detect monitor dead pixels, response time, refresh rate and screen uniformity",
-    "bsodLogDesc": "Analyze BSOD crash events and dump files to pinpoint culprit drivers and hardware"
+    "bsodLogDesc": "Analyze BSOD crash events and dump files to pinpoint culprit drivers and hardware",
+    "nvidiaDriverDesc": "Control NVIDIA driver graphics settings directly via NVAPI",
+    "autoclickerDesc": "Automatic mouse clicking with left/right buttons, rate presets and hotkeys",
+    "resolutionManagement": "Display Resolution Manager",
+    "selectDisplay": "Select Display",
+    "selectResolution": "Select Resolution",
+    "applyResolution": "Apply Resolution",
+    "resolutionApplied": "Resolution applied"
   },
   "contextMenu": {
     "title": "Context Menu & This PC",
@@ -2204,7 +2271,8 @@
       "save": "Save",
       "cancel": "Cancel",
       "error": "Operation failed"
-    },    "hotkeys": "Hotkeys",
+    },
+    "hotkeys": "Hotkeys",
     "network": "Network",
     "sponsor": "Sponsor",
     "navigation": "Navigation",
@@ -2306,7 +2374,9 @@
       "sidebarShowLabelNoText": "Icons Only",
       "sidebarShowLabelWithText": "Icons & Text",
       "navButtonVisibility": "Nav Button Visibility",
-      "navButtonVisibilityDesc": "Show or hide individual navigation buttons. Settings is always visible."
+      "navButtonVisibilityDesc": "Show or hide individual navigation buttons. Settings is always visible.",
+      "remoteAccessCardLabel": "Phone Remote Card",
+      "remoteAccessCardDesc": "Show the phone remote connection card on the home page"
     },
     "appearanceSettings": {
       "title": "Appearance Settings",
@@ -2503,7 +2573,14 @@
     "refreshRate": "Refresh Rate",
     "refreshRateInputPlaceholder": "Refresh Rate",
     "applyCustomResolution": "Apply Custom Resolution",
-    "customResolutionHint": "Enter a custom resolution and optionally a refresh rate to apply to the current display"
+    "customResolutionHint": "Enter a custom resolution and optionally a refresh rate to apply to the current display",
+    "noModes": "Unable to retrieve available resolution list",
+    "applying": "Applying resolution...",
+    "loadModesFailed": "Failed to load resolutions",
+    "resolutionApplied": "Resolution applied",
+    "applyFailed": "Failed to apply resolution",
+    "applyCustom": "Apply This Resolution",
+    "selectDisplayFirst": "Please select a display below first"
   },
   "systemOptimizer": {
     "yuqi": {
@@ -2692,11 +2769,11 @@
       "ai": "Windows AI",
       "services": "System Services",
       "disk": "Disk & File System",
-      "apps": "Apps & UI"
-,
+      "apps": "Apps & UI",
       "network": "Network Tuning",
       "explorer": "Explorer & UI",
-      "audio": "Audio Tuning"    },
+      "audio": "Audio Tuning"
+    },
     "gaming": {
       "mmcssGameConfig": "MMCSS Full Game Config",
       "mmcssGameConfigDesc": "Set game task highest priority, GPU priority 8, disable lazy mode",
@@ -3230,25 +3307,24 @@
   },
   "diskHealth": {
     "speedTest": {
-    "title": "Speed Test",
-    "drive": "Target Disk",
-    "start": "Start",
-    "stop": "Stop",
-    "testing": "Testing…",
-    "noDrive": "No disk detected",
-    "noPartition": "No writable partition on this disk",
-    "stagePrepare": "Preparing",
-    "stageSeqWrite": "Sequential writing",
-    "stageSeqRead": "Sequential reading",
-    "stageRndWrite": "Random writing",
-    "stageRndRead": "Random reading"
-    ,
-    "seqWrite": "Sequential Write",
-    "seqRead": "Sequential Read",
-    "rndWrite": "Random 4K Write",
-    "rndRead": "Random 4K Read",
-    "latWrite": "Write Access Time",
-    "latRead": "Read Access Time"
+      "title": "Speed Test",
+      "drive": "Target Disk",
+      "start": "Start",
+      "stop": "Stop",
+      "testing": "Testing…",
+      "noDrive": "No disk detected",
+      "noPartition": "No writable partition on this disk",
+      "stagePrepare": "Preparing",
+      "stageSeqWrite": "Sequential writing",
+      "stageSeqRead": "Sequential reading",
+      "stageRndWrite": "Random writing",
+      "stageRndRead": "Random reading",
+      "seqWrite": "Sequential Write",
+      "seqRead": "Sequential Read",
+      "rndWrite": "Random 4K Write",
+      "rndRead": "Random 4K Read",
+      "latWrite": "Write Access Time",
+      "latRead": "Read Access Time"
     },
     "title": "Disk Health",
     "refresh": "Refresh",
@@ -3634,5 +3710,336 @@
     "andMore": "and {{n}} more",
     "scanning": "Scanning recordings..."
   },
-  "filterDisabledDegraded": "Filter disabled (degraded clear: original calibration may not be restored)"
+  "filterDisabledDegraded": "Filter disabled (degraded clear: original calibration may not be restored)",
+  "dlssQuality": {
+    "label": "DLSS Quality Level",
+    "default": {
+      "name": "Default",
+      "description": "Decided by the game, no forced override"
+    },
+    "ultraPerformance": {
+      "name": "Ultra Performance",
+      "description": "~33% render resolution, maximum frame rate"
+    },
+    "performance": {
+      "name": "Performance",
+      "description": "50% render resolution, frame rate first"
+    },
+    "balanced": {
+      "name": "Balanced",
+      "description": "~58% render resolution, balance of quality and performance"
+    },
+    "quality": {
+      "name": "Quality",
+      "description": "~67% render resolution, image quality first"
+    },
+    "dlaa": {
+      "name": "DLAA",
+      "description": "100% render resolution with AI anti-aliasing"
+    }
+  },
+  "autoclicker": {
+    "title": "Autoclicker",
+    "running": "Running",
+    "stopped": "Stopped",
+    "button": "Mouse Button",
+    "left": "Left",
+    "right": "Right",
+    "buttonHint": "Choose which mouse button to simulate",
+    "interval": "Click Rate",
+    "presets": "Quick Presets (clicks/s)",
+    "cps": "clicks/s",
+    "customInterval": "Custom Interval",
+    "intervalMs": "ms",
+    "currentSpeed": "Current Rate",
+    "hotkey": "Start/Stop Hotkey",
+    "hotkeyPresets": "Hotkey Presets",
+    "presetF8": "F8",
+    "presetSide1": "Side 1",
+    "presetSide2": "Side 2",
+    "presetSpace": "Space",
+    "hotkeyHint": "Supports keyboard keys and mouse buttons (middle and side buttons; left/right unavailable). Click then press to record, press Esc to cancel; press the hotkey to start or stop clicking",
+    "enableToggleHint": "Enable \"Autoclicker Hotkey\" above for the hotkey to take effect",
+    "hotkeySaved": "Hotkey saved"
+  },
+  "networkOptimize": {
+    "pageTitle": "Network Optimization",
+    "pageDesc": "Optimize network parameters and configure DNS for faster resolution",
+    "loadFailed": "Failed to load state",
+    "publicIp": {
+      "title": "Public IP",
+      "label": "Public IPv4 address of the current network",
+      "loading": "Querying...",
+      "failed": "Failed to fetch, please check your network connection",
+      "refresh": "Refresh",
+      "copy": "Copy",
+      "copied": "Public IP copied to clipboard",
+      "copyFailed": "Copy failed",
+      "updated": "Public IP updated",
+      "fetchFailed": "Failed to fetch public IP"
+    },
+    "currentDns": "Current DNS",
+    "noDnsConfig": "Automatic",
+    "dnsApplied": "DNS applied",
+    "dnsRestored": "DNS restored to automatic",
+    "applyError": "DNS apply failed",
+    "dnsCacheCleared": "DNS cache cleared",
+    "clearDnsError": "Failed to clear DNS cache",
+    "dnsCache": {
+      "title": "Clear DNS Cache",
+      "description": "Flush the system DNS resolver cache to fix domain resolution issues",
+      "clear": "Clear Now",
+      "clearing": "Clearing..."
+    },
+    "resetNetwork": {
+      "title": "Reset Network",
+      "description": "Reset Winsock and the TCP/IP stack to fix network and connection issues",
+      "reset": "Reset Now",
+      "resetting": "Resetting...",
+      "done": "Network has been reset. A reboot is recommended.",
+      "error": "Network reset failed"
+    },
+    "fixDhcp": {
+      "title": "Fix DHCP",
+      "description": "Restore IP and DNS to automatic on enabled adapters and renew the IP to fix failures to obtain an IP automatically",
+      "fix": "Fix Now",
+      "fixing": "Fixing...",
+      "done": "DHCP automatic obtain restored; DNS cache flushed",
+      "error": "DHCP fix failed"
+    },
+    "dns": {
+      "title": "DNS Settings",
+      "primary": "Primary DNS",
+      "secondary": "Secondary DNS",
+      "apply": "Apply",
+      "applied": "Applied",
+      "restore": "Restore Automatic",
+      "customLabel": "Custom DNS",
+      "latencyTimeout": "Timeout",
+      "hijacked": "Hijacked"
+    },
+    "dnsRequired": "Please enter at least the primary DNS address",
+    "tcpCongestion": {
+      "title": "TCP Congestion Control",
+      "description": "Enable CTCP/CUBIC congestion control for better throughput"
+    },
+    "chimney": {
+      "title": "TCP Chimney Offload",
+      "description": "Disable TCP Chimney Offload to reduce network latency"
+    },
+    "nagle": {
+      "title": "Nagle Algorithm",
+      "description": "Disable the Nagle algorithm to reduce small-packet latency (good for gaming)"
+    },
+    "adapterPower": {
+      "title": "Disable Adapter Power Saving",
+      "description": "Turn off network adapter power saving to reduce latency spikes"
+    },
+    "batch": {
+      "title": "Batch Optimization",
+      "enable": "Optimize All",
+      "disable": "Restore All Defaults"
+    },
+    "batchOptimized": "All network optimizations applied",
+    "batchReverted": "All network optimizations restored",
+    "batchError": "Batch operation failed",
+    "optimized": "Optimized",
+    "reverted": "Reverted",
+    "optimizing": "Applying...",
+    "operationError": "Operation failed",
+    "rescan": "Rescan",
+    "rescanComplete": "Scan complete",
+    "scanError": "Scan failed",
+    "scanning": "Scanning..."
+  },
+  "peripheralOptimize": {
+    "pageTitle": "Peripheral Optimization",
+    "pageDesc": "Optimize mouse and keyboard registry parameters to reduce input lag",
+    "mouseSection": "Mouse Registry Optimization",
+    "mouseDesc": "Set the Win32PrioritySeparation decimal value as needed",
+    "keyboardSection": "Keyboard Registry Optimization",
+    "keyboardDesc": "Set the KeyboardDataQueueSize decimal value as needed (driver event buffer, default 100; lower means less lag, too low may drop keys)",
+    "mouseQueueSection": "Mouse Queue Optimization",
+    "mouseQueueDesc": "Set the MouseDataQueueSize decimal value as needed (driver event buffer, default 100; lower means less lag, too low may drop events)",
+    "recommended": "Recommended",
+    "mouseValue26": "Long quantum + fixed scheduling: fewest context switches, smoothest overall, steadier background tasks",
+    "mouseValue36": "Short quantum + equal front/back: lowest input lag, but no background boost",
+    "mouseValue38": "Short quantum + ~3x foreground quantum: Windows official Programs scheme, balanced choice",
+    "mouseValue40": "Short quantum + equal front/back: fair allocation, no foreground boost",
+    "keyboardValue16": "Smallest buffer: lowest lag, may drop keys during extreme bursts",
+    "keyboardValue18": "Small buffer: low lag with steadier bursts, balanced choice",
+    "keyboardValue20": "Medium buffer: steadier bursts, slightly higher lag",
+    "keyboardValue22": "Larger buffer: least likely to drop keys, relatively highest lag",
+    "mouseQueueValue16": "Smallest buffer: lowest lag, may drop events on fast movement",
+    "mouseQueueValue18": "Small buffer: low lag with steadier movement, balanced choice",
+    "mouseQueueValue20": "Medium buffer: steadier movement, slightly higher lag",
+    "mouseQueueValue22": "Larger buffer: least likely to drop events, relatively highest lag",
+    "apply": "Apply to Registry",
+    "applying": "Applying...",
+    "success": "Registry optimization applied",
+    "error": "Optimization failed",
+    "revert": "Restore Default",
+    "reverting": "Restoring...",
+    "revertSuccess": "Restored to system defaults",
+    "currentValue": "Current Value"
+  },
+  "desktopPet": {
+    "title": "Desktop Pet",
+    "selectPlaceholder": "Select",
+    "common": {
+      "confirm": "OK"
+    },
+    "card": {
+      "subtitleHidden": "Pet is hidden · Open settings to restore",
+      "subtitleConnected": "Connected · v{{version}}",
+      "subtitleDisconnected": "Runtime not connected · Open settings",
+      "modelNotInstalled": "Model not installed",
+      "modelReady": "Model ready",
+      "modelDownloading": "Model downloading",
+      "modelVerifying": "Model verifying",
+      "modelImporting": "Model importing",
+      "modelFailed": "Model install failed",
+      "modelPercent": "Downloading model {{percent}}%",
+      "subtitleDisabled": "Pet is off · Open settings to start"
+    },
+    "state": {
+      "idle": "Idle",
+      "downloading": "Downloading",
+      "verifying": "Verifying",
+      "importing": "Importing",
+      "ready": "Ready",
+      "failed": "Failed"
+    },
+    "unknown": "Unknown",
+    "tabs": {
+      "model": "Model",
+      "agent": "Agent",
+      "connection": "Connection"
+    },
+    "model": {
+      "notConnectedHint": "The pet runtime is not connected. Phase 3 starts it automatically; you can also enter manual parameters on the Connection tab.",
+      "localModel": "Local model",
+      "runtimeVersion": "Runtime version {{version}}",
+      "available": "Available",
+      "notReady": "Not ready",
+      "currentSelection": "Current selection:",
+      "noneSelected": "No model selected yet.",
+      "cancelTask": "Cancel task",
+      "selectSource": "Select model source",
+      "approx": "approx.",
+      "downloadInstall": "Download and install",
+      "importGguf": "Import local GGUF",
+      "switchNone": "Switch to no model",
+      "ggufFilter": "GGUF model",
+      "confirmUnverifiedTitle": "Use unverified model",
+      "confirmUnverifiedMessage": "This model is not officially verified. Continue anyway? Stability is not guaranteed.",
+      "confirmUnverifiedConfirm": "Continue",
+      "imported": "Model imported",
+      "confirmNoneTitle": "Switch to no-model mode",
+      "confirmNoneMessage": "The pet can still play animations, but local AI will be unavailable.",
+      "confirmNoneConfirm": "Switch"
+    },
+    "connection": {
+      "runtimeProcess": "Runtime process",
+      "running": "Running",
+      "stopped": "Not started",
+      "runtimeDescription": "FatFish generates the management pipe and token automatically. If the runtime cannot be found or you need a different version, enter the BigBlueFish.exe path below.",
+      "runtimePath": "Runtime path",
+      "pickRuntime": "Select runtime",
+      "startRuntime": "Start runtime",
+      "stopRuntime": "Stop runtime",
+      "runtimeStoppedMessage": "Runtime stopped.",
+      "runtimeStarted": "Pet runtime started",
+      "runtimeStopped": "Pet runtime stopped",
+      "petWindow": "Pet window",
+      "hidden": "Hidden",
+      "visible": "Visible",
+      "hideHint": "Hiding closes the pet runtime and frees memory. Use \"Show pet\" here to restore it.",
+      "showPet": "Show pet",
+      "hidePet": "Hide pet",
+      "manualConnection": "Manual connection (dev)",
+      "pipeName": "Management pipe name",
+      "token": "Access token",
+      "tokenPlaceholder": "Token generated when the runtime starts",
+      "saveConnect": "Save and connect",
+      "clearConnection": "Clear connection",
+      "missingCredentials": "Enter the pipe name and access token.",
+      "connectedToast": "Pet runtime connected",
+      "connectFailed": "Connection failed",
+      "closed": "Off",
+      "closedToast": "Pet closed and memory released"
+    },
+    "agent": {
+      "categoryModel": "Model",
+      "categoryMode": "Permission / Working mode",
+      "categoryThoughtLevel": "Reasoning depth",
+      "notConnectedHint": "Connect the pet runtime before managing the Agent.",
+      "title": "Local Agent",
+      "statusDisconnected": "Not connected",
+      "statusHint": "Select an installed Harness, then connect",
+      "connected": "Connected",
+      "disconnected": "Disconnected",
+      "busy": "Busy",
+      "puppetBadge": "Puppet mode",
+      "batteryPaused": "Paused on battery",
+      "harness": "Harness",
+      "selectHarness": "Select Harness",
+      "detected": "Detected",
+      "requiresSetup": "Components prepared on connect",
+      "notDetected": "Not detected",
+      "detectAgain": "Detect again",
+      "enableAgentTitle": "Enable local Agent",
+      "enableAgentMessage": "Once enabled, the selected Agent can read and modify FatFish settings, capture the foreground window or full screen, and receive the input and interaction events you send through YuYu. The Agent may send this information to the model service it is configured with. Only connect Agents you trust.",
+      "enable": "Enable",
+      "enabledToast": "Agent enabled",
+      "disabledToast": "Agent disabled",
+      "connect": "Connect",
+      "reconnect": "Reconnect",
+      "disconnect": "Disconnect",
+      "newConversation": "New conversation",
+      "cancelRequest": "Cancel request",
+      "connectRequested": "Connection requested",
+      "reconnectRequested": "Reconnect requested",
+      "disconnectedToast": "Agent disconnected",
+      "newConversationToast": "New conversation started",
+      "cancelRequestedToast": "Current request cancelled",
+      "puppetHint": "Puppet mode: the Agent controls actions and speech",
+      "enablePuppetTitle": "Enable puppet mode",
+      "enablePuppetMessage": "Once enabled, YuYu pauses its own routine care and action switching while waiting for the Agent. Enable it?",
+      "puppetOn": "Puppet mode enabled",
+      "puppetOff": "Puppet mode disabled",
+      "modelAndPermissions": "Model and permissions",
+      "harnessSwitched": "Harness switched",
+      "detectedToast": "Harness re-detected",
+      "newWorkspaceTitle": "New workspace",
+      "newWorkspacePlaceholder": "Workspace folder name",
+      "newWorkspaceDefault": "New workspace",
+      "workspace": "Workspace",
+      "workspacePlaceholder": "A default workspace is prepared after connecting",
+      "new": "New",
+      "open": "Open",
+      "clear": "Clear",
+      "workspaceCreated": "Workspace created",
+      "workspaceSwitched": "Workspace switched",
+      "clearWorkspaceTitle": "Clear workspace",
+      "clearWorkspaceMessage": "All files and subfolders in the workspace will be deleted:\n\n{{path}}\n\nClear it?",
+      "workspaceCleared": "Workspace cleared",
+      "persona": "Persona",
+      "personaPathPlaceholder": "Editable after the Agent connects",
+      "personaPlaceholder": "YuYu's persona text",
+      "savePersona": "Save persona",
+      "personaSaved": "Persona saved",
+      "configUpdated": "Configuration updated",
+      "permissionTitle": "Agent requests permission",
+      "deny": "Deny"
+    },
+    "menu": {
+      "hidePet": "Hide pet",
+      "settings": "Desktop pet settings",
+      "chat": "Open chat",
+      "restart": "Restart pet",
+      "quit": "Quit pet",
+      "agentHint": "Enable and connect an Agent in settings first"
+    }
+  }
 }
