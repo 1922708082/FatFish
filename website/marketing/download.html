@@ -148,7 +148,7 @@
                 <path d="M12 9v4M12 17h.01" />
                 <path d="M10.3 3.9L2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
               </svg>
-              <span>安装包统一命名为 <code>FatFish_&lt;版本&gt;_Windows_X86_64.exe</code>，由 GitHub Releases 分发；请核对版本号、文件大小与发布说明。</span>
+              <span>安装包统一命名为 <code>FatFish_&lt;版本&gt;_Windows_X86_64.exe</code>，由 GitHub Releases 分发；请核对版本号、文件大小与发布说明。安装包不含桌宠运行时（约 540 MB），首次使用桌宠时可在「设置 → 高级」下载。</span>
             </div>
           </article>
 
@@ -158,7 +158,7 @@
               <tbody>
                 <tr><th>操作系统</th><td>Windows 10 22H2 或更高版本（仅 64 位）</td></tr>
                 <tr><th>内存</th><td>建议 4 GB 以上</td></tr>
-                <tr><th>磁盘</th><td>至少 200 MB 可用空间</td></tr>
+                <tr><th>磁盘</th><td>至少 200 MB 可用空间；使用桌宠需再预留约 540 MB（运行时首次使用下载）</td></tr>
                 <tr><th>运行库</th><td>Microsoft Edge WebView2 Runtime</td></tr>
                 <tr><th>构建工具</th><td>Node.js ≥ 18、Rust ≥ 1.90、Visual Studio Build Tools（C++ 桌面开发）</td></tr>
                 <tr><th>监控子进程</th><td>.NET Framework 4.8 与 .NET SDK（用于构建 FatFishMonitor）</td></tr>
@@ -250,7 +250,7 @@ powershell -ExecutionPolicy Bypass -File installer/build-installer.ps1</pre>
                 <path d="M12 9v4M12 17h.01" />
                 <path d="M10.3 3.9L2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
               </svg>
-              <span>本项目的 Windows 代码签名由 <a href="https://signpath.org/" target="_blank" rel="noopener noreferrer">SignPath Foundation</a> 开源项目计划提供支持。下载后请以 Release 页面提供的 SHA-256 与文件大小为准，校验通过后再运行安装包。</span>
+              <span>当前发布包暂未进行代码签名，Windows SmartScreen 可能给出提示。请以 Release 页面提供的 SHA-256 与文件大小为准，校验通过后再运行安装包。</span>
             </div>
           </div>
         </div>

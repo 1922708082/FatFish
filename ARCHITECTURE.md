@@ -1,10 +1,10 @@
-# NexBox 架构说明
+# FatFish（小肥鱼）架构说明
 
-> 本文描述 NexBox 桌面端的整体架构、模块边界、关键数据流与扩展方式。最后更新：2026-11-09。
+> 本文描述 FatFish 桌面端的整体架构、模块边界、关键数据流与扩展方式。最后更新：2026-12-03。
 
 ## 1. 总览
 
-NexBox 是基于 Tauri 2 的 Windows 桌面应用，采用「React 前端 + Rust 服务层 + Windows 原生能力」的分层结构。硬件传感器由独立的 .NET 子进程采集，下载能力由独立 Rust crate 提供，安装器、卸载器与 MSIX 打包各自独立。
+FatFish 是基于 Tauri 2 的 Windows 桌面应用，采用「React 前端 + Rust 服务层 + Windows 原生能力」的分层结构。硬件传感器由独立的 .NET 子进程采集，桌宠由独立运行时进程承载（按需下载），下载能力由独立 Rust crate 提供，安装器、卸载器与 MSIX 打包各自独立。
 
 ```
 ┌────────────────────────────────────────────────────┐
@@ -88,6 +88,7 @@ NexBox 是基于 Tauri 2 的 Windows 桌面应用，采用「React 前端 + Rust
 | 音乐与音频 | `music.rs`、`music_api/`、`audio_engine.rs`、`audio_eq.rs`、`spectrum.rs`、`smtc.rs`、`netease_lyrics.rs`、`external_player.rs` |
 | 存储与下载 | `storage_scan/`、`storage_clean.rs`、`downloader.rs`、`download_accelerator.rs`、`nx-dl-engine` |
 | 应用基础 | `main_window.rs`、`tray.rs`、`hotkey.rs`、`auto_start.rs`、`context_menu.rs`、`feature_flags.rs`、`announcement.rs` |
+| 桌面宠物 | `pet/runtime.rs`、`pet/runtime_install.rs`、`pet/management.rs`、`pet/menu.rs`、`pet/preferences.rs`、`pet/weather.rs`、`pet/events.rs` |
 
 模块之间通过 Rust 函数调用协作；耗时任务使用 `tokio::spawn` 或异步命令执行，避免阻塞主线程。
 
@@ -115,7 +116,17 @@ NexBox 是基于 Tauri 2 的 Windows 桌面应用，采用「React 前端 + Rust
 - 负责分片调度、分片建议、代理配置、限速与下载状态管理。
 - 主工程通过 `download_accelerator.rs` 调用，前端只负责展示进度与控制。
 
-### 3.7 交付层
+### 3.7 桌宠运行时（`pet/` + BigBlueFish）
+
+桌宠不随安装包分发，由独立的 `BigBlueFish.exe` 运行时进程提供：
+
+- 启动：`pet/runtime.rs` 生成管理管道名与令牌，拉起运行时并等待管道握手；Windows Job Object 保证主程序退出/崩溃时桌宠随之结束。
+- 通信：`pet/management.rs` 通过命名管道调用运行时的管理接口（状态、模型、试说、动作等）；`pet/menu.rs` 处理右键菜单事件。
+- 安装：`pet/runtime_install.rs` 从 GitHub Release 下载运行时 zip（断点续传、SHA-256 校验），或导入本地 zip；安装前会停止正在运行的运行时，避免文件占用。
+- 更新：`pet-runtime.json` 为远程版本清单，应用可单独发现并更新运行时，无需升级主程序；失败时回退到内置版本常量。
+- 配置：`pet/preferences.rs` 读写运行时 `data/preferences.json`；`pet/weather.rs` 提供天气缓存。
+
+### 3.8 交付层
 
 | 目录 | 职责 |
 | --- | --- |
@@ -125,6 +136,7 @@ NexBox 是基于 Tauri 2 的 Windows 桌面应用，采用「React 前端 + Rust
 | `msix/` | Microsoft Store 的 MSIX 打包脚本与配置 |
 | `monitor/` | 硬件监控子进程（C#） |
 | `power-plans/`、`aq_registry*/` | 内置电源方案与注册表优化/恢复脚本 |
+| `pet-runtime.json` | 桌宠运行时版本清单（版本 / URL / SHA-256 / 大小），独立更新入口 |
 
 ## 4. 关键数据流
 
@@ -156,7 +168,18 @@ NexBox 是基于 Tauri 2 的 Windows 桌面应用，采用「React 前端 + Rust
 
 音乐平台登录态、歌单与播放状态由前端 store 与 Rust 端共同维护；桌面歌词是独立透明窗口，通过事件与主窗口同步。
 
-### 4.4 叠加窗口
+### 4.4 桌面宠物
+
+```
+设置页/首页卡片 → invoke("pet_runtime_*") → pet/runtime_install.rs
+                → GitHub Release 下载 + SHA-256 校验 → 解压到 %LOCALAPPDATA%\FatFish\pet-runtime
+主窗口 → pet/runtime.rs → BigBlueFish.exe（命名管道管理）
+       → pet/management.rs 调用状态/模型/试说 → 前端展示
+```
+
+运行时缺失时，首页桌宠卡片会引导到「设置 → 高级」下载；运行时进程由主程序托管，应用退出时自动清理。
+
+### 4.5 叠加窗口
 
 准星、叠加面板、灵动岛、桌面歌词均为独立 `WebviewWindow`：
 
@@ -178,7 +201,7 @@ FatFish/
 │   ├── locales/              # 六语言包
 │   └── config/               # 前端配置
 ├── src-tauri/
-│   ├── src/                  # Rust 服务层与 Tauri 命令
+│   ├── src/                  # Rust 服务层与 Tauri 命令（含 pet/ 桌宠模块）
 │   ├── nx-dl-engine/         # 独立下载引擎 crate
 │   ├── capabilities/         # Tauri 权限声明
 │   └── resources/            # 打包资源
@@ -189,6 +212,7 @@ FatFish/
 ├── power-plans/              # 电源方案
 ├── aq_registry/              # 优化注册表脚本
 ├── aq_registry_restore/      # 注册表恢复脚本
+├── pet-runtime.json           # 桌宠运行时版本清单
 ├── docs/                     # 功能与架构文档
 └── .github/workflows/        # CI
 ```

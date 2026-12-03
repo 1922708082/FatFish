@@ -542,6 +542,12 @@ GPLv3 §5(a)「显著标注修改及日期」的要求。每个发布版本的�
 
 - 首页桌宠卡片的模型状态显示下载百分比，不再停留在「模型下载中」。
 
+### 文档
+
+- 将 `docs/` 下三份中文文档翻译为英文：`derivative-development-and-open-source-compliance-report.md`、`website-implementation-and-local-deployment-guide.md`、`project-handover-checklist.md`。
+- README、ARCHITECTURE、官网首页/文档/下载/隐私页补充桌面宠物与运行时下载说明，移除已失效的 SignPath 签名描述。
+- GitHub 仓库描述与 Release 标题统一为 `小肥鱼 FatFish vX.Y.Z（YYYY-MM-DD）`。
+
 ### 版本
 
 - 主程序、安装器、卸载器版本统一为 `0.0.8`。

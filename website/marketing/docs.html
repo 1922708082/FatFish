@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>使用文档 · 小肥鱼 FatFish</title>
-    <meta name="description" content="小肥鱼 FatFish 使用文档：安装构建、硬件监控、系统优化、显示增强、游戏辅助、音乐播放器、设备互联与常见问题。" />
+    <meta name="description" content="小肥鱼 FatFish 使用文档：安装构建、硬件监控、系统优化、显示增强、游戏辅助、音乐播放器、桌面宠物、设备互联与常见问题。" />
     <meta name="theme-color" content="#05080f" />
     <link rel="icon" type="image/png" href="assets/images/favicon.png?v=20261202e" />
     <link rel="apple-touch-icon" href="assets/images/favicon.png?v=20261202e" />
@@ -13,7 +13,7 @@
     <link rel="canonical" href="https://www.muyaa.top/docs.html" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="使用文档 · 小肥鱼 FatFish" />
-    <meta property="og:description" content="从安装构建到硬件监控、系统优化与设备互联的完整使用说明。" />
+    <meta property="og:description" content="从安装构建到硬件监控、系统优化、桌面宠物与设备互联的完整使用说明。" />
     <meta property="og:image" content="https://www.muyaa.top/assets/images/banner.png" />
     <script>
       (function () {
@@ -125,6 +125,7 @@
               <a href="#game">游戏辅助</a>
               <a href="#music">音乐播放器</a>
               <a href="#steam">Steam 库管理</a>
+              <a href="#pet">桌面宠物</a>
               <a href="#remote">设备互联</a>
               <a href="#faq">常见问题</a>
             </nav>
@@ -138,6 +139,7 @@
                 <li>从 <a href="download.html">下载页</a> 获取源码或构建产物。</li>
                 <li>启动 <code>fatfish.exe</code>，同意 UAC 提权。</li>
                 <li>在首页查看硬件概览，或从左侧导航进入具体功能。</li>
+                <li>使用桌宠时，进入「设置 → 高级 → 桌宠运行时」下载运行时（约 540 MB），或导入本地 zip。</li>
                 <li>在设置页选择主题、语言、开机自启与默认启动页面。</li>
               </ol>
               <div class="note is-info">
@@ -156,7 +158,7 @@
                 <tbody>
                   <tr><td>操作系统</td><td>Windows 10 22H2 或更高版本，仅 64 位</td></tr>
                   <tr><td>内存</td><td>建议 4 GB 以上</td></tr>
-                  <tr><td>磁盘</td><td>至少 200 MB 可用空间</td></tr>
+                  <tr><td>磁盘</td><td>至少 200 MB 可用空间；使用桌宠需再预留约 540 MB（运行时首次使用下载）</td></tr>
                   <tr><td>运行库</td><td>Microsoft Edge WebView2 Runtime</td></tr>
                   <tr><td>权限</td><td>管理员权限（系统优化、传感器与驱动访问）</td></tr>
                 </tbody>
@@ -300,6 +302,31 @@ npm run msix:install</pre>
               </ul>
             </section>
 
+            <section id="pet">
+              <h2>桌面宠物</h2>
+              <p>内置「小肥鱼」桌面宠物，由独立的 BigBlueFish 运行时承载。桌宠常驻桌面，可拖拽、缩放与隐藏；全屏游戏或截图时会自动避让。</p>
+              <ul>
+                <li>右键菜单：基础设置、本地模型、天气、试说、重置位置等快捷操作。</li>
+                <li>本地模型：在桌宠设置的「模型」页下载或导入模型，支持日常对话与主动说话。</li>
+                <li>生活化互动：三餐提醒、天气播报、定时气泡与动作。</li>
+                <li>游戏与截图避让，多显示器与高 DPI 环境可用。</li>
+              </ul>
+              <h3>下载、更新与卸载</h3>
+              <p>运行时与主程序分离，安装包不包含运行时。进入「设置 → 高级 → 桌宠运行时」可以：</p>
+              <ul>
+                <li>点击「下载」或「更新运行时」从 GitHub Release 获取最新版本，支持断点续传与 SHA-256 校验。</li>
+                <li>点击「导入 zip」离线安装本地运行时包。</li>
+                <li>点击「卸载运行时」删除本地运行时（会先停止桌宠进程）。</li>
+              </ul>
+              <div class="note is-info">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 11v5M12 8h.01" />
+                </svg>
+                <span>运行时存放在 <code>%LOCALAPPDATA%\FatFish\pet-runtime</code>。更新时程序会先停止正在运行的桌宠，安装完成后自动重新启动。</span>
+              </div>
+            </section>
+
             <section id="remote">
               <h2>设备互联</h2>
               <p>在设置或首页开启「手机远程」后，PC 会启动局域网 HTTP / WebSocket 服务，并显示 6 位配对码。安卓端输入配对码后获得长期设备令牌。</p>
@@ -328,6 +355,14 @@ npm run msix:install</pre>
                 <details>
                   <summary>硬件监控没有数据？</summary>
                   <p>确认安装目录下存在 <code>monitor\FatFishMonitor.exe</code>，并已安装 .NET Framework 4.8。若使用源码运行，先执行 <code>dotnet build monitor/FatFishMonitor.csproj -c Release</code>。</p>
+                </details>
+                <details>
+                  <summary>桌宠没有出现，或提示未安装运行时？</summary>
+                  <p>桌宠运行时不随安装包分发。进入「设置 → 高级 → 桌宠运行时」点击下载，或导入本地 zip；若已有新版，点击「更新运行时」。运行时可在同一位置卸载。</p>
+                </details>
+                <details>
+                  <summary>桌宠右键菜单没有反应？</summary>
+                  <p>请确认运行时已更新到 1.1.6 或更高版本（「设置 → 高级」会显示「有新版本」）。更新完成后桌宠会自动重启，右键菜单即可恢复。</p>
                 </details>
                 <details>
                   <summary>日志在哪里？</summary>
