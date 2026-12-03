@@ -39,8 +39,9 @@ export function CustomSelect({
   const iconColor = useColorModeValue("gray.500", "#999999");
   const dropdownBg = useColorModeValue("white", "#111111");
   const itemBg = useColorModeValue("white", "#111111");
+  const neutralBorder = useColorModeValue("gray.200", "rgba(255,255,255,0.16)");
   // 上框保持中性；只有下拉面板、选中项和悬停项跟随主题色
-  const { getActiveColor, getHoverColor, getBorderColor } = useThemeColor();
+  const { getActiveColor, getHoverColor } = useThemeColor();
   const primaryColor = getActiveColor();
   const itemBgActive = getHoverColor();
   const itemText = useColorModeValue("gray.600", "#cccccc");
@@ -145,8 +146,8 @@ export function CustomSelect({
           px={3}
           py={1.5}
           cursor="pointer"
-          borderColor={getBorderColor()}
-          _hover={{ borderColor: getBorderColor() }}
+          borderColor={neutralBorder}
+          _hover={{ borderColor: neutralBorder }}
           onClick={toggleSelect}
         >
           <HStack justify="space-between">

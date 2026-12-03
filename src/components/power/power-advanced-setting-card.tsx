@@ -154,9 +154,11 @@ function SelectControl({
 }) {
   const cm = useColorValue();
   const { t } = useTranslation();
-  const { getActiveColor, getBorderColor } = useThemeColor();
+  const { getActiveColor } = useThemeColor();
   const primaryColor = getActiveColor();
   const textColor = cm("#1A202C", "#ffffff");
+  const neutralBorder = cm("gray.200", "rgba(255,255,255,0.16)");
+  const iconColor = cm("gray.500", "#999999");
   const current = options.find((o) => o.value === value);
   const menuBg = cm("#ffffff", "#1a1a1a");
   const hoverBg = cm("gray.100", "rgba(255,255,255,0.08)");
@@ -170,13 +172,13 @@ function SelectControl({
         isDisabled={disabled}
         variant="outline"
         bg={buttonBg}
-        borderColor={getBorderColor()}
-        _hover={{ borderColor: getBorderColor(), bg: buttonBg }}
-        _active={{ borderColor: getBorderColor(), bg: buttonBg }}
+        borderColor={neutralBorder}
+        _hover={{ borderColor: neutralBorder, bg: buttonBg }}
+        _active={{ borderColor: neutralBorder, bg: buttonBg }}
         textAlign="left"
         fontWeight="normal"
         color={textColor}
-        rightIcon={<ChevronDown size={14} color={getBorderColor()} />}
+        rightIcon={<ChevronDown size={14} color={iconColor} />}
         sx={{ borderRadius: "md" }}
       >
         {current ? t(current.labelKey) : `-`}

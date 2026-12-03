@@ -5,6 +5,7 @@
 
 use serde_json::{json, Value};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
 use tauri::window::Color;
 use tauri::{Emitter, Manager, PhysicalPosition, WebviewUrl, WebviewWindowBuilder};
 
@@ -78,6 +79,19 @@ pub fn show(app: &tauri::AppHandle, x: i32, y: i32) -> Result<(), String> {
                 .show()
                 .map_err(|error| format!("显示桌宠菜单失败：{error}"))?;
             let _ = window.set_focus();
+            // 首次/刚显示时前台焦点可能被系统拒绝，稍后再抢一次，
+            // 否则点击菜单外不会触发失焦隐藏。
+            let handle = app.clone();
+            tauri::async_runtime::spawn(async move {
+                tokio::time::sleep(Duration::from_millis(80)).await;
+                if let Some(win) = handle.get_webview_window(MENU_LABEL) {
+                    if win.is_visible().unwrap_or(false) {
+                        let _ = win.set_focus();
+                    }
+                }
+            });
+            #[cfg(windows)]
+            watch_outside_click(app.clone());
         }
         // 显示后再通知前端复位按钮状态，隐藏窗口期间的事件不保证送达
         let _ = window.emit("pet-menu-open", ());
@@ -100,7 +114,8 @@ pub fn show(app: &tauri::AppHandle, x: i32, y: i32) -> Result<(), String> {
         .maximizable(false)
         .skip_taskbar(true)
         .shadow(false)
-        .focused(false)
+        // 首次显示就要能拿到焦点，点击菜单外才会触发失焦隐藏
+        .focused(true)
         // 首次创建先隐藏，等前端首帧透明背景铺好后再显示
         .visible(false)
         .build()
@@ -126,8 +141,55 @@ pub async fn pet_menu_ready(app: tauri::AppHandle) -> Result<(), String> {
             .show()
             .map_err(|error| format!("显示桌宠菜单失败：{error}"))?;
         let _ = window.set_focus();
+        // 窗口刚 show 时 set_focus 可能被前台锁拒绝，延迟再试一次
+        tokio::time::sleep(Duration::from_millis(80)).await;
+        let _ = window.set_focus();
+        #[cfg(windows)]
+        watch_outside_click(app.clone());
     }
     Ok(())
+}
+
+/// 兜底：即使窗口没抢到前台焦点，也能在点击菜单外时隐藏。
+#[cfg(windows)]
+fn watch_outside_click(app: tauri::AppHandle) {
+    use windows_sys::Win32::Foundation::POINT;
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON, VK_RBUTTON};
+    use windows_sys::Win32::UI::WindowsAndMessaging::GetCursorPos;
+
+    tauri::async_runtime::spawn(async move {
+        // 避开打开菜单的那次右键
+        tokio::time::sleep(Duration::from_millis(180)).await;
+        loop {
+            let Some(window) = app.get_webview_window(MENU_LABEL) else {
+                break;
+            };
+            if !window.is_visible().unwrap_or(false) {
+                break;
+            }
+            let (Ok(position), Ok(size)) = (window.outer_position(), window.outer_size()) else {
+                break;
+            };
+            let pressed = unsafe {
+                (GetAsyncKeyState(VK_LBUTTON as i32) as u16 & 0x8000) != 0
+                    || (GetAsyncKeyState(VK_RBUTTON as i32) as u16 & 0x8000) != 0
+            };
+            if pressed {
+                let mut point = POINT { x: 0, y: 0 };
+                if unsafe { GetCursorPos(&mut point) } != 0 {
+                    let inside = point.x >= position.x
+                        && point.x < position.x + size.width as i32
+                        && point.y >= position.y
+                        && point.y < position.y + size.height as i32;
+                    if !inside {
+                        let _ = window.hide();
+                        break;
+                    }
+                }
+            }
+            tokio::time::sleep(Duration::from_millis(30)).await;
+        }
+    });
 }
 
 /// 隐藏菜单窗口（保留 WebView，下次右键直接复用）。
