@@ -51,7 +51,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -353,23 +352,23 @@ private fun AboutHeader() {
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 LogoImage(
-                    painter = painterResource(R.drawable.logo_nexbox_black),
-                    colorFilter = if (isDarkTheme()) ColorFilter.tint(Color.White) else null,
+                    painter = painterResource(R.drawable.logo_nexbox),
                     contentDescription = "小肥鱼标识",
                     contentScale = ContentScale.Fit,
                     modifier = Modifier.size(48.dp),
                 )
                 LogoImage(
-                    painter = painterResource(R.drawable.logo_chinese_black),
-                    colorFilter = if (isDarkTheme()) ColorFilter.tint(Color.White) else null,
+                    painter = painterResource(
+                        if (isDarkTheme()) R.drawable.logo_chinese else R.drawable.logo_chinese_black
+                    ),
                     contentDescription = "小肥鱼",
                     contentScale = ContentScale.Fit,
-                    modifier = Modifier.size(width = 133.dp, height = 44.5.dp),
+                    modifier = Modifier.size(width = 133.dp, height = 44.3.dp),
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 VersionChip("v${BuildConfig.VERSION_NAME}")
-                VersionChip("GPL-3")
+                VersionChip("AGPL-3.0")
             }
             UpdateCheckButton()
         }
@@ -439,9 +438,9 @@ private fun AboutLinks() {
     Column {
         AppCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
             Column {
-                LinkRow(Icons.Rounded.Language, "官网", "nexbox.cn", "https://nexbox.cn")
+                LinkRow(Icons.Rounded.Language, "官网", "www.muyaa.top", "https://www.muyaa.top")
                 HorizontalDivider(color = Hairline)
-                LinkRow(Icons.Rounded.Code, "本项目", "github.com/MuLiuSaMa/NexBox", "https://github.com/MuLiuSaMa/NexBox")
+                LinkRow(Icons.Rounded.Code, "本项目", "github.com/1922708082/FatFish", "https://github.com/1922708082/FatFish")
                 HorizontalDivider(color = Hairline)
                 LinkRow(
                     Icons.Rounded.BlurOn,

@@ -37,11 +37,10 @@ fun SplashScreen() {
             modifier = Modifier
                 .align(Alignment.Center)
                 .padding(horizontal = 48.dp)
-                .size(width = 280.dp, height = 120.dp),
+                .size(width = 300.dp, height = 30.dp),
         )
-        // 底部：小肥鱼双 Logo（六边形标识在前、中文标准字在后，左右排列）
-        // 两个 Image 的尺寸严格按素材实际宽高比给出，避免 box 内出现多余空白，
-        // 这样 spacedBy 的 12.dp 就是肉眼看到的真实间距。
+        // 底部：小肥鱼双 Logo（图形标识在前、中文标准字在后，左右排列）
+        // 标识为正方形插画，标准字按 391:130 的比例给尺寸，避免被拉伸。
         Row(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -54,13 +53,13 @@ fun SplashScreen() {
                 painter = painterResource(R.drawable.logo_nexbox),
                 contentDescription = "小肥鱼标识",
                 contentScale = ContentScale.Fit,
-                modifier = Modifier.size(width = 15.95.dp, height = 18.3.dp),
+                modifier = Modifier.size(30.dp),
             )
             Image(
                 painter = painterResource(R.drawable.logo_chinese),
                 contentDescription = "小肥鱼",
                 contentScale = ContentScale.Fit,
-                modifier = Modifier.size(width = 64.86.dp, height = 16.8.dp),
+                modifier = Modifier.size(width = 96.dp, height = 32.dp),
             )
         }
     }
