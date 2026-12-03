@@ -40,8 +40,6 @@ import { QRCodeSVG } from "qrcode.react";
 import { useThemeColor } from "@/contexts/theme-color-context";
 import { useDynamicIsland } from "@/components/ui/dynamic-island";
 import { hexToRgba } from "@/lib/color-utils";
-import { RemoteControlCard } from "@/components/remote-control/RemoteControlCard";
-import { type RemoteControlInfo } from "@/lib/remote-control";
 
 interface AccessInfo {
   enabled: boolean;
@@ -133,13 +131,6 @@ export function RemoteAccessDialog({ isOpen, onClose }: { isOpen: boolean; onClo
   const [pairRequests, setPairRequests] = useState<PairRequest[]>([]);
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [busyControl, setBusyControl] = useState(false);
-  /** 公网远控信息：与弹窗内的远程控制卡片同步，用于共用二维码 */
-  const [remoteInfo, setRemoteInfo] = useState<RemoteControlInfo | null>(null);
-  const handleRemoteInfo = useCallback((next: RemoteControlInfo) => {
-    setRemoteInfo((prev) =>
-      prev?.id === next.id && prev?.password === next.password && prev?.qrPayload === next.qrPayload ? prev : next
-    );
-  }, []);
 
   const [transfer, setTransfer] = useState<TransferLists | null>(null);
   const [transferBusy, setTransferBusy] = useState(false);
@@ -416,25 +407,18 @@ export function RemoteAccessDialog({ isOpen, onClose }: { isOpen: boolean; onClo
   };
 
   const fmtLeft = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-  // 共用二维码：局域网配对信息 + 公网远控 ID/密码，旧版安卓端和新版小肥鱼远控都能扫
+  // 局域网配对二维码：只带地址与一次性配对码
   const pairQrValue = useMemo(() => {
     if (!access || !access.ip || access.port <= 0 || !access.pairing_code) {
       return "";
     }
-    const payload: Record<string, string | number> = {
+    return JSON.stringify({
       v: 1,
       ip: access.ip,
       port: access.port,
       code: access.pairing_code,
-    };
-    if (remoteInfo?.id) {
-      payload.rustdesk_id = remoteInfo.id;
-      if (remoteInfo.password) {
-        payload.rustdesk_pwd = remoteInfo.password;
-      }
-    }
-    return JSON.stringify(payload);
-  }, [access, remoteInfo]);
+    });
+  }, [access]);
 
   const copyPairQr = () => {
     if (!pairQrValue) return;
@@ -761,11 +745,6 @@ export function RemoteAccessDialog({ isOpen, onClose }: { isOpen: boolean; onClo
                           ? `${t("overlayPanel.remoteAccess.codeExpires") || "有效期剩余"} ${fmtLeft(secondsLeft)}`
                           : "正在刷新二维码…"}
                       </Text>
-                      <Text fontSize="xs" color={textColor} textAlign="center" opacity={0.8}>
-                        {remoteInfo?.id
-                          ? "「小肥鱼远控」也可直接扫这张码连接本机（公网 P2P）"
-                          : "启用下方公网远程控制后，这张码也能被「小肥鱼远控」直接连接"}
-                      </Text>
                     </VStack>
                   ) : (
                     /* 已有设备：设备块直接摊在弹窗里 */
@@ -774,9 +753,6 @@ export function RemoteAccessDialog({ isOpen, onClose }: { isOpen: boolean; onClo
                 </>
               )}
 
-              {/* 公网远程桌面：内置 RustDesk，与上方二维码共用远控信息 */}
-              <Divider opacity={0.5} />
-              <RemoteControlCard onInfoChange={handleRemoteInfo} />
             </VStack>
           ) : (
             /* ───────── 第二页：文件互传（单列表） ───────── */
