@@ -82,6 +82,7 @@ spin_sleep = "1.3"
 
 # 网易云 EAPI 加密
 md-5 = "0.10"
+sha2 = "0.10"
 aes = "0.8"
 cipher = "0.4"
 cbc = { version = "0.1", features = ["block-padding", "alloc"] }

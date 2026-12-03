@@ -2846,7 +2846,8 @@
         "cancel": "キャンセル",
         "download": "ダウンロード",
         "restartInstall": "再起動してインストール",
-        "skip": "後で"
+        "skip": "後で",
+        "verifyFailed": "更新パッケージの検証に失敗しました。再ダウンロードしてください。"
       },
       "feedbackTitle": "フィードバック",
       "qqGroup": "QQ グループ",

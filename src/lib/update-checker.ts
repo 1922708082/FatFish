@@ -19,6 +19,8 @@ export interface ReleaseInfo {
     name: string;
     browser_download_url: string;
     size: number;
+    /** GitHub 提供的 "sha256:<hex>"，旧资产可能为空 */
+    digest?: string | null;
   }>;
   published_at: string;
   html_url: string;

@@ -8,6 +8,7 @@ use std::sync::Mutex;
 
 use futures_util::StreamExt;
 use reqwest::Client;
+use sha2::{Digest, Sha256};
 use tauri::{Window, Emitter, AppHandle};
 
 #[derive(Clone, serde::Serialize)]
@@ -344,4 +345,38 @@ pub async fn delete_download_file(file_path: String) -> Result<(), String> {
         fs::remove_file(&file_path).map_err(|e| e.to_string())?;
     }
     Ok(())
+}
+
+/// 校验下载文件 SHA-256；expected 支持带 `sha256:` 前缀（GitHub Release digest）。
+#[tauri::command]
+pub async fn verify_file_sha256(file_path: String, expected: String) -> Result<bool, String> {
+    let expected = expected.trim().trim_start_matches("sha256:").to_ascii_lowercase();
+    if expected.is_empty() {
+        return Ok(true);
+    }
+
+    tauri::async_runtime::spawn_blocking(move || {
+        use std::io::Read;
+
+        let mut file = File::open(&file_path).map_err(|error| format!("打开更新包失败：{error}"))?;
+        let mut hasher = Sha256::new();
+        let mut buffer = [0u8; 1024 * 1024];
+        loop {
+            let read = file
+                .read(&mut buffer)
+                .map_err(|error| format!("读取更新包失败：{error}"))?;
+            if read == 0 {
+                break;
+            }
+            hasher.update(&buffer[..read]);
+        }
+        let actual: String = hasher
+            .finalize()
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect();
+        Ok(actual == expected)
+    })
+    .await
+    .map_err(|error| format!("校验任务失败：{error}"))?
 }

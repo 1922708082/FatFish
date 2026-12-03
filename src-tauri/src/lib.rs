@@ -822,6 +822,7 @@ pub fn run() {
         downloader::download_update,
         downloader::install_update,
         downloader::delete_download_file,
+        downloader::verify_file_sha256,
         downloader::mark_pending_install,
         downloader::clear_pending_install,
         downloader::cancel_download,

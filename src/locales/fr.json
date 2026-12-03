@@ -2293,7 +2293,8 @@
         "cancel": "Annuler",
         "download": "Télécharger",
         "restartInstall": "Redémarrer pour installer",
-        "skip": "Plus tard"
+        "skip": "Plus tard",
+        "verifyFailed": "La vérification du package a échoué. Veuillez télécharger à nouveau."
       },
       "feedbackTitle": "Retour",
       "qqGroup": "Groupe QQ",

@@ -316,6 +316,24 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
             displayProgressRef.current = 0;
             return;
           }
+
+          // 下载完成后按 GitHub Release 的 sha256 digest 校验，失败即删除文件
+          const expectedDigest = asset.digest?.replace(/^sha256:/i, "").trim();
+          if (expectedDigest) {
+            const valid = await invoke<boolean>("verify_file_sha256", {
+              filePath,
+              expected: expectedDigest,
+            });
+            if (!valid) {
+              try {
+                await invoke("delete_download_file", { filePath });
+              } catch (error) {
+                console.error("Failed to delete corrupted download:", error);
+              }
+              throw new Error(t("settings.aboutSettings.updateModal.verifyFailed"));
+            }
+          }
+
           setDownloadedFilePath(filePath);
           // 下载完成后延迟 1 秒再进入"点击重启"态：sync_all 之后给磁盘落盘
           // 与杀软首次扫描留出缓冲，避免文件尚未就绪就显示重启安装导致安装失败

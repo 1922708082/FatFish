@@ -2293,7 +2293,8 @@
         "cancel": "Abbrechen",
         "download": "Herunterladen",
         "restartInstall": "Neu starten zum Installieren",
-        "skip": "Später"
+        "skip": "Später",
+        "verifyFailed": "Überprüfung des Update-Pakets fehlgeschlagen. Bitte erneut herunterladen."
       },
       "feedbackTitle": "Feedback",
       "qqGroup": "QQ-Gruppe",

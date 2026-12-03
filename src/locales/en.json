@@ -2558,7 +2558,8 @@
         "cancel": "Cancel",
         "download": "Download",
         "restartInstall": "Restart to Install",
-        "skip": "Later"
+        "skip": "Later",
+        "verifyFailed": "Update package verification failed. Please download again."
       }
     }
   },

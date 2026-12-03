@@ -2293,7 +2293,8 @@
         "cancel": "取消",
         "download": "下載",
         "restartInstall": "重新啟動安裝",
-        "skip": "暫不"
+        "skip": "暫不",
+        "verifyFailed": "更新包校驗失敗，請重新下載"
       },
       "feedbackTitle": "意見回饋",
       "qqGroup": "QQ 群",
