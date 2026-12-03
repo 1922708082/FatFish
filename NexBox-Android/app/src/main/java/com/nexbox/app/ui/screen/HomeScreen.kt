@@ -68,6 +68,7 @@ import com.nexbox.app.ui.screen.home.HomeTopCards
 import com.nexbox.app.ui.screen.home.ImportantAnnouncementDialog
 import com.nexbox.app.ui.screen.home.LinkPhase
 import com.nexbox.app.ui.screen.home.PcLinkCard
+import com.nexbox.app.ui.screen.home.RemoteDesktopCard
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -370,6 +371,9 @@ private fun HomeContent(
             onToggleFeature = onToggleFeature,
             onUnpair = onUnpair,
         )
+
+        // 公网远程桌面：已安装小肥鱼远控则直接打开，未安装则跳转下载页
+        RemoteDesktopCard()
 
         // 电脑音乐 mini 控件：连接上 PC 后才显示；已在播时卡上直接播放/暂停、
         // 切歌，整卡点击开完整遥控弹窗
