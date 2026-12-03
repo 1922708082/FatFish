@@ -161,6 +161,92 @@ pub async fn get_qq_groups() -> Vec<QqGroup> {
     }
 }
 
+/// 获取 QQ 头像并缓存到应用缓存目录，返回本地文件路径。
+/// `force = true` 时重新下载；文件名带内容哈希，头像变化后路径随之变化，
+/// 避免 WebView 复用旧图片缓存。下载失败时回退到该 QQ 的历史头像文件。
+#[tauri::command]
+pub async fn get_qq_avatar(
+    app: tauri::AppHandle,
+    qq: String,
+    force: bool,
+) -> Result<String, String> {
+    let qq = qq.trim();
+    if qq.is_empty() || !qq.chars().all(|c| c.is_ascii_digit()) {
+        return Err("invalid QQ number".to_string());
+    }
+
+    let dir = app
+        .path()
+        .app_cache_dir()
+        .map_err(|e| e.to_string())?
+        .join("qq_avatars");
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let prefix = format!("{qq}-");
+
+    let find_cached = || -> Option<String> {
+        let entries = std::fs::read_dir(&dir).ok()?;
+        let mut newest: Option<(std::time::SystemTime, String)> = None;
+        for entry in entries.flatten() {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if !name.starts_with(&prefix) {
+                continue;
+            }
+            let modified = entry
+                .metadata()
+                .and_then(|m| m.modified())
+                .unwrap_or(std::time::UNIX_EPOCH);
+            if newest.as_ref().map(|(t, _)| modified > *t).unwrap_or(true) {
+                newest = Some((modified, entry.path().to_string_lossy().into_owned()));
+            }
+        }
+        newest.map(|(_, path)| path)
+    };
+
+    if !force {
+        if let Some(path) = find_cached() {
+            return Ok(path);
+        }
+    }
+
+    let url = format!("https://q.qlogo.cn/headimg_dl?dst_uin={qq}&spec=640&img_type=jpg");
+    let client = reqwest::Client::builder()
+        .connect_timeout(Duration::from_secs(8))
+        .timeout(Duration::from_secs(20))
+        .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 FatFish")
+        .build()
+        .map_err(|e| format!("client error: {e}"))?;
+
+    let downloaded = match client.get(&url).send().await {
+        Ok(resp) if resp.status().is_success() => match resp.bytes().await {
+            Ok(bytes) if !bytes.is_empty() => Some(bytes.to_vec()),
+            _ => None,
+        },
+        _ => None,
+    };
+
+    if let Some(bytes) = downloaded {
+        let mut hasher = DefaultHasher::new();
+        bytes.hash(&mut hasher);
+        let file = dir.join(format!("{prefix}{:016x}.jpg", hasher.finish()));
+        if !file.exists() {
+            std::fs::write(&file, &bytes).map_err(|e| e.to_string())?;
+        }
+        // 清理同一 QQ 的旧头像，避免缓存目录无限增长
+        let keep = file.file_name().map(|n| n.to_string_lossy().into_owned());
+        if let Ok(entries) = std::fs::read_dir(&dir) {
+            for entry in entries.flatten() {
+                let name = entry.file_name().to_string_lossy().into_owned();
+                if name.starts_with(&prefix) && Some(name) != keep {
+                    let _ = std::fs::remove_file(entry.path());
+                }
+            }
+        }
+        return Ok(file.to_string_lossy().into_owned());
+    }
+
+    find_cached().ok_or_else(|| "avatar download failed".to_string())
+}
+
 /// 后端下载群图标到应用缓存，返回本地文件路径（前端用 convertFileSrc 转换成可显示地址）。
 /// 这样不依赖 WebView 直连 gitee（WebView 通常加载不了 gitee raw 图），图标仍来自 gitee（远程）。
 #[tauri::command]

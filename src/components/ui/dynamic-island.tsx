@@ -37,6 +37,7 @@ import {
   Heart,
 } from "lucide-react";
 import { useMusicStore, coverProxyUrl } from "@/stores/music-store";
+import { buildKaraokeLines } from "@/lib/karaoke-lyrics";
 import { emit as tauriEmit, listen } from "@tauri-apps/api/event";
 import { invoke } from "@tauri-apps/api/core";
 import type { ExternalPlayback, Song } from "@/types/music";
@@ -858,6 +859,8 @@ function MusicIslandContent({ expanded, expandedVisible, foldVisible }: { expand
   const isExternal = Boolean(externalTrack?.title) && !(currentSong && (isPlaying || !externalPlaying));
   const proxyPort = useMusicStore((s) => s.proxyPort);
   const audioRef = useMusicStore((s) => s.audioRef);
+  const currentLyrics = useMusicStore((s) => s.currentLyrics);
+  const currentLyricsSongId = useMusicStore((s) => s.currentLyricsSongId);
   // 收藏（红心）：内部来源才有歌曲 id 可收藏；local/QQ/咪咕 toggleLike 无反馈或误路由，
   // 未登录点红心静默回滚（与 MusicPage「登录后才显示」一致），这些场景直接隐藏按钮
   const playbackSource = useMusicStore((s) => s.playbackSource);
@@ -1036,10 +1039,25 @@ function MusicIslandContent({ expanded, expandedVisible, foldVisible }: { expand
     };
   }, [applyDrag, endDrag]);
 
-  if (!currentSong && !externalTrack?.title) return null;
-
   // 进度/时长：内部走 audioRef、外部走 SMTC 轮询的毫秒值
   const displayTimeSec = isExternal ? externalPositionMs / 1000 : time;
+  // 歌词行：展开态显示当前行与下一行（外部播放器无歌词数据）
+  const lyricLines = useMemo(() => {
+    if (isExternal) return [];
+    if (!currentLyrics || currentLyricsSongId !== currentSong?.id) return [];
+    return buildKaraokeLines(currentLyrics);
+  }, [isExternal, currentLyrics, currentLyricsSongId, currentSong?.id]);
+  // 当前行索引：按时间轴顺序扫描，进度插值每 200ms 更新一次
+  const activeLyricIndex = useMemo(() => {
+    let idx = -1;
+    for (let i = 0; i < lyricLines.length; i += 1) {
+      if (lyricLines[i].time <= displayTimeSec + 0.05) idx = i;
+      else break;
+    }
+    return idx;
+  }, [lyricLines, displayTimeSec]);
+
+  if (!currentSong && !externalTrack?.title) return null;
   const durationSec = isExternal
     ? (externalDurationMs || extDurationLookup) / 1000
     : (useMusicStore.getState().duration || audioRef?.duration || currentSong.duration || 0);
@@ -1054,6 +1072,9 @@ function MusicIslandContent({ expanded, expandedVisible, foldVisible }: { expand
   const namePos = expanded
     ? { x: 74, y: 12, scale: 1 }   // 展开：封面右侧、与封面下移对齐，放大到 15px
     : { x: 44, y: 8, scale: 0.73 }; // 折叠：封面右侧、垂直居中，缩小到 ≈11px
+  const lyricIndex = activeLyricIndex >= 0 ? activeLyricIndex : 0;
+  const currentLyric = lyricLines[lyricIndex];
+  const nextLyric = lyricLines[lyricIndex + 1];
 
   return (
     <div style={{ flex: 1, minWidth: 0, position: "relative", alignSelf: "stretch" }}>
@@ -1148,6 +1169,53 @@ function MusicIslandContent({ expanded, expandedVisible, foldVisible }: { expand
         {/* 行1：歌手（在共享歌名下方，封面右侧） */}
         <div style={{ marginLeft: 60, fontSize: 12, fontWeight: 500, color: descColor, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
           {isExternal ? (externalTrack?.artist || "未知歌手") : (currentSong?.artist || currentSong?.artists?.map((a) => a.name).join(" / ") || "未知歌手")}
+        </div>
+        {/* 行1.5：歌词 —— 展开时显示当前行（主题色）与下一行/翻译（弱化） */}
+        <div
+          style={{
+            marginLeft: 60,
+            marginRight: 4,
+            minHeight: 32,
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "center",
+            gap: 2,
+            overflow: "hidden",
+          }}
+        >
+          {currentLyric ? (
+            <>
+              <div
+                style={{
+                  fontSize: 12,
+                  lineHeight: 1.3,
+                  fontWeight: 700,
+                  color: primaryColor,
+                  whiteSpace: "nowrap",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                }}
+              >
+                {currentLyric.text}
+              </div>
+              <div
+                style={{
+                  fontSize: 11,
+                  lineHeight: 1.35,
+                  color: descColor,
+                  whiteSpace: "nowrap",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                }}
+              >
+                {currentLyric.translation || nextLyric?.text || ""}
+              </div>
+            </>
+          ) : (
+            <div style={{ fontSize: 11, color: descColor, opacity: 0.75 }}>
+              {lyricLines.length > 0 ? "..." : "暂无歌词"}
+            </div>
+          )}
         </div>
         {/* 行2：有可用的总时长 → 进度条（左时间+进度+右总长，支持拖拽）；
           外部播放拿不到时长（如网易云不给 EndTime）→ 用音量波动条代替 */}
@@ -1379,7 +1447,7 @@ const EXPANDED_WIDTH = 320;
 const COLLAPSED_HEIGHT = 30;
 const MUSIC_COLLAPSED_HEIGHT = 30;
 const MUSIC_COLLAPSED_WIDTH = 200;
-const MUSIC_EXPANDED_HEIGHT = 150;
+const MUSIC_EXPANDED_HEIGHT = 190;
 
 /** 岛体外层容器 id：桌面岛窗口轮询光标位置时据此算可交互矩形（做鼠标穿透判定） */
 export const ISLAND_HOST_DOM_ID = "nexbox-dynamic-island-host";

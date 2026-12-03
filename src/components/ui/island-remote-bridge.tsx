@@ -50,12 +50,21 @@ export interface IslandSongLite {
   duration: number;
 }
 
+/** 歌词精简载荷：只带时间轴文本，岛窗口自行解析并跟随进度选中当前行 */
+export interface IslandLyricsLite {
+  lyric: string;
+  translation?: string;
+  yrc?: string;
+}
+
 /** 音乐岛换曲快照（内部播放器），同时带上当前进度作为岛窗口本地插值的基准 */
 export interface IslandMusicTrack {
   song: IslandSongLite | null;
   isPlaying: boolean;
   durationSec: number;
   positionSec: number;
+  /** 当前歌曲歌词；未加载 / 外部播放器 / 本地无歌词时为 null */
+  lyrics: IslandLyricsLite | null;
 }
 
 /** 音乐岛进度（小载荷，500ms 一次，仅作纠偏，岛窗口自己会插值前进） */
@@ -99,19 +108,38 @@ function toLite(song: ReturnType<typeof useMusicStore.getState>["currentSong"]):
 /** 上一次下发的换曲数据指纹：封面可能是几百 KB 的 base64，完全相同时不重发 */
 let lastTrackFingerprint = "";
 
+/** 歌词有归属校验：只有歌词确实是当前歌曲的才下发，避免换曲瞬间带上一首的歌词 */
+function currentLyricsLite(): IslandLyricsLite | null {
+  const s = useMusicStore.getState();
+  if (!s.currentSong || !s.currentLyrics || s.currentLyricsSongId !== s.currentSong.id) return null;
+  return {
+    lyric: s.currentLyrics.lyric ?? "",
+    translation: s.currentLyrics.translation ?? "",
+    yrc: s.currentLyrics.yrc ?? "",
+  };
+}
+
+/** 歌词指纹：长度 + 前缀足够判断是否换了一份歌词，避免每次 store 变更都重发全文 */
+function lyricsKey(lyrics: IslandLyricsLite | null): string {
+  if (!lyrics) return "none";
+  return `${lyrics.lyric.length}:${lyrics.yrc?.length ?? 0}:${lyrics.translation?.length ?? 0}:${lyrics.lyric.slice(0, 48)}`;
+}
+
 function pushMusicTrack(force = false) {
   const s = useMusicStore.getState();
   const song = toLite(s.currentSong);
   const durationSec =
     toSeconds(s.audioRef?.duration) || toSeconds(s.duration) || toSeconds(song?.duration ?? 0);
+  const lyrics = currentLyricsLite();
   const payload: IslandMusicTrack = {
     song,
     isPlaying: s.isPlaying,
     durationSec,
     positionSec: s.audioRef?.currentTime ?? 0,
+    lyrics,
   };
   // 进度不在指纹里（由 island:music-progress 单独驱动），否则每 500ms 都会重发封面
-  const fingerprint = `${JSON.stringify(song)}|${s.isPlaying}|${durationSec}`;
+  const fingerprint = `${JSON.stringify(song)}|${s.isPlaying}|${durationSec}|${lyricsKey(lyrics)}`;
   if (!force && fingerprint === lastTrackFingerprint) return;
   lastTrackFingerprint = fingerprint;
   void emit("island:music-track", payload).catch((e) =>

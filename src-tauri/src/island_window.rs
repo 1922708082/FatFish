@@ -23,9 +23,9 @@ const ISLAND_WINDOW_TITLE: &str = "FatFish Dynamic Island";
 /// 「点不动」的死区。这里把建窗流程串起来。
 static ISLAND_CREATE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
-/// 逻辑尺寸：需容纳展开态宽度 EXPANDED_WIDTH=320（+边框）与音乐岛展开高度 150（+顶部 4 偏移）
+/// 逻辑尺寸：需容纳展开态宽度 EXPANDED_WIDTH=320（+边框）与音乐岛展开高度 190（+顶部 4 偏移）
 const ISLAND_WIDTH: f64 = 348.0;
-const ISLAND_HEIGHT: f64 = 176.0;
+const ISLAND_HEIGHT: f64 = 216.0;
 
 /// 与其它窗口逐字一致的 WebView2 参数。
 /// 参数不一致会让 WebView2 环境冲突，直接导致新窗口创建失败（全窗口必须一致）。

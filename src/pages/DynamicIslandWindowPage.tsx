@@ -18,7 +18,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { availableMonitors, getCurrentWindow, PhysicalPosition, primaryMonitor } from "@tauri-apps/api/window";
 import { useMusicStore } from "@/stores/music-store";
 import type { Song } from "@/types/music";
-import type { IslandSongLite } from "@/components/ui/island-remote-bridge";
+import type { IslandLyricsLite, IslandSongLite } from "@/components/ui/island-remote-bridge";
 import {
   applyRemoteSnapshot,
   clearRemoteSnapshot,
@@ -30,7 +30,7 @@ import { DynamicIslandHost } from "@/components/ui/dynamic-island";
 
 /** 必须与 Rust 侧 island_window.rs 的 inner_size 保持一致（逻辑像素） */
 const WINDOW_LOGICAL_W = 348;
-const WINDOW_LOGICAL_H = 176;
+const WINDOW_LOGICAL_H = 216;
 /** 光标进入岛体的判定边距（CSS px），离开时用它 + EXIT_EXTRA 形成回差，避免抖动 */
 const HIT_MARGIN = 14;
 const HIT_EXIT_EXTRA = 18;
@@ -40,6 +40,7 @@ interface IslandMusicTrack {
   isPlaying: boolean;
   durationSec: number;
   positionSec: number;
+  lyrics: IslandLyricsLite | null;
 }
 
 interface IslandMusicProgress {
@@ -236,7 +237,7 @@ export default function DynamicIslandWindowPage() {
         applyRemoteSnapshot(e.payload);
       });
       const onTrack = await listen<IslandMusicTrack>("island:music-track", (e) => {
-        const { song, isPlaying, durationSec, positionSec } = e.payload;
+        const { song, isPlaying, durationSec, positionSec, lyrics } = e.payload;
         const full: Song | null = song
           ? {
               provider: "island",
@@ -257,6 +258,15 @@ export default function DynamicIslandWindowPage() {
           currentSong: full,
           isPlaying,
           duration: durationSec || full?.duration || 0,
+          // 歌词随换曲快照一起下发，岛窗口展开时可直接显示当前行
+          currentLyrics: lyrics
+            ? {
+                lyric: lyrics.lyric,
+                translation: lyrics.translation || undefined,
+                yrc: lyrics.yrc || undefined,
+              }
+            : null,
+          currentLyricsSongId: song?.id ?? null,
         });
         // 换曲快照自带当前进度，作为本地插值的基准（positionSec 缺失时不覆盖基准）
         if (typeof positionSec === "number") advanceProgress(positionSec, isPlaying);

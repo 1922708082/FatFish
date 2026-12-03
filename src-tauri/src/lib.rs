@@ -535,6 +535,10 @@ pub fn run() {
             // Main window: intercept taskbar Close / Alt+F4 → hide instead of destroy，
             // 并通知前端窗口可见性变化（最小化/隐藏到托盘时暂停动态背景视频，降低 CPU 占用）
             if let Some(main_window) = app.get_webview_window("main") {
+                // 显式设置窗口图标：任务栏/Alt-Tab 与音量合成器都依赖窗口图标
+                if let Some(icon) = app.default_window_icon() {
+                    let _ = main_window.set_icon(icon.clone());
+                }
                 attach_main_window_handlers(&main_window);
             }
 
@@ -1213,6 +1217,7 @@ pub fn run() {
             contributor::get_contributors,
         qq_group::get_qq_groups,
         qq_group::get_qq_group_icon,
+        qq_group::get_qq_avatar,
         ads::get_ads,
         ads::get_ad_image,
         shader_cache::scan_shader_caches,

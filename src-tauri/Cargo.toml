@@ -1,6 +1,6 @@
 [package]
 name = "fatfish"
-version = "0.0.8"
+version = "0.0.9"
 description = "FatFish - 小肥鱼，面向 PC 玩家的游戏工具箱（NexBox 衍生作品）"
 authors = ["MuLiu_SaMa", "FatFish contributors"]
 license = "AGPL-3.0-only"
@@ -152,6 +152,7 @@ windows = { version = "0.58", features = [
     "Win32_System_Registry",
     "Win32_System_Threading",
     "Win32_System_ProcessStatus",
+    "Win32_System_Diagnostics_ToolHelp",
     "Win32_Devices_Properties",
     "Devices_Bluetooth",
     "Devices_Bluetooth_Advertisement",

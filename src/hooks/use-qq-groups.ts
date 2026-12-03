@@ -59,6 +59,30 @@ export async function openExternal(url: string) {
  * （WebView 通常无法直接显示 gitee raw 图；走后端下载即可正常显示，来源仍是 gitee）
  * 返回 { src, loading }：loading 为 true 表示图标还没下载好。
  */
+/**
+ * QQ 头像：由后端下载到应用缓存（文件名带内容哈希），并用 Tauri 资产协议显示。
+ * 默认每次挂载都强制刷新，用户换了 QQ 头像后重新进入设置页即可看到新头像。
+ */
+export function useQQAvatar(qq: string, force = true) {
+  const [src, setSrc] = useState<string | undefined>(undefined);
+
+  useEffect(() => {
+    let alive = true;
+    invoke<string>("get_qq_avatar", { qq, force })
+      .then((path) => {
+        if (alive && path) setSrc(convertFileSrc(path));
+      })
+      .catch((e) => {
+        console.warn("[QQAvatar] get_qq_avatar failed:", e);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [qq, force]);
+
+  return src;
+}
+
 export function useQQIcon(url?: string) {
   const [state, setState] = useState<{ src?: string; loading: boolean }>({ src: undefined, loading: false });
 

@@ -542,12 +542,38 @@ GPLv3 §5(a)「显著标注修改及日期」的要求。每个发布版本的�
 
 - 首页桌宠卡片的模型状态显示下载百分比，不再停留在「模型下载中」。
 
+### 版本
+
+- 主程序、安装器、卸载器版本统一为 `0.0.8`。
+
+---
+
+## v0.0.9 — 2026-12-03
+
+修复系统音量合成器图标，并让安装包携带许可证文件。
+
+### 作者头像
+
+- 「设置 → 关于」的作者头像改为实时拉取 QQ 头像（QQ 1922708082），不再使用固定 `author.webp`。
+- 新增 `get_qq_avatar` 命令：后端下载并按内容哈希缓存，头像变化后路径变化以绕过 WebView 缓存；下载失败时回退到历史缓存，再回退到内置图片。
+
+### 灵动岛歌词
+
+- 桌面灵动岛展开后显示歌词：当前行主题色高亮，下方显示翻译或下一行。
+- 主窗口换曲时把歌词精简载荷随 `island:music-track` 下发，岛窗口本地解析时间轴并跟随进度选中当前行。
+- 展开高度由 150 调整到 190，窗口高度同步到 216。
+
+### 音量合成器
+
+- 为「小肥鱼」音频会话调用 `IAudioSessionControl::SetIconPath`，图标写入 `%LOCALAPPDATA%\FatFish\app-icon.ico`，音量合成器不再显示通用图标。
+- 只处理父进程链属于 `fatfish.exe` 的 `msedgewebview2.exe` 会话，避免误改其它应用的 WebView2 音频会话。
+- 主窗口启动时显式设置窗口图标，任务栏与 Alt-Tab 同步使用应用图标。
+
 ### 许可证
 
-- `LICENSE` 改为 AGPL-3.0 全文（覆盖组合工作整体），上游 GPL-3.0 全文改名为 `LICENSE-GPL-3.0`，GitHub 许可证识别同步为 AGPL-3.0。
-- `package.json`、`src-tauri/Cargo.toml` 的 SPDX 标识由 `AGPL-3.0-or-later` 统一为 `AGPL-3.0-only`。
+- 安装载荷加入 `LICENSE`、`LICENSE-GPL-3.0`、`NOTICE`、`THIRD-PARTY-NOTICES.md`，安装目录内可直接查看。
+- `LICENSE` 为 AGPL-3.0 全文（覆盖组合工作整体），上游 GPL-3.0 全文保留为 `LICENSE-GPL-3.0`；SPDX 统一为 `AGPL-3.0-only`。
 - 同步 `NOTICE`、`README`、`CONTRIBUTING`、`THIRD-PARTY-NOTICES`、安装器许可证页与 EULA 中的文件名和协议名。
-- 安装载荷补充 `LICENSE`、`LICENSE-GPL-3.0`、`NOTICE`、`THIRD-PARTY-NOTICES.md`，安装目录内可直接查看。
 
 ### 文档
 
@@ -557,7 +583,7 @@ GPLv3 §5(a)「显著标注修改及日期」的要求。每个发布版本的�
 
 ### 版本
 
-- 主程序、安装器、卸载器版本统一为 `0.0.8`。
+- 主程序、安装器、卸载器版本统一为 `0.0.9`。
 
 
 

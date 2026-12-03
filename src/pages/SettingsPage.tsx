@@ -59,7 +59,7 @@ import { LiquidGlassButton } from "@/components/special/liquid-glass-button";
 import { LiquidGlassMenuItem } from "@/components/special/liquid-glass-menu-item";
 import { ThemeSwitch } from "@/components/special/theme-switch";
 import { CustomSelect } from "@/components/special/custom-select";
-import { useQQIcon, useQQGroups } from "@/hooks/use-qq-groups";
+import { useQQAvatar, useQQIcon, useQQGroups } from "@/hooks/use-qq-groups";
 import { QqGroupIcon } from "@/components/ui/qq-group-icon";
 import { QqGroupModal } from "@/components/ui/qq-group-modal";
 import { invoke, convertFileSrc } from "@tauri-apps/api/core";
@@ -3186,6 +3186,8 @@ function AboutSettings() {
   const changelogScrollColor = getActiveColor();
   // 卡片图标底色（浅色/深色适配）
   const iconBg = cm("#f1f2f4", "#262626");
+  // 作者头像实时跟随 QQ 头像（QQ 1922708082），下载失败时回退到内置图片
+  const authorAvatar = useQQAvatar("1922708082");
 
   // 版本号运行时从 Tauri 读取，避免升级时漏改硬编码常量导致显示旧版本
   const [currentVersion, setCurrentVersion] = useState("");
@@ -3594,7 +3596,7 @@ function AboutSettings() {
               flexShrink={0}
             >
               <img
-                src="/logo/author.webp"
+                src={authorAvatar || "/logo/author.webp"}
                 alt="小小小怪将军阁下"
                 style={{ width: "100%", height: "100%", objectFit: "cover" }}
               />

@@ -3,7 +3,7 @@
 > 调研对象：`https://github.com/Bai-Cute/big-blue-fish-desktop-pet`（蓝色大肥鱼，v1.1.5）
 > 目标：将桌宠作为卡片组件嵌入 FatFish 首页「手机远程」下方，在软件内部运行，不通过快捷方式启动外部程序。
 > 本文所有结论均基于仓库源码、资源清单与实际浏览器验证。
-> 现状（0.0.8）：方案已落地，运行时改为按需下载（约 540 MB），支持单独更新与卸载；详见 `docs/project-handover-checklist.md`。
+> 现状（0.0.9）：方案已落地，运行时改为按需下载（约 540 MB），支持单独更新与卸载；详见 `docs/project-handover-checklist.md`。
 
 ---
 

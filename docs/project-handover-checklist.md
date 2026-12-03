@@ -1,7 +1,7 @@
 # FatFish Project Handover Checklist
 
 > Handover date: 2026-12-03
-> Code baseline: `main` @ v0.0.8 release commit (2026-12-03), ahead of `upstream/main`
+> Code baseline: `main` @ v0.0.9 release commit (2026-12-03), ahead of `upstream/main`
 > Workspace state: clean; all three Chinese handover/plan documents have been translated into English
 > Document purpose: the single entry point for the new owner to build a global picture, re-verify runtime state, and track outstanding items
 > Maintenance requirement: update sections 4, 6, and 7 together after every release or major architectural change
@@ -14,10 +14,10 @@
 | --- | --- |
 | What the project is | A Windows desktop "game toolbox": hardware monitoring, system optimization, display enhancement, game assistance, music playback, and tools integrated into one Tauri client |
 | Relationship to upstream | A derivative work of NexBox (GPL-3.0), baseline v10.6.7; this repository as a whole is distributed under AGPL-3.0 |
-| Current version | `0.0.8` (main program / installer / uninstaller all consistent); GitHub has published `v0.0.8`; the desktop pet runtime 1.1.6 is downloaded on demand and can be updated independently |
+| Current version | `0.0.9` (main program / installer / uninstaller all consistent); GitHub has published `v0.0.9`; the desktop pet runtime 1.1.6 is downloaded on demand and can be updated independently |
 | Can it be built | Yes. Frontend lint/build pass, 282 Rust unit tests pass, the Tauri release build has produced an exe |
 | Can it run | Yes. On-machine logs confirm hardware monitoring, the desktop pet management pipe, the context menu, NVAPI, and shutdown cleanup all work |
-| Biggest risks | ① Unlicensed Qishui Music ("汽水音乐") assets are still inside the package (release blocker) ② No code signing and no update package verification ③ The website has not yet been deployed at 0.0.8 ④ Phone remote control is still at the design stage |
+| Biggest risks | ① Unlicensed Qishui Music ("汽水音乐") assets are still inside the package (release blocker) ② No code signing and no update package verification ③ The website has not yet been deployed at 0.0.9 ④ Phone remote control is still at the design stage |
 | First thing after handover | Confirm the phone remote control requirements with the author, and design the protocol and UI following the `remote_access/` module |
 
 ---
@@ -196,8 +196,8 @@ Registry / WMI / NVML / NVAPI / Win32    stdin/stdout JSON, auto-restart on cras
 | Main repository | `https://github.com/1922708082/FatFish` (origin) |
 | Upstream repository | `https://github.com/MuLiuSaMa/NexBox` (upstream, sync reference only) |
 | Current branch tracking | `main` → `upstream/main` (convenient for comparing against upstream; pushing requires an explicit `git push origin main`) |
-| Latest release | `v0.0.8` (released 2026-12-03; `v0.0.6` is retained and hosts the 1.1.6 runtime asset) |
-| Release assets | `v0.0.8`: `FatFish_0.0.8_Windows_X86_64.exe` (about 63 MB); `v0.0.6`: `pet-runtime-v1.1.6-win-x64.zip` (566,869,644 B) |
+| Latest release | `v0.0.9` (released 2026-12-03; `v0.0.6` is retained and hosts the 1.1.6 runtime asset) |
+| Release assets | `v0.0.9`: `FatFish_0.0.9_Windows_X86_64.exe` (about 63 MB); `v0.0.6`: `pet-runtime-v1.1.6-win-x64.zip` (566,869,644 B) |
 | Runtime version manifest | `pet-runtime.json` at the repository root (`version` / `url` / `sha256` / `size`); the app reads it from the raw URL, so editing it is enough to push a runtime-only update |
 | Code signing | None. The former SignPath flow has been removed; CI only builds and uploads an unsigned exe |
 
@@ -214,7 +214,7 @@ Registry / WMI / NVML / NVAPI / Win32    stdin/stdout JSON, auto-restart on cras
 | Admin console | `/admin.html` + `/api/admin/*`, with password/session/CSRF/rate limiting; unauthenticated requests in production return 401 (verified) |
 | Feedback data | Production uses `feedback.db` (SQLite); local `website/data/feedback.ndjson` is for preview only |
 
-> Deployment verification (2026-12-03): the site is reachable and `/api/admin/feedback` returns 401, confirming the admin backend is online; however production is still the old `fatfishtank-site / 10.6.7` build while the repository has already been updated to `0.0.8`, so a redeployment is required — see P1-1.
+> Deployment verification (2026-12-03): the site is reachable and `/api/admin/feedback` returns 401, confirming the admin backend is online; however production is still the old `fatfishtank-site / 10.6.7` build while the repository has already been updated to `0.0.9`, so a redeployment is required — see P1-1.
 
 ### 4.3 Client Update Chain
 
@@ -237,14 +237,14 @@ Registry / WMI / NVML / NVAPI / Win32    stdin/stdout JSON, auto-restart on cras
 | MSIX | `npm run msix` | artifacts under `msix/` (Publisher must be replaced) |
 | Website local preview | `node website/server.mjs` (preview) or `python website/server/server.py` (full) | `http://127.0.0.1:8080` |
 
-### 4.5 Current Artifact Status (v0.0.8 snapshot)
+### 4.5 Current Artifact Status (v0.0.9 snapshot)
 
 | Artifact | Path | Time | Size | Conclusion |
 | --- | --- | --- | --- | --- |
-| Main program (built from source) | `src-tauri/target/release/fatfish.exe` | 2026-12-03 | — | Built from the v0.0.8 source |
-| Install payload | `installer/src-tauri/payload.zip` | 2026-12-03 | 58.9 MB | Consistent with the v0.0.8 main program |
-| Installer (kept locally) | `release/FatFish_0.0.8_Windows_X86_64.exe` | 2026-12-03 | 66,538,577 B | Published and verified; only the latest version is kept locally |
-| Uninstaller | `uninstaller/src-tauri/target/release/uninstfatfish.exe` | 2026-12-03 | — | v0.0.8 |
+| Main program (built from source) | `src-tauri/target/release/fatfish.exe` | 2026-12-03 | — | Built from the v0.0.9 source |
+| Install payload | `installer/src-tauri/payload.zip` | 2026-12-03 | 58.9 MB | Consistent with the v0.0.9 main program; includes license and notice files |
+| Installer (kept locally) | `release/FatFish_0.0.9_Windows_X86_64.exe` | 2026-12-03 | 66,692,189 B | Published and verified; only the latest version is kept locally |
+| Uninstaller | `uninstaller/src-tauri/target/release/uninstfatfish.exe` | 2026-12-03 | — | v0.0.9 |
 | Desktop pet runtime (release package) | `release/pet-runtime-v1.1.6-win-x64.zip` | 2026-12-03 | 566,869,644 B | Hosted on the v0.0.6 Release; the manifest points to this version |
 | Desktop pet runtime (manifest) | `pet-runtime.json` | 2026-12-03 | — | version 1.1.6 / sha256 `425768bd…` |
 
@@ -276,10 +276,10 @@ Registry / WMI / NVML / NVAPI / Win32    stdin/stdout JSON, auto-restart on cras
 | Locale bundle consistency | Node script comparing keys one by one | 6 locale bundles with 3525 keys each; 0 missing / 0 extra |
 | Website local preview | `node website/server.mjs` (PORT=8099) | Home/downloads/changelog/docs/feedback/privacy/admin/404 all returned 200; health normal |
 | Production site | WebFetch `https://www.muyaa.top` | Home page and privacy policy reachable; the 401 auth check on the admin API is in effect |
-| GitHub Release | GitHub API | `v0.0.8` published; the installer asset is downloadable (HTTP 206) |
+| GitHub Release | GitHub API | `v0.0.9` published; the installer asset is downloadable (HTTP 206) |
 | On-machine runtime evidence | Local `fatfish.log` (2026-12-03 11:30–11:40) | Desktop pet event listening/context-menu requests, hardware monitoring, NVAPI initialization, monitor/mainboard information, and subprocess cleanup on exit all normal |
 
-**Build result**: `npm run tauri -- build --no-bundle` succeeded, producing `src-tauri/target/release/fatfish.exe` on 2026-12-03 and containing all v0.0.8 changes.
+**Build result**: `npm run tauri -- build --no-bundle` succeeded, producing `src-tauri/target/release/fatfish.exe` on 2026-12-03 and containing all v0.0.9 changes.
 
 ### 5.2 Not Covered / Needs Manual Regression
 
@@ -315,7 +315,7 @@ Registry / WMI / NVML / NVAPI / Win32    stdin/stdout JSON, auto-restart on cras
 | ID | Item | Evidence | Impact | Suggested action | Acceptance criteria |
 | --- | --- | --- | --- | --- | --- |
 | P0-1 | ~~Desktop pet changes not committed~~ (done; 0.0.4–0.0.8 are all committed and released) | `git status`: 40+ changes have entered the staging area (`src-tauri/src/pet/`, `src/lib/pet/`, `src/components/desktop-pet/`, 6 locale bundles, `integrations/`, etc.); `integrations/**/bin\|obj` has been unstaged and added to `.gitignore` | Without a commit there is no way to recover from the remote, and a mistake would lose the work | Review the staged content and then commit (`feat: 桌宠管理管道与右键菜单`, i.e. "desktop pet management pipe and context menu") | `git status` is clean; changes are recoverable from the remote |
-| P0-2 | ~~Installer package behind the source~~ (done; the 0.0.8 installer is built from the current source) | `payload.zip` 12-02 22:46 vs. the `fatfish.exe` rebuilt from source 12-03 13:50; installed exe 12-02 22:49 | Users install an old build and the desktop pet fixes do not take effect | Rebuild monitor/uninstaller/payload/installer and bump the version number | The exe inside the installer matches the source build; the About page shows the correct version after install |
+| P0-2 | ~~Installer package behind the source~~ (done; the 0.0.9 installer is built from the current source) | `payload.zip` 12-02 22:46 vs. the `fatfish.exe` rebuilt from source 12-03 13:50; installed exe 12-02 22:49 | Users install an old build and the desktop pet fixes do not take effect | Rebuild monitor/uninstaller/payload/installer and bump the version number | The exe inside the installer matches the source build; the About page shows the correct version after install |
 | P0-3 | Unlicensed Qishui Music ("汽水音乐") assets shipped with the package | `src-tauri/resources/qishui-auth/` (bdms.js, security_host.html, etc.); `tauri.conf.json` `bundle.resources` still includes them | Copyright/compliance risk, release blocker | Remove the platform entry and resources, or require users to supply them and stop bundling them | Neither the installer nor the repository contains that directory; the music page no longer shows Qishui |
 | P0-4 | No code signing and no update package verification | `.github/workflows/build-and-sign.yml` only uploads an unsigned exe; `update-checker.ts` performs no hash/signature verification | SmartScreen blocking, supply chain attack surface | Integrate trusted signing (own certificate or a fresh SignPath application); verify SHA-256 after download | The installer signature is valid; the hash is verified before installing an update |
 | P0-5 | ~~Installer Publisher still the upstream author~~ (done; `fatfish` since 0.0.8) | `installer/src-tauri/src/installer.rs` | Control Panel shows the wrong publisher | Change it to `fatfish` | Publisher is correct in the uninstall list |
@@ -325,7 +325,7 @@ Registry / WMI / NVML / NVAPI / Win32    stdin/stdout JSON, auto-restart on cras
 
 | ID | Item | Evidence | Suggested action |
 | --- | --- | --- | --- |
-| P1-1 | Website deployment drift | Production `/api/health` returns `fatfishtank-site / 10.6.7` and the home badge shows `v10.6.7`; the repository is already at `fatfish-site / 0.0.8` | Redeploy the static site and `server.py`, unify the health version; add deployment records |
+| P1-1 | Website deployment drift | Production `/api/health` returns `fatfishtank-site / 10.6.7` and the home badge shows `v10.6.7`; the repository is already at `fatfish-site / 0.0.9` | Redeploy the static site and `server.py`, unify the health version; add deployment records |
 | P1-2 | Website deployment files out of date | `website/deploy/fatfish-site.service` points at `server.mjs`; `openresty-api.conf` does not proxy `/api/admin/*` | Change it to `server.py`, add the admin reverse proxy and rate limiting |
 | P1-3 | `website/server.mjs` is deprecated | health `10.6.7`, no admin console, duplicates `server.py` functionality | Delete it or clearly label it as local-preview only |
 | P1-4 | Documentation drift (partially done) | `README.md` and `ARCHITECTURE.md` now cover the desktop pet and the latest version; the three Chinese handover documents have been translated into English | Keep updating with each version |
@@ -356,7 +356,7 @@ Registry / WMI / NVML / NVAPI / Win32    stdin/stdout JSON, auto-restart on cras
 - [ ] Music: platform login, search, playback, lyrics, desktop lyrics, EQ presets.
 - [ ] Desktop pet: off by default → show from settings → context menu → hide → exit; auto-close in game mode.
 - [ ] Settings: theme color, background, font, hotkeys, launch at startup, close behavior.
-- [ ] Update check: the About page can fetch the `v0.0.8` release notes.
+- [ ] Update check: the About page can fetch the `v0.0.9` release notes.
 - [ ] Install/uninstall: install to a custom directory, desktop/Start menu shortcuts, Control Panel uninstall, no leftover processes.
 
 ---
@@ -367,10 +367,10 @@ Registry / WMI / NVML / NVAPI / Win32    stdin/stdout JSON, auto-restart on cras
 | --- | --- | --- | --- |
 | A. Stabilize the baseline | Turn the current workspace into a reproducible version | Commit the desktop pet changes; rebuild exe/monitor/uninstaller/payload/installer; update `MODIFICATIONS.md` and the version number | The new installer installs, the desktop pet works, `git status` is clean |
 | B. Compliance and security | Eliminate release blockers | Remove Qishui assets; handle FxSound/DLL/icc/NVAPI; restore signing; add update package hash verification | The compliance checklist is all green; the installer is signed |
-| C. Distribution and website | Keep the client and the site in sync | Redeploy the website (`server.py` + admin reverse proxy); first-launch download of the desktop pet runtime; brand the Android app | Production is still the old build (10.6.7); deploy 0.0.8 |
+| C. Distribution and website | Keep the client and the site in sync | Redeploy the website (`server.py` + admin reverse proxy); first-launch download of the desktop pet runtime; brand the Android app | Production is still the old build (10.6.7); deploy 0.0.9 |
 | D. Feature iteration | Schedule by requirements | Desktop pet Phase 6 (tray-shelter verification, Job Object fallback), display/optimization experience improvements | Accepted per requirements |
 
-> Version numbering convention: currently `0.0.8`. When bumping the version, 8 places must be updated together: the root `package.json`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`, `installer/package.json`, `installer/src-tauri/Cargo.toml`, `installer/src-tauri/tauri.conf.json`, the three-piece `uninstaller/*` set, and the three `package-lock.json` files (top level and `packages[""]`), plus the health version in `website/server/server.py` and the version badges on the static pages. The frontend About page and update check read the version via `getVersion()` at runtime and no longer hardcode it.
+> Version numbering convention: currently `0.0.9`. When bumping the version, 8 places must be updated together: the root `package.json`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`, `installer/package.json`, `installer/src-tauri/Cargo.toml`, `installer/src-tauri/tauri.conf.json`, the three-piece `uninstaller/*` set, and the three `package-lock.json` files (top level and `packages[""]`), plus the health version in `website/server/server.py` and the version badges on the static pages. The frontend About page and update check read the version via `getVersion()` at runtime and no longer hardcode it.
 
 ---
 
@@ -528,17 +528,18 @@ In progress / pending:
 - [ ] Full-page i18n for the music page (the page itself still has hardcoded Chinese).
 - [ ] Compliance licensing items (FxSound VAD, monitor DLL, icc-tools, NVAPI, Qishui assets); the current decision is to release as-is and add licenses or replacements later.
 
-### v0.0.4 – v0.0.8 Release Record (2026-12-03)
+### v0.0.4 – v0.0.9 Release Record (2026-12-03)
 
 - [x] v0.0.4: the desktop pet runtime is now downloaded on demand, cutting the installer from about 633 MB to about 66 MB; fixed payload extraction error os error 267.
 - [x] v0.0.5: version numbers unified to be read via `getVersion()`; desktop pet settings UI theme adaptation.
 - [x] v0.0.6: added the `pet-runtime.json` runtime manifest, enabling runtime-only updates without upgrading the client; removed the local model download block from the Advanced page; runtime 1.1.6 baseline.
 - [x] v0.0.7: runtime 1.1.6 fixes the context menu; merged the duplicate "Enable local model" switches.
 - [x] v0.0.8: Publisher changed to `fatfish`; added "Uninstall runtime"; the home page desktop pet card jumps to "Settings → Advanced" when the runtime is not installed; model download shows a percentage; runtime progress is preserved across pages; fixed file locking when updating the runtime.
+- [x] v0.0.9: the expanded dynamic island shows the current lyric line plus the next line/translation; the Windows volume mixer now shows the app icon for the "小肥鱼" audio session (`SetIconPath`, scoped to WebView2 processes owned by FatFish); the author avatar in Settings → About follows the QQ avatar of 1922708082; the installer payload now ships `LICENSE`, `LICENSE-GPL-3.0`, `NOTICE`, and `THIRD-PARTY-NOTICES.md`.
 - [x] Docs: the three Chinese documents in `docs/` translated into English; README, ARCHITECTURE, the website, and the GitHub description now cover the desktop pet.
 
 Next steps:
 
 - [ ] Phone remote control: waiting for requirements input from the author; design the protocol, authentication, and mobile UI based on `remote_access/`.
-- [ ] Deploy the website at 0.0.8 (health and static page versions).
+- [ ] Deploy the website at 0.0.9 (health and static page versions).
 - [ ] Compliance asset cleanup (P0-3) and code signing (P0-4).
