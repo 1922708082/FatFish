@@ -7,7 +7,6 @@ use tokio::sync::RwLock;
 
 // 公告服务地址优先用构建期环境变量；未注入时走小肥鱼官网。
 const ANNOUNCEMENT_URL: &str = match option_env!("FFT_ANNOUNCEMENT_URL") {
-    Some("") => "https://www.muyaa.top/api/announcements",
     Some(v) => v,
     None => "https://www.muyaa.top/api/announcements",
 };
