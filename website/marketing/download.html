@@ -175,6 +175,73 @@
         </div>
       </section>
 
+      <section class="section section--tight" id="android">
+        <div class="container download-grid">
+          <article class="download-card reveal">
+            <div class="download-head">
+              <div class="download-title">
+                <span class="icon-badge">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                    <rect x="7" y="2.5" width="10" height="19" rx="2.5" />
+                    <path d="M10.5 5.5h3M11 19h2" />
+                  </svg>
+                </span>
+                <div>
+                  <h2>小肥鱼远控（Android）</h2>
+                  <p>FatFish Remote for Android</p>
+                </div>
+              </div>
+              <span class="pill"><span class="pill-dot"></span>v0.1.0</span>
+            </div>
+            <p class="muted">基于 RustDesk 的公网 P2P 远程桌面，扫码连接电脑端「手机远程」弹窗里的共用二维码，只走直连、不使用服务器中继。</p>
+
+            <div class="download-meta">
+              <div><span>平台</span><strong>Android 8.0+（arm64）</strong></div>
+              <div><span>版本</span><strong>0.1.0</strong></div>
+              <div><span>许可证</span><strong>AGPL-3.0</strong></div>
+            </div>
+
+            <div class="download-actions">
+              <a class="btn btn-primary" href="https://github.com/1922708082/FatFish/releases/download/remote-v0.1.0/fatfish_remote_0.1.0.apk" target="_blank" rel="noopener noreferrer">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path d="M12 3v12m0 0l4-4m-4 4l-4-4M4 21h16" />
+                </svg>
+                下载 APK
+              </a>
+              <a class="btn btn-ghost" href="https://github.com/1922708082/FatFish/releases/tag/remote-v0.1.0" target="_blank" rel="noopener noreferrer">查看发布说明</a>
+            </div>
+
+            <div class="note">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M12 9v4M12 17h.01" />
+                <path d="M10.3 3.9L2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
+              </svg>
+              <span>当前 APK 为 debug 签名，可直接安装但可能触发「未知来源」提示；仅提供 arm64-v8a。安装后打开「小肥鱼远控」，扫描电脑端二维码或手动输入远控 ID 与密码即可连接。</span>
+            </div>
+          </article>
+
+          <aside class="requirements-card reveal" data-delay="80">
+            <h2 style="font-size: 1.15rem; margin-bottom: 12px">使用条件</h2>
+            <table class="req-table">
+              <tbody>
+                <tr><th>手机系统</th><td>Android 8.0 及以上（arm64-v8a）</td></tr>
+                <tr><th>电脑端</th><td>小肥鱼 0.1.2 或更高，并在首页「手机远程」启用公网远程控制</td></tr>
+                <tr><th>网络</th><td>P2P 直连；服务器只负责 ID 注册与牵线，不中转画面</td></tr>
+                <tr><th>权限</th><td>相机（扫码）、网络与前台服务</td></tr>
+                <tr><th>与旧安卓端的关系</th><td>「小肥鱼远控」是独立的公网远控 App，不替代原来的小肥鱼安卓端局域网互联</td></tr>
+              </tbody>
+            </table>
+            <div class="note is-info">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 11v5M12 8h.01" />
+              </svg>
+              <span>二维码包含远控 ID 与临时密码，请勿截图外传；电脑端可在「手机远程」弹窗重置密码。</span>
+            </div>
+          </aside>
+        </div>
+      </section>
+
       <section class="section section--tight" id="source">
         <div class="container">
           <div class="section-head section-head--left reveal">
