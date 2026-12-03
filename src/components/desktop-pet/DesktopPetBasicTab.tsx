@@ -309,6 +309,7 @@ export function DesktopPetBasicTab({
           onChange={(event) => update("WeatherRegionCode", event.target.value.trim())}
           placeholder="340104"
           maxLength={24}
+          borderRadius="xl"
         />
         <Text fontSize="xs" color={hintColor} mt={1}>
           {t("desktopPet.basic.weatherRegionHint")}

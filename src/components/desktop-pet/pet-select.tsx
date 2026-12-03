@@ -101,7 +101,7 @@ export function PetSelect({
         _active={{ borderColor: neutralBorder, bg: "transparent" }}
         _focusVisible={{ boxShadow: `0 0 0 1px ${primaryColor}` }}
         isDisabled={isDisabled}
-        borderRadius="md"
+        borderRadius="xl"
         onClick={() => setOpen((prev) => !prev)}
         justifyContent="space-between"
       >
@@ -123,7 +123,7 @@ export function PetSelect({
           borderWidth="1px"
           borderColor={hexToRgba(primaryColor, 0.55)}
           boxShadow={`0 8px 24px ${hexToRgba(primaryColor, 0.18)}`}
-          borderRadius="md"
+          borderRadius="xl"
           py={1}
           maxH="260px"
           overflowY="auto"
