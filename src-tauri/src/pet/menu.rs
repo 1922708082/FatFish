@@ -4,25 +4,49 @@
 //! 每次右键都重建窗口，保证菜单能读到最新的主题与主题色。
 
 use serde_json::{json, Value};
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::time::Duration;
-use tauri::{Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
+use std::sync::atomic::{AtomicBool, Ordering};
+use tauri::window::Color;
+use tauri::{Emitter, Manager, PhysicalPosition, WebviewUrl, WebviewWindowBuilder};
 
 /// 窗口标签，同时也是前端路由 `/pet-menu`
 pub const MENU_LABEL: &str = "pet-menu";
 const MENU_TITLE: &str = "FatFish Pet Menu";
 
-/// 菜单代际号：用于兜底定时器判断窗口是否已被下一次右键替换
-static MENU_SEQ: AtomicU64 = AtomicU64::new(0);
+/// 菜单窗口的逻辑尺寸（6 个菜单项 + 内边距）
+const MENU_WIDTH: f64 = 212.0;
+const MENU_HEIGHT: f64 = 268.0;
+
+/// 前端是否已完成首帧透明背景铺设。首次右键需要等它就绪再显示，
+/// 之后复用同一个窗口时直接显示，不再重建 WebView。
+static MENU_READY: AtomicBool = AtomicBool::new(false);
+
+/// 在页面脚本执行前把根节点背景锁成透明，避免 WebView2 首帧画黑。
+const MENU_TRANSPARENT_SCRIPT: &str = r#"
+(() => {
+  const css = "html,body,#root{background:transparent!important;margin:0!important;padding:0!important;overflow:hidden!important;}";
+  const apply = () => {
+    if (!document.getElementById("pet-menu-transparent-style")) {
+      const style = document.createElement("style");
+      style.id = "pet-menu-transparent-style";
+      style.textContent = css;
+      (document.head || document.documentElement).appendChild(style);
+    }
+    document.documentElement.style.background = "transparent";
+    if (document.body) document.body.style.background = "transparent";
+  };
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", apply, { once: true });
+  } else {
+    apply();
+  }
+})();
+"#;
 
 /// 在指定屏幕坐标（物理像素）弹出菜单。
 ///
-/// 窗口铺满鼠标所在显示器并保持透明，卡片按坐标绝对定位。
-/// 这样点击菜单以外的任意空白都会落在本窗口内，由前端 `mousedown` 关闭，
-/// 不依赖窗口焦点（透明小窗口在 Windows 上常常抢不到前台焦点）。
+/// 使用固定大小的小窗口并复用：重复右键只移动/显示，不重建 WebView；
+/// 窗口本身透明，不会像全屏遮罩那样把桌宠盖住。
 pub fn show(app: &tauri::AppHandle, x: i32, y: i32) -> Result<(), String> {
-    close(app);
-
     let monitor = app
         .monitor_from_point(x as f64, y as f64)
         .ok()
@@ -31,27 +55,43 @@ pub fn show(app: &tauri::AppHandle, x: i32, y: i32) -> Result<(), String> {
         .ok_or_else(|| "无法获取显示器信息".to_string())?;
 
     let scale = monitor.scale_factor().max(0.5);
-    let position = monitor.position();
+    let origin = monitor.position();
     let size = monitor.size();
 
-    let left = position.x as f64 / scale;
-    let top = position.y as f64 / scale;
-    let width = size.width as f64 / scale;
-    let height = size.height as f64 / scale;
+    let width = (MENU_WIDTH * scale).round() as i32;
+    let height = (MENU_HEIGHT * scale).round() as i32;
+    let min_x = origin.x;
+    let min_y = origin.y;
+    let max_x = origin.x + size.width as i32;
+    let max_y = origin.y + size.height as i32;
 
-    // 传给前端的坐标是「相对显示器左上角」的逻辑坐标
-    let point_x = ((x as f64 - position.x as f64) / scale).max(0.0);
-    let point_y = ((y as f64 - position.y as f64) / scale).max(0.0);
-    let script = format!(
-        "window.__petMenuPoint = {{ x: {point_x:.1}, y: {point_y:.1} }};"
-    );
+    // 右下角放不下时向左/上翻转，并保证不越出当前显示器
+    let left = x.clamp(min_x, (max_x - width).max(min_x));
+    let top = y.clamp(min_y, (max_y - height).max(min_y));
+
+    if let Some(window) = app.get_webview_window(MENU_LABEL) {
+        window
+            .set_position(PhysicalPosition::new(left, top))
+            .map_err(|error| format!("移动桌宠菜单失败：{error}"))?;
+        let _ = window.emit("pet-menu-open", ());
+        if MENU_READY.load(Ordering::SeqCst) {
+            window
+                .show()
+                .map_err(|error| format!("显示桌宠菜单失败：{error}"))?;
+            let _ = window.set_focus();
+        }
+        return Ok(());
+    }
+
+    MENU_READY.store(false, Ordering::SeqCst);
 
     let window = WebviewWindowBuilder::new(app, MENU_LABEL, WebviewUrl::App(MENU_LABEL.into()))
         .title(MENU_TITLE)
         .additional_browser_args(crate::MAIN_BROWSER_ARGS)
-        .inner_size(width, height)
-        .position(left, top)
-        .initialization_script(&script)
+        .inner_size(MENU_WIDTH, MENU_HEIGHT)
+        .position(left as f64 / scale, top as f64 / scale)
+        .background_color(Color(0, 0, 0, 0))
+        .initialization_script(MENU_TRANSPARENT_SCRIPT)
         .resizable(false)
         .decorations(false)
         .transparent(true)
@@ -60,34 +100,16 @@ pub fn show(app: &tauri::AppHandle, x: i32, y: i32) -> Result<(), String> {
         .skip_taskbar(true)
         .shadow(false)
         .focused(false)
-        // 先隐藏，等前端把透明背景铺好并调用 pet_menu_ready 再显示，避免黑屏闪一下
+        // 首次创建先隐藏，等前端首帧透明背景铺好后再显示
         .visible(false)
         .build()
         .map_err(|error| format!("创建桌宠菜单窗口失败：{error}"))?;
 
-    let _ = window;
-
-    // 兜底：前端迟迟没调用 pet_menu_ready（页面异常）时也把菜单显示出来
-    let handle_for_show = app.clone();
-    tauri::async_runtime::spawn(async move {
-        tokio::time::sleep(Duration::from_millis(1500)).await;
-        if let Some(pending) = handle_for_show.get_webview_window(MENU_LABEL) {
-            if !pending.is_visible().unwrap_or(false) {
-                let _ = pending.show();
-            }
-        }
-    });
-
-    // 兜底：全屏透明窗口万一没被关掉会挡住整个桌面，30 秒后强制销毁
-    let sequence = MENU_SEQ.fetch_add(1, Ordering::SeqCst) + 1;
-    let handle = app.clone();
-    tauri::async_runtime::spawn(async move {
-        tokio::time::sleep(Duration::from_secs(30)).await;
-        if MENU_SEQ.load(Ordering::SeqCst) != sequence {
-            return;
-        }
-        if let Some(stale) = handle.get_webview_window(MENU_LABEL) {
-            let _ = stale.destroy();
+    // 失焦隐藏兜底：即使前端脚本没来得及处理，窗口也不会长期停在屏幕上
+    let win = window.clone();
+    window.on_window_event(move |event| {
+        if let tauri::WindowEvent::Focused(false) = event {
+            let _ = win.hide();
         }
     });
 
@@ -97,18 +119,24 @@ pub fn show(app: &tauri::AppHandle, x: i32, y: i32) -> Result<(), String> {
 /// 前端首帧就绪：透明背景已铺好，此时再显示窗口，避免黑屏闪烁。
 #[tauri::command]
 pub async fn pet_menu_ready(app: tauri::AppHandle) -> Result<(), String> {
+    MENU_READY.store(true, Ordering::SeqCst);
     if let Some(window) = app.get_webview_window(MENU_LABEL) {
-        window.show().map_err(|error| format!("显示桌宠菜单失败：{error}"))?;
+        window
+            .show()
+            .map_err(|error| format!("显示桌宠菜单失败：{error}"))?;
+        let _ = window.set_focus();
     }
     Ok(())
 }
 
-/// 关闭菜单窗口（不存在时忽略）。
-pub fn close(app: &tauri::AppHandle) {
+/// 隐藏菜单窗口（保留 WebView，下次右键直接复用）。
+pub fn hide(app: &tauri::AppHandle) {
     if let Some(window) = app.get_webview_window(MENU_LABEL) {
-        let _ = window.destroy();
+        let _ = window.hide();
     }
 }
+
+
 
 fn endpoint() -> Option<(String, String)> {
     let status = crate::pet::runtime::status();
@@ -119,14 +147,21 @@ fn endpoint() -> Option<(String, String)> {
     }
 }
 
-/// 执行一条菜单动作。菜单窗口在动作开始前关闭，避免遮挡主界面。
+/// 执行一条菜单动作。菜单窗口在动作开始前隐藏，避免遮挡主界面。
 #[tauri::command]
 pub async fn pet_menu_action(app: tauri::AppHandle, action: String) -> Result<(), String> {
-    close(&app);
+    hide(&app);
 
     match action.as_str() {
-        // 失焦关闭：窗口已在上方销毁，无需其他处理
+        // 失焦关闭：窗口已在上方隐藏，无需其他处理
         "dismiss" => Ok(()),
+        "reset-position" => {
+            if let Some((pipe, token)) = endpoint() {
+                crate::pet::management::call_once(&pipe, &token, "app.resetPosition", json!({}))
+                    .await?;
+            }
+            Ok(())
+        }
         "hide-pet" => {
             // 先让桌宠自己收起来，再结束运行时进程释放内存
             if let Some((pipe, token)) = endpoint() {

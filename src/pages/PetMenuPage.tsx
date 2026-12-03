@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Box, HStack, Text, VStack, useColorModeValue } from "@chakra-ui/react";
-import { EyeOff, MessageSquare, Power, RotateCw, Settings } from "lucide-react";
+import { EyeOff, MessageSquare, Move, Power, RotateCw, Settings } from "lucide-react";
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useTranslation } from "react-i18next";
 import { callPetManagement } from "@/lib/pet/management";
@@ -20,12 +21,13 @@ interface PetMenuItem {
 const ITEMS: PetMenuItem[] = [
   { action: "hide-pet", labelKey: "desktopPet.menu.hidePet", icon: EyeOff },
   { action: "settings", labelKey: "desktopPet.menu.settings", icon: Settings },
+  { action: "reset-position", labelKey: "desktopPet.menu.resetPosition", icon: Move },
   { action: "chat", labelKey: "desktopPet.menu.chat", icon: MessageSquare, needsAgent: true },
   { action: "restart", labelKey: "desktopPet.menu.restart", icon: RotateCw },
   { action: "quit", labelKey: "desktopPet.menu.quit", icon: Power, danger: true },
 ];
 
-/** 桌宠右键菜单：独立透明窗口，由 Rust 在鼠标位置创建，失焦即销毁。 */
+/** 桌宠右键菜单：固定大小透明小窗口，Rust 在鼠标位置复用并显示，失焦即隐藏。 */
 export function PetMenuPage() {
   const { t } = useTranslation();
   const menuBg = useColorModeValue("white", "#1a1a1a");
@@ -38,26 +40,39 @@ export function PetMenuPage() {
   const cardRef = useRef<HTMLDivElement | null>(null);
 
   // 「打开对话」依赖已连接的本机 Agent，未就绪时置灰而不是点了没反应
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      try {
-        const runtime = await getPetRuntimeStatus();
-        if (!runtime.running) return;
-        const agent = await callPetManagement<{ enabled?: boolean; connected?: boolean }>(
-          runtime.pipeName,
-          runtime.token,
-          "agent.status"
-        );
-        if (!cancelled) setChatAvailable(Boolean(agent?.enabled && agent?.connected));
-      } catch {
-        /* 查询失败保持禁用 */
+  const refreshChatAvailability = useCallback(async () => {
+    try {
+      const runtime = await getPetRuntimeStatus();
+      if (!runtime.running) {
+        setChatAvailable(false);
+        return;
       }
-    })();
-    return () => {
-      cancelled = true;
-    };
+      const agent = await callPetManagement<{ enabled?: boolean; connected?: boolean }>(
+        runtime.pipeName,
+        runtime.token,
+        "agent.status"
+      );
+      setChatAvailable(Boolean(agent?.enabled && agent?.connected));
+    } catch {
+      setChatAvailable(false);
+    }
   }, []);
+
+  useEffect(() => {
+    void refreshChatAvailability();
+  }, [refreshChatAvailability]);
+
+  // 窗口复用后 React 状态不会自动重置：每次重新弹出时恢复按钮并刷新 Agent 状态
+  useEffect(() => {
+    let unlisten: (() => void) | undefined;
+    void listen("pet-menu-open", () => {
+      setBusy(false);
+      void refreshChatAvailability();
+    }).then((fn) => {
+      unlisten = fn;
+    });
+    return () => unlisten?.();
+  }, [refreshChatAvailability]);
 
   // 整个窗口必须透明，否则 index.css 的 :root 背景会把菜单撑成一块白/黑底。
   // 用 layoutEffect 在首帧绘制前就位，再通知 Rust 显示窗口，避免黑屏闪一下。
@@ -126,33 +141,21 @@ export function PetMenuPage() {
     [busy]
   );
 
-  // 菜单窗口铺满显示器，卡片按右键位置绝对定位（坐标由 Rust 注入）
-  const [cardPosition] = useState(() => {
-    const point = (window as unknown as { __petMenuPoint?: { x: number; y: number } })
-      .__petMenuPoint;
-    const width = 196;
-    const height = 204;
-    return {
-      left: Math.max(0, Math.min(point?.x ?? 0, window.innerWidth - width)),
-      top: Math.max(0, Math.min(point?.y ?? 0, window.innerHeight - height)),
-    };
-  });
-
   return (
-    <Box position="fixed" inset={0} bg="transparent" userSelect="none">
-      <Box position="absolute" style={{ left: cardPosition.left, top: cardPosition.top }} w="196px">
-        <VStack
-          ref={cardRef}
-          align="stretch"
-          spacing={0}
-          p={1}
-          bg={menuBg}
-          borderWidth="1px"
-          borderColor={borderColor}
-          borderRadius="2xl"
-          boxShadow="lg"
-          overflow="hidden"
-        >
+    <Box position="fixed" inset={0} bg="transparent" userSelect="none" p={2}>
+      <VStack
+        ref={cardRef}
+        align="stretch"
+        spacing={0}
+        w="196px"
+        p={1}
+        bg={menuBg}
+        borderWidth="1px"
+        borderColor={borderColor}
+        borderRadius="2xl"
+        boxShadow="lg"
+        overflow="hidden"
+      >
         {ITEMS.map((item) => {
           const ItemIcon = item.icon;
           const disabled = busy || (item.needsAgent === true && !chatAvailable);
@@ -178,8 +181,7 @@ export function PetMenuPage() {
             </HStack>
           );
         })}
-        </VStack>
-      </Box>
+      </VStack>
     </Box>
   );
 }
