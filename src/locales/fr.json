@@ -4108,7 +4108,9 @@
         "5": "120 s",
         "6": "180 s",
         "7": "Jusqu'à la prochaine phrase"
-      }
+      },
+      "autoStart": "Afficher automatiquement au démarrage",
+      "autoStartHint": "Vous pouvez toujours l'afficher manuellement depuis la carte d'accueil ou les réglages"
     }
   }
 }

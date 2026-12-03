@@ -135,11 +135,31 @@ export function PetMenuPage() {
       try {
         await invoke("pet_menu_action", { action });
       } catch {
+        /* 动作失败时菜单会重新打开，保持可点击 */
+      } finally {
+        // 菜单窗口复用，动作完成后必须复位，否则下次右键所有项都是灰的
         setBusy(false);
       }
     },
     [busy]
   );
+
+  // 窗口重新获得焦点/从隐藏恢复时兜底复位，避免任何异常路径留下 busy=true
+  useEffect(() => {
+    const reset = () => {
+      setBusy(false);
+      void refreshChatAvailability();
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") reset();
+    };
+    window.addEventListener("focus", reset);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("focus", reset);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [refreshChatAvailability]);
 
   return (
     <Box position="fixed" inset={0} bg="transparent" userSelect="none" p={2}>

@@ -4108,7 +4108,9 @@
         "5": "120 Sek.",
         "6": "180 Sek.",
         "7": "Bis zur nächsten Zeile"
-      }
+      },
+      "autoStart": "Beim Start automatisch anzeigen",
+      "autoStartHint": "Auch deaktiviert lässt es sich über die Startkarte oder Einstellungen manuell anzeigen"
     }
   }
 }

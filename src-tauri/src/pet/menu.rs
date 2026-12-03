@@ -73,13 +73,14 @@ pub fn show(app: &tauri::AppHandle, x: i32, y: i32) -> Result<(), String> {
         window
             .set_position(PhysicalPosition::new(left, top))
             .map_err(|error| format!("移动桌宠菜单失败：{error}"))?;
-        let _ = window.emit("pet-menu-open", ());
         if MENU_READY.load(Ordering::SeqCst) {
             window
                 .show()
                 .map_err(|error| format!("显示桌宠菜单失败：{error}"))?;
             let _ = window.set_focus();
         }
+        // 显示后再通知前端复位按钮状态，隐藏窗口期间的事件不保证送达
+        let _ = window.emit("pet-menu-open", ());
         return Ok(());
     }
 

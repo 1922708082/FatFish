@@ -29,6 +29,7 @@ import {
   type PetPreferences,
 } from "@/lib/pet/preferences";
 import type { PetRuntimeStatus } from "@/lib/pet/runtime";
+import { loadPetHiddenPreference, savePetHiddenPreference } from "@/lib/pet/runtime-config";
 
 interface DesktopPetBasicTabProps {
   connected: boolean;
@@ -64,6 +65,7 @@ export function DesktopPetBasicTab({
   const { getActiveColor, getContrastTextColor, getHoverColor } = useThemeColor();
   const hintColor = useColorModeValue("gray.500", "whiteAlpha.700");
   const [draft, setDraft] = useState<PetPreferences | null>(null);
+  const [autoStart, setAutoStart] = useState(() => !loadPetHiddenPreference());
   const [dirty, setDirty] = useState<Set<keyof PetPreferences>>(new Set());
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -280,6 +282,23 @@ export function DesktopPetBasicTab({
 
       <Divider />
       <Text fontWeight="semibold">{t("desktopPet.basic.sectionDisplay")}</Text>
+      <HStack justify="space-between" align="center">
+        <Box>
+          <Text fontSize="sm">{t("desktopPet.basic.autoStart")}</Text>
+          <Text fontSize="xs" color={hintColor}>
+            {t("desktopPet.basic.autoStartHint")}
+          </Text>
+        </Box>
+        <Switch
+          isChecked={autoStart}
+          onChange={(event) => {
+            const next = event.target.checked;
+            setAutoStart(next);
+            savePetHiddenPreference(!next);
+          }}
+          sx={{ "& .chakra-switch__track[data-checked]": { bg: getActiveColor() } }}
+        />
+      </HStack>
       {switchRow("HideOnFullscreen", t("desktopPet.basic.hideOnFullscreen"))}
       {switchRow("HideFromCapture", t("desktopPet.basic.hideFromCapture"))}
 
