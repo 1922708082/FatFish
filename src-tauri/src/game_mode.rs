@@ -579,9 +579,18 @@ fn sweep_loop(app: tauri::AppHandle, generation: u64) {
         };
         let active = effective != GameModePreset::Default;
 
-        {
+        let was_active = {
             let mut cur = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
+            let prev = *cur;
             *cur = active;
+            prev
+        };
+        // 游戏模式开启：关闭桌宠运行时释放内存；关闭游戏模式后由用户手动恢复显示
+        if active && !was_active {
+            crate::pet::events::stop();
+            if let Err(error) = crate::pet::runtime::stop() {
+                eprintln!("[GameMode] 关闭桌宠运行时失败: {error}");
+            }
         }
         {
             let mut cur = GAME_RUNNING.lock().unwrap_or_else(|e| e.into_inner());

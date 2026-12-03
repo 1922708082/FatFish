@@ -11,6 +11,7 @@ import GameWinKeyCard from "@/components/GameWinKeyCard";
 import RandomImageCard, { useRandomImageEnabled } from "@/components/RandomImageCard";
 import MoodCard from "@/components/MoodCard";
 import { FeedbackCard, DocsCard, QqGroupCard, RemoteAccessCard, useFeedbackEnabled, useDocsCardEnabled, useQqGroupCardEnabled, useRemoteAccessCardEnabled, SHOW_REMOTE_ACCESS_CARD } from "@/components/QqFeedbackCards";
+import { DesktopPetCard, SHOW_DESKTOP_PET_CARD } from "@/components/DesktopPetCard";
 import { HomeAdCards } from "@/components/ads/home-ad-card";
 import { useAds } from "@/hooks/use-ads";
 import { store } from "@/lib/store";
@@ -229,7 +230,7 @@ export default function HomePage() {
             </HStack>
           ) : null}
         </Box>
-        {(feedbackReady && feedbackEnabled) || (docsCardReady && docsCardEnabled) || (qqGroupCardReady && qqGroupCardEnabled) || (SHOW_REMOTE_ACCESS_CARD && remoteAccessCardReady && remoteAccessCardEnabled) || homeAds.length > 0 ? (
+        {(feedbackReady && feedbackEnabled) || (docsCardReady && docsCardEnabled) || (qqGroupCardReady && qqGroupCardEnabled) || (SHOW_REMOTE_ACCESS_CARD && remoteAccessCardReady && remoteAccessCardEnabled) || SHOW_DESKTOP_PET_CARD || homeAds.length > 0 ? (
           <Box pt={6}>
             <VStack spacing={2} align="stretch">
               {/* 反馈/文档/QQ群：80px 方形图标块，一行排列（手机远程与广告卡保持横条样式，排在下方） */}
@@ -239,6 +240,7 @@ export default function HomePage() {
                 {qqGroupCardReady && qqGroupCardEnabled && <QqGroupCard />}
               </HStack>
               {SHOW_REMOTE_ACCESS_CARD && remoteAccessCardReady && remoteAccessCardEnabled && <RemoteAccessCard />}
+              {SHOW_DESKTOP_PET_CARD && <DesktopPetCard />}
               {homeAds.length > 0 && <HomeAdCards ads={homeAds} />}
             </VStack>
           </Box>

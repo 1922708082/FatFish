@@ -66,6 +66,7 @@ mod shader_cache;
 mod pso_cache;
 mod pawnio_driver;
 mod peripheral_drivers;
+mod pet;
 mod smart;
 mod sponsor;
 mod time_sync;
@@ -649,6 +650,14 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+        pet::management::pet_management_probe,
+        pet::management::pet_management_call,
+        pet::runtime::pet_runtime_status,
+        pet::runtime::pet_runtime_default_path,
+        pet::runtime::pet_runtime_start,
+        pet::runtime::pet_runtime_stop,
+        pet::menu::pet_menu_action,
+        pet::menu::pet_menu_ready,
         announcement::get_announcements,
         announcement::get_important_announcements,
         auto_start::set_nexbox_auto_start,
@@ -1375,6 +1384,8 @@ pub fn run() {
                 crosshair::cleanup();
                 crosshair_hold::cleanup();
                 mouse_poll::cleanup(); // 卸载轮询率测试鼠标钩子，结束钩子线程
+                pet::events::stop(); // 取消桌宠事件监听
+                pet::runtime::shutdown(); // 结束桌宠运行时进程树
                 disk_speed_test::cleanup(); // 停止磁盘测速并删除测试临时文件
                 autoclicker::cleanup();
                 audio_eq::cleanup();

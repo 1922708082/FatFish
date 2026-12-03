@@ -1,0 +1,129 @@
+diff --git a/code/BigBlueFish.Windows/BigBlueFish.Windows.csproj b/code/BigBlueFish.Windows/BigBlueFish.Windows.csproj
+index e7be735..7083b18 100644
+--- a/code/BigBlueFish.Windows/BigBlueFish.Windows.csproj
++++ b/code/BigBlueFish.Windows/BigBlueFish.Windows.csproj
+@@ -28,6 +28,7 @@
+   <ItemGroup>
+     <ProjectReference Include="../BigBlueFish.Control/BigBlueFish.Control.csproj" Condition="'$(CompanionEdition)' != 'Safe'" />
+     <ProjectReference Include="../BigBlueFish.Agent/BigBlueFish.Agent.csproj" Condition="'$(CompanionEdition)' != 'Safe'" />
++    <ProjectReference Include="../BigBlueFish.Management/BigBlueFish.Management.csproj" />
+     <Resource Include="Res/Font/LemiXiaoNaiPaoTi.ttf" />
+     <Resource Include="Res/Cursor/Palm.cur" />
+     <Resource Include="Res/Cursor/PalmGrab.cur" />
+diff --git a/code/BigBlueFish.Windows/Companion/CompanionAgentSettings.cs b/code/BigBlueFish.Windows/Companion/CompanionAgentSettings.cs
+index cc060fa..aaef59f 100644
+--- a/code/BigBlueFish.Windows/Companion/CompanionAgentSettings.cs
++++ b/code/BigBlueFish.Windows/Companion/CompanionAgentSettings.cs
+@@ -129,6 +129,11 @@ public partial class MainWindow
+     }
+     private async Task<string?> RequestAgentPermission(AgentPermission request, CancellationToken token)
+     {
++        if (ManagementMode)
++        {
++            return await RequestManagementPermissionAsync(request, token);
++        }
++
+         return await Dispatcher.InvokeAsync(async () => {
+             if (companionClosed || !preferences.AgentEnabled || token.IsCancellationRequested) return null;
+             string heading = request.Title.Length > 80 || request.Title.StartsWith('{') ? "Agent 请求执行操作" : request.Title;
+diff --git a/code/BigBlueFish.Windows/Companion/CompanionMaintenance.cs b/code/BigBlueFish.Windows/Companion/CompanionMaintenance.cs
+index 554d50c..177fbc1 100644
+--- a/code/BigBlueFish.Windows/Companion/CompanionMaintenance.cs
++++ b/code/BigBlueFish.Windows/Companion/CompanionMaintenance.cs
+@@ -15,6 +15,7 @@ public partial class MainWindow
+     private string updateStatus = "";
+     private void OpenModelInstaller()
+     {
++        if (ManagementMode) return;
+         if (exitAnimation || companionClosed) return;
+         if (modelInstaller != null) { modelInstaller.Activate(); return; }
+         InvalidateSpeechRequests(true);
+@@ -32,6 +33,7 @@ public partial class MainWindow
+ 
+     private async Task CheckForUpdates(bool interactive)
+     {
++        if (ManagementMode) return;
+         if (checkingUpdates || companionClosed || exitAnimation) return;
+         checkingUpdates = true; updateStatus = "正在检查更新…";
+         try
+@@ -57,6 +59,7 @@ public partial class MainWindow
+ 
+     private void OpenUpdateWindow()
+     {
++        if (ManagementMode) return;
+         if (availableUpdate == null || companionClosed || exitAnimation) return;
+         if (updateWindow != null) { updateWindow.Activate(); return; }
+         var dialog = updateWindow = new UpdateWindow(availableUpdate, AppContext.BaseDirectory, Environment.CurrentDirectory);
+diff --git a/code/BigBlueFish.Windows/Companion/CompanionMenus.cs b/code/BigBlueFish.Windows/Companion/CompanionMenus.cs
+index 1baa4f0..3c2d2d6 100644
+--- a/code/BigBlueFish.Windows/Companion/CompanionMenus.cs
++++ b/code/BigBlueFish.Windows/Companion/CompanionMenus.cs
+@@ -13,6 +13,7 @@ public partial class MainWindow
+ 
+     private void BuildCompanionContextMenu()
+     {
++        if (ManagementMode) return;
+         companionContextMenu = new ContextMenu { PlacementTarget = this, Placement = PlacementMode.MousePoint };
+         companionContextMenu.Resources.MergedDictionaries.Add(new ResourceDictionary
+         { Source = new Uri("/BigBlueFish;component/Companion/CompanionMenuStyles.xaml", UriKind.Relative) });
+diff --git a/code/BigBlueFish.Windows/Companion/CompanionSettings.cs b/code/BigBlueFish.Windows/Companion/CompanionSettings.cs
+index 5c03f42..c9740f8 100644
+--- a/code/BigBlueFish.Windows/Companion/CompanionSettings.cs
++++ b/code/BigBlueFish.Windows/Companion/CompanionSettings.cs
+@@ -13,6 +13,7 @@ public partial class MainWindow
+     private Action? disposeCompanionSettingsContent;
+     private void OpenCompanionSettings()
+     {
++        if (ManagementMode) return;
+         if (exitAnimation || companionClosed || exitReady) return;
+         if (companionSettings != null)
+         {
+diff --git a/code/BigBlueFish.Windows/Companion/CompanionWindow.cs b/code/BigBlueFish.Windows/Companion/CompanionWindow.cs
+index 7ebc544..3fbcd85 100644
+--- a/code/BigBlueFish.Windows/Companion/CompanionWindow.cs
++++ b/code/BigBlueFish.Windows/Companion/CompanionWindow.cs
+@@ -245,6 +245,11 @@ public partial class MainWindow
+         {
+             e.Handled = true;
+             if (exitAnimation) return;
++            if (ManagementMode)
++            {
++                NotifyManagementContextMenu(e.GetPosition(this));
++                return;
++            }
+             lastExternalForeground = CompanionNative.ResolveSpeechForeground(CompanionNative.GetForegroundWindow(), lastExternalForeground);
+             PublishMcpInteraction("click", new { button = "right", Left, Top });
+             companionContextMenu.IsOpen = true;
+@@ -778,6 +783,7 @@ public partial class MainWindow
+ 
+     private void BuildCompanionTray()
+     {
++        if (ManagementMode) return;
+         var menu = new CompanionTrayMenu();
+         menu.Opening += (_, _) => {
+             lastExternalForeground = CompanionNative.ResolveSpeechForeground(CompanionNative.GetForegroundWindow(), lastExternalForeground);
+@@ -852,7 +858,7 @@ public partial class MainWindow
+         modelInstaller?.RequestClose();
+         updateWindow?.RequestClose();
+         StopMcp();
+-        companionContextMenu.IsOpen = false;
++        if (companionContextMenu != null) companionContextMenu.IsOpen = false;
+         companionMenuDismissal?.Dispose();
+         companionTimer?.Stop();
+         singleClickTimer?.Stop();
+diff --git a/code/BigBlueFish.Windows/MainWindow.xaml.cs b/code/BigBlueFish.Windows/MainWindow.xaml.cs
+index 44cc96a..c29f15c 100644
+--- a/code/BigBlueFish.Windows/MainWindow.xaml.cs
++++ b/code/BigBlueFish.Windows/MainWindow.xaml.cs
+@@ -6,5 +6,10 @@ namespace BigBlueFish.Windows;
+ public partial class MainWindow : Window
+ {
+     internal CompanionTrayIcon notifyIcon = null!;
+-    public MainWindow() => InitializeCompanion();
++
++    public MainWindow()
++    {
++        InitializeCompanion();
++        StartManagementHost();
++    }
+ }

@@ -43,6 +43,7 @@ import EpicFreePage from "./pages/EpicFreePage";
 import SteamPage from "./pages/SteamPage";
 import DesktopLyricsPage from "./pages/DesktopLyricsPage";
 import DynamicIslandWindowPage from "./pages/DynamicIslandWindowPage";
+import { PetMenuPage } from "./pages/PetMenuPage";
 import VerticalOverlayPage from "./pages/VerticalOverlayPage";
 import SensorMonitorPage from "./pages/SensorMonitorPage";
 import RuntimeRepairPage from "./pages/RuntimeRepairPage";
@@ -161,6 +162,11 @@ function App() {
   // 桌面灵动岛独立窗口：只负责渲染，状态真源在主窗口（见 IslandRemoteBridge）
   if (location.pathname === "/dynamic-island") {
     return <DynamicIslandWindowPage />;
+  }
+
+  // 桌宠右键菜单：独立透明窗口，由 Rust 定位并随失焦销毁
+  if (location.pathname === "/pet-menu") {
+    return <PetMenuPage />;
   }
 
   // Desktop lyrics window: render standalone, no main layout
