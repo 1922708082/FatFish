@@ -45,9 +45,10 @@ export function PetSelect({
   const [dropUp, setDropUp] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
-  const { getActiveColor } = useThemeColor();
+  const { getActiveColor, getBorderColor } = useThemeColor();
   const primaryColor = getActiveColor();
   const textColor = useColorModeValue("#1A202C", "#ffffff");
+  const iconColor = useColorModeValue("gray.500", "#999999");
   const menuBg = useColorModeValue("#ffffff", "#1a1a1a");
   const groupColor = useColorModeValue("gray.500", "rgba(255,255,255,0.5)");
   const hoverBg = hexToRgba(primaryColor, 0.1);
@@ -93,9 +94,9 @@ export function PetSelect({
         textAlign="left"
         color={textColor}
         bg="transparent"
-        borderColor={open ? primaryColor : hexToRgba(primaryColor, 0.45)}
-        _hover={{ borderColor: primaryColor, bg: "transparent" }}
-        _active={{ borderColor: primaryColor, bg: "transparent" }}
+        borderColor={getBorderColor()}
+        _hover={{ borderColor: getBorderColor(), bg: "transparent" }}
+        _active={{ borderColor: getBorderColor(), bg: "transparent" }}
         _focusVisible={{ boxShadow: `0 0 0 1px ${primaryColor}` }}
         isDisabled={isDisabled}
         borderRadius="md"
@@ -105,7 +106,7 @@ export function PetSelect({
         <Text fontSize="sm" noOfLines={1} textAlign="left">
           {current?.label ?? placeholder ?? t("desktopPet.selectPlaceholder")}
         </Text>
-        <ChevronDown size={14} color={primaryColor} style={{ flexShrink: 0 }} />
+        <ChevronDown size={14} color={iconColor} style={{ flexShrink: 0 }} />
       </Button>
 
       {open && (

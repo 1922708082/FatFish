@@ -36,10 +36,11 @@ export function CustomSelect({
   const scrollTopRef = useRef(0);
   
   const textColor = useColorModeValue("gray.700", "#ffffff");
+  const iconColor = useColorModeValue("gray.500", "#999999");
   const dropdownBg = useColorModeValue("white", "#111111");
   const itemBg = useColorModeValue("white", "#111111");
-  // 主题色适配：外框、箭头、弹层边框、选中项统一跟随主题色
-  const { getActiveColor, getHoverColor } = useThemeColor();
+  // 上框保持中性；只有下拉面板、选中项和悬停项跟随主题色
+  const { getActiveColor, getHoverColor, getBorderColor } = useThemeColor();
   const primaryColor = getActiveColor();
   const itemBgActive = getHoverColor();
   const itemText = useColorModeValue("gray.600", "#cccccc");
@@ -144,8 +145,8 @@ export function CustomSelect({
           px={3}
           py={1.5}
           cursor="pointer"
-          borderColor={hexToRgba(primaryColor, isOpen ? 0.9 : 0.45)}
-          _hover={{ borderColor: primaryColor }}
+          borderColor={getBorderColor()}
+          _hover={{ borderColor: getBorderColor() }}
           onClick={toggleSelect}
         >
           <HStack justify="space-between">
@@ -154,7 +155,7 @@ export function CustomSelect({
             </Text>
             <LuChevronDown
               size={14}
-              color={primaryColor}
+              color={iconColor}
               style={{
                 transform: isOpen ? "rotate(180deg)" : "rotate(0deg)",
                 transition: "transform 0.2s",
