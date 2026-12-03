@@ -3597,11 +3597,16 @@ function AboutSettings() {
               justifyContent="center"
               flexShrink={0}
             >
-              <img
-                src={authorAvatar || "/logo/author.webp"}
-                alt="小小小怪将军阁下"
-                style={{ width: "100%", height: "100%", objectFit: "cover" }}
-              />
+              {/* 只显示实时 QQ 头像；下载完成前留空，避免先闪一下旧内置头像 */}
+              {authorAvatar ? (
+                <img
+                  src={authorAvatar}
+                  alt="小小小怪将军阁下"
+                  style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                />
+              ) : (
+                <Box w="100%" h="100%" bg={iconBg} />
+              )}
             </Box>
             <VStack spacing={1} align="start" flex={1}>
               <Text fontSize="md" fontWeight="bold" color={labelColor}>

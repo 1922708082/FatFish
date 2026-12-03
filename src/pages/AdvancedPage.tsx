@@ -31,6 +31,7 @@ import { PawnioInstallModal } from "@/components/PawnioInstallModal";
 import { IS_STORE_BUILD } from "@/lib/build-flags";
 import { PetRuntimeInstaller } from "@/components/desktop-pet/PetRuntimeInstaller";
 import { startPetRuntime } from "@/lib/pet/runtime";
+import { loadPetHiddenPreference } from "@/lib/pet/runtime-config";
 import { store } from "@/lib/store";
 import { useMusicStore } from "@/stores/music-store";
 import {
@@ -430,6 +431,8 @@ export default function AdvancedPage() {
             <Divider borderColor={dividerColor} />
             <PetRuntimeInstaller
               onInstalled={() => {
+                // 用户已主动关闭桌宠时，进入高级页不应把它重新拉起来
+                if (loadPetHiddenPreference()) return;
                 void startPetRuntime().catch(() => undefined);
               }}
             />

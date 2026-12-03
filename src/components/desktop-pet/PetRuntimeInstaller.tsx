@@ -36,7 +36,9 @@ export function PetRuntimeInstaller({ onInstalled }: { onInstalled?: () => void 
     subscribePetRuntimeTask,
     getPetRuntimeTaskState
   );
-  const handledFinishedAt = useRef(0);
+  // null = 还没记录挂载时的基线；用它忽略挂载前遗留的完成事件，
+  // 否则用户关掉桌宠后每次进「高级」都会被当成刚安装完而重新拉起
+  const handledFinishedAt = useRef<number | null>(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -50,8 +52,13 @@ export function PetRuntimeInstaller({ onInstalled }: { onInstalled?: () => void 
     void refresh();
   }, [refresh]);
 
-  // 安装完成后刷新一次；即使完成时不在本页，返回后也会补刷
+  // 安装完成后刷新一次；即使完成时不在本页，返回后也会补刷。
+  // 挂载时先把当前 finishedAt 记为基线，只响应该页停留期间新完成的安装。
   useEffect(() => {
+    if (handledFinishedAt.current === null) {
+      handledFinishedAt.current = finishedAt;
+      return;
+    }
     if (!finishedAt || handledFinishedAt.current === finishedAt) return;
     handledFinishedAt.current = finishedAt;
     void refresh();
