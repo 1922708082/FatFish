@@ -42,9 +42,10 @@ export function PetSelect({
 }: PetSelectProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  const [dropUp, setDropUp] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
-  const { getActiveColor, getBorderColor } = useThemeColor();
+  const { getActiveColor } = useThemeColor();
   const primaryColor = getActiveColor();
   const textColor = useColorModeValue("#1A202C", "#ffffff");
   const menuBg = useColorModeValue("#ffffff", "#1a1a1a");
@@ -67,6 +68,13 @@ export function PetSelect({
     if (isDisabled) setOpen(false);
   }, [isDisabled]);
 
+  // 靠近视口底部时向上展开，避免弹层被 Modal 的滚动容器裁掉
+  useEffect(() => {
+    if (!open || !containerRef.current) return;
+    const rect = containerRef.current.getBoundingClientRect();
+    setDropUp(rect.bottom + 280 > window.innerHeight);
+  }, [open]);
+
   const current = options.find((option) => option.value === value);
 
   let lastGroup: string | undefined;
@@ -85,7 +93,7 @@ export function PetSelect({
         textAlign="left"
         color={textColor}
         bg="transparent"
-        borderColor={open ? primaryColor : getBorderColor()}
+        borderColor={open ? primaryColor : hexToRgba(primaryColor, 0.45)}
         _hover={{ borderColor: primaryColor, bg: "transparent" }}
         _active={{ borderColor: primaryColor, bg: "transparent" }}
         _focusVisible={{ boxShadow: `0 0 0 1px ${primaryColor}` }}
@@ -103,7 +111,8 @@ export function PetSelect({
       {open && (
         <Box
           position="absolute"
-          top="calc(100% + 4px)"
+          top={dropUp ? undefined : "calc(100% + 4px)"}
+          bottom={dropUp ? "calc(100% + 4px)" : undefined}
           left={0}
           right={0}
           zIndex={1600}

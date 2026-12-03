@@ -154,12 +154,11 @@ function SelectControl({
 }) {
   const cm = useColorValue();
   const { t } = useTranslation();
-  const { getActiveColor, getBorderColor } = useThemeColor();
+  const { getActiveColor } = useThemeColor();
   const primaryColor = getActiveColor();
   const textColor = cm("#1A202C", "#ffffff");
   const current = options.find((o) => o.value === value);
   const menuBg = cm("#ffffff", "#1a1a1a");
-  const menuBorder = cm("gray.200", "rgba(255,255,255,0.12)");
   const hoverBg = cm("gray.100", "rgba(255,255,255,0.08)");
   const buttonBg = cm("#ffffff", "rgba(255,255,255,0.06)");
   return (
@@ -171,7 +170,7 @@ function SelectControl({
         isDisabled={disabled}
         variant="outline"
         bg={buttonBg}
-        borderColor={getBorderColor()}
+        borderColor={hexToRgba(primaryColor, 0.45)}
         _hover={{ borderColor: primaryColor, bg: buttonBg }}
         _active={{ borderColor: primaryColor, bg: buttonBg }}
         textAlign="left"
@@ -185,9 +184,9 @@ function SelectControl({
       <Portal>
         <MenuList
           bg={menuBg}
-          borderColor={menuBorder}
+          borderColor={hexToRgba(primaryColor, 0.55)}
           zIndex={1600}
-          boxShadow="0 8px 24px rgba(0,0,0,0.18)"
+          boxShadow={`0 8px 24px ${hexToRgba(primaryColor, 0.18)}`}
           sx={{
             "&::-webkit-scrollbar": { width: "4px" },
             "&::-webkit-scrollbar-track": { background: "transparent" },

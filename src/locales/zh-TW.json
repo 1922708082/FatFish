@@ -2574,7 +2574,7 @@
     "deletePreset": "刪除",
     "deleteSuccess": "已刪除",
     "deleteFailed": "刪除失敗",
-    "deleteConfirm": "確定要刪除「{name}」嗎？",
+    "deleteConfirm": "確定要刪除「{{name}}」嗎？",
     "noImported": "沒有已匯入的預設",
     "saveFailed": "儲存失敗",
     "saveSuccess": "已儲存"
@@ -4074,7 +4074,7 @@
       "breakfast": "早餐",
       "lunch": "午餐",
       "dinner": "晚餐",
-      "hour": "{hour} 點",
+      "hour": "{{hour}} 點",
       "hideOnFullscreen": "全螢幕遊戲時隱藏",
       "hideFromCapture": "截圖/錄影時隱藏",
       "modelEnabled": "啟用內建模型",

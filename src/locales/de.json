@@ -2574,7 +2574,7 @@
     "deletePreset": "Löschen",
     "deleteSuccess": "Gelöscht",
     "deleteFailed": "Löschen fehlgeschlagen",
-    "deleteConfirm": "Möchtest du \"{name}\" wirklich löschen?",
+    "deleteConfirm": "Möchtest du \"{{name}}\" wirklich löschen?",
     "noImported": "Keine importierten Voreinstellungen",
     "saveFailed": "Speichern fehlgeschlagen",
     "saveSuccess": "Gespeichert"
@@ -4074,7 +4074,7 @@
       "breakfast": "Frühstück",
       "lunch": "Mittagessen",
       "dinner": "Abendessen",
-      "hour": "{hour} Uhr",
+      "hour": "{{hour}} Uhr",
       "hideOnFullscreen": "Bei Vollbild ausblenden",
       "hideFromCapture": "Bei Aufnahme ausblenden",
       "modelEnabled": "Integriertes Modell aktivieren",

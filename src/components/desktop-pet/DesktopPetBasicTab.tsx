@@ -9,7 +9,6 @@ import {
   FormLabel,
   HStack,
   Input,
-  Select,
   Slider,
   SliderFilledTrack,
   SliderThumb,
@@ -21,6 +20,7 @@ import {
 } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import { useDynamicIsland } from "@/components/ui/dynamic-island";
+import { PetSelect } from "@/components/desktop-pet/pet-select";
 import { useThemeColor } from "@/contexts/theme-color-context";
 import {
   applyPetPreferences,
@@ -230,30 +230,26 @@ export function DesktopPetBasicTab({
 
       <FormControl>
         <FormLabel>{t("desktopPet.basic.bubbleDuration")}</FormLabel>
-        <Select
-          value={draft.BubbleDurationIndex}
-          onChange={(event) => update("BubbleDurationIndex", Number(event.target.value))}
-        >
-          {BUBBLE_OPTIONS.map((index) => (
-            <option key={index} value={index}>
-              {t(`desktopPet.basic.bubble.${index}`)}
-            </option>
-          ))}
-        </Select>
+        <PetSelect
+          value={String(draft.BubbleDurationIndex)}
+          options={BUBBLE_OPTIONS.map((index) => ({
+            value: String(index),
+            label: t(`desktopPet.basic.bubble.${index}`),
+          }))}
+          onChange={(value) => update("BubbleDurationIndex", Number(value))}
+        />
       </FormControl>
 
       <FormControl>
         <FormLabel>{t("desktopPet.basic.speechInterval")}</FormLabel>
-        <Select
-          value={draft.SpeechMinMinutes}
-          onChange={(event) => update("SpeechMinMinutes", Number(event.target.value))}
-        >
-          {SPEECH_OPTIONS.map((minutes) => (
-            <option key={minutes} value={minutes}>
-              {t(`desktopPet.basic.speech.${minutes}`)}
-            </option>
-          ))}
-        </Select>
+        <PetSelect
+          value={String(draft.SpeechMinMinutes)}
+          options={SPEECH_OPTIONS.map((minutes) => ({
+            value: String(minutes),
+            label: t(`desktopPet.basic.speech.${minutes}`),
+          }))}
+          onChange={(value) => update("SpeechMinMinutes", Number(value))}
+        />
       </FormControl>
 
       <FormControl>
@@ -264,17 +260,14 @@ export function DesktopPetBasicTab({
               <Text fontSize="xs" color={hintColor} mb={1}>
                 {t(field.labelKey)}
               </Text>
-              <Select
-                size="sm"
-                value={draft[field.key]}
-                onChange={(event) => update(field.key, Number(event.target.value))}
-              >
-                {Array.from({ length: 24 }, (_, hour) => (
-                  <option key={hour} value={hour}>
-                    {t("desktopPet.basic.hour", { hour })}
-                  </option>
-                ))}
-              </Select>
+              <PetSelect
+                value={String(draft[field.key])}
+                options={Array.from({ length: 24 }, (_, hour) => ({
+                  value: String(hour),
+                  label: t("desktopPet.basic.hour", { hour }),
+                }))}
+                onChange={(value) => update(field.key, Number(value))}
+              />
             </Box>
           ))}
         </HStack>

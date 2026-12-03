@@ -3127,7 +3127,7 @@
     "deletePreset": "削除",
     "deleteSuccess": "削除しました",
     "deleteFailed": "削除に失敗しました",
-    "deleteConfirm": "「{name}」を削除してもよろしいですか？",
+    "deleteConfirm": "「{{name}}」を削除してもよろしいですか？",
     "noImported": "インポートしたプリセットはありません",
     "saveFailed": "保存に失敗しました",
     "saveSuccess": "保存しました"
@@ -4074,7 +4074,7 @@
       "breakfast": "朝食",
       "lunch": "昼食",
       "dinner": "夕食",
-      "hour": "{hour}時",
+      "hour": "{{hour}}時",
       "hideOnFullscreen": "全画面時に隠す",
       "hideFromCapture": "キャプチャ時に隠す",
       "modelEnabled": "内蔵モデルを有効化",

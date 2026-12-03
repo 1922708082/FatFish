@@ -11,7 +11,6 @@ import {
   HStack,
   Text,
   Input,
-  Select,
   Box,
   Progress,
   FormControl,
@@ -25,6 +24,7 @@ import { Upload, Link2, Wrench } from "lucide-react";
 import { invoke } from "@tauri-apps/api/core";
 import { useThemeColor } from "@/contexts/theme-color-context";
 import { CustomSelect } from "@/components/special/custom-select";
+import { PetSelect } from "@/components/desktop-pet/pet-select";
 import type { SubmitCommunityToolParams } from "@/hooks/use-community-tools";
 
 const STANDARD_CATEGORIES = [
@@ -211,18 +211,14 @@ export function CommunityToolSubmitDialog({
                   {zipPath ? zipPath.split(/[\\/]/).pop() : t("tools.community.pickZip")}
                 </Button>
                 {exes.length > 0 && (
-                  <Select
-                    mt={2}
-                    value={launchTarget}
-                    onChange={(e) => setLaunchTarget(e.target.value)}
-                    placeholder={t("tools.community.chooseLaunch")}
-                  >
-                    {exes.map((exe) => (
-                      <option key={exe} value={exe}>
-                        {exe}
-                      </option>
-                    ))}
-                  </Select>
+                  <Box mt={2}>
+                    <PetSelect
+                      value={launchTarget}
+                      options={exes.map((exe) => ({ value: exe, label: exe }))}
+                      onChange={setLaunchTarget}
+                      placeholder={t("tools.community.chooseLaunch")}
+                    />
+                  </Box>
                 )}
               </FormControl>
             ) : (

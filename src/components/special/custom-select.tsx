@@ -4,6 +4,7 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { LiquidGlassCard } from "./liquid-glass-card";
 import { useThemeColor } from "@/contexts/theme-color-context";
+import { hexToRgba } from "@/lib/color-utils";
 
 interface SelectOption {
   value: string;
@@ -35,14 +36,13 @@ export function CustomSelect({
   const scrollTopRef = useRef(0);
   
   const textColor = useColorModeValue("gray.700", "#ffffff");
-  const iconColor = useColorModeValue("gray.500", "#999999");
   const dropdownBg = useColorModeValue("white", "#111111");
   const itemBg = useColorModeValue("white", "#111111");
-  // 主题色适配：选中项高亮使用主题色
-  const { getActiveColor, getHoverColor, getBorderColor } = useThemeColor();
+  // 主题色适配：外框、箭头、弹层边框、选中项统一跟随主题色
+  const { getActiveColor, getHoverColor } = useThemeColor();
+  const primaryColor = getActiveColor();
   const itemBgActive = getHoverColor();
   const itemText = useColorModeValue("gray.600", "#cccccc");
-  const itemTextActive = useColorModeValue("gray.900", getActiveColor());
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -144,6 +144,8 @@ export function CustomSelect({
           px={3}
           py={1.5}
           cursor="pointer"
+          borderColor={hexToRgba(primaryColor, isOpen ? 0.9 : 0.45)}
+          _hover={{ borderColor: primaryColor }}
           onClick={toggleSelect}
         >
           <HStack justify="space-between">
@@ -152,7 +154,7 @@ export function CustomSelect({
             </Text>
             <LuChevronDown
               size={14}
-              color={iconColor}
+              color={primaryColor}
               style={{
                 transform: isOpen ? "rotate(180deg)" : "rotate(0deg)",
                 transition: "transform 0.2s",
@@ -173,9 +175,9 @@ export function CustomSelect({
             width={`${dropdownPos.width}px`}
             bg={dropdownBg}
             border="1px solid"
-            borderColor={getBorderColor()}
+            borderColor={hexToRgba(primaryColor, 0.55)}
             borderRadius="2xl"
-            boxShadow="2xl"
+            boxShadow={`0 8px 24px ${hexToRgba(primaryColor, 0.18)}`}
             zIndex={99999}
             maxH="280px"
             overflowY="auto"
@@ -202,7 +204,7 @@ export function CustomSelect({
                 py={2}
                 cursor="pointer"
                 bg={itemBg}
-                color={option.value === value ? itemTextActive : itemText}
+                color={option.value === value ? primaryColor : itemText}
                 _hover={{ bg: itemBgActive }}
                 onClick={() => {
                   onChange(option.value);

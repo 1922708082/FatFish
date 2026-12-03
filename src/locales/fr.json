@@ -2574,7 +2574,7 @@
     "deletePreset": "Supprimer",
     "deleteSuccess": "Supprimé",
     "deleteFailed": "Échec de la suppression",
-    "deleteConfirm": "Voulez-vous vraiment supprimer « {name} » ?",
+    "deleteConfirm": "Voulez-vous vraiment supprimer « {{name}} » ?",
     "noImported": "Aucun préréglage importé",
     "saveFailed": "Échec de l'enregistrement",
     "saveSuccess": "Enregistré"
@@ -4074,7 +4074,7 @@
       "breakfast": "Petit-déjeuner",
       "lunch": "Déjeuner",
       "dinner": "Dîner",
-      "hour": "{hour} h",
+      "hour": "{{hour}} h",
       "hideOnFullscreen": "Masquer en plein écran",
       "hideFromCapture": "Masquer lors des captures",
       "modelEnabled": "Activer le modèle intégré",
