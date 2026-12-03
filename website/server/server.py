@@ -388,7 +388,7 @@ class SiteHandler(BaseHTTPRequestHandler):
             if method not in ("GET", "HEAD"):
                 self.send_api_error(405, "仅支持 GET")
                 return
-            self.send_json(200, {"ok": True, "service": "fatfish-site", "version": "0.1.3"})
+            self.send_json(200, {"ok": True, "service": "fatfish-site", "version": "0.1.4"})
             return
 
         if path == "/api/feedback":
