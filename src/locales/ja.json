@@ -4060,7 +4060,8 @@
       "restart": "ペットを再起動",
       "quit": "ペットを終了",
       "agentHint": "先に設定で Agent を有効化して接続してください",
-      "resetPosition": "位置をリセット"
+      "resetPosition": "位置をリセット",
+      "modelNoChatHint": "ローカルモデルは発話専用です。会話には Agent の接続が必要です"
     },
     "basic": {
       "sectionAppearance": "外観と動作",
@@ -4112,7 +4113,15 @@
         "7": "次のセリフまで"
       },
       "autoStart": "FatFish 起動時にペットを自動表示",
-      "autoStartHint": "オフでもホームカードや設定から手動で表示できます"
+      "autoStartHint": "オフでもホームカードや設定から手動で表示できます",
+      "gpuEnabled": "GPU 推論を使う",
+      "gpuEnabledHint": "オフにすると CPU 推論（低速）",
+      "publicInfo": "天気とニュース",
+      "foregroundEnabled": "モデルに前景の読み取りを許可",
+      "chatLogAll": "すべてのチャット履歴を表示",
+      "sectionAgent": "Agent の動作",
+      "agentClick": "クリック時に Agent へ通知",
+      "agentDrag": "ドラッグ終了時に Agent へ通知"
     }
   }
 }

@@ -5,6 +5,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useTranslation } from "react-i18next";
+import { useDynamicIsland } from "@/components/ui/dynamic-island";
 import { callPetManagement } from "@/lib/pet/management";
 import { savePetHiddenPreference } from "@/lib/pet/runtime-config";
 import { getPetRuntimeStatus } from "@/lib/pet/runtime";
@@ -35,8 +36,10 @@ export function PetMenuPage() {
   const textColor = useColorModeValue("gray.800", "gray.100");
   const hoverBg = useColorModeValue("gray.100", "whiteAlpha.200");
   const { getActiveColor } = useThemeColor();
+  const island = useDynamicIsland("settings");
   const [busy, setBusy] = useState(false);
   const [chatAvailable, setChatAvailable] = useState(false);
+  const [modelAvailable, setModelAvailable] = useState(false);
   const cardRef = useRef<HTMLDivElement | null>(null);
 
   // 「打开对话」依赖已连接的本机 Agent，未就绪时置灰而不是点了没反应
@@ -45,16 +48,26 @@ export function PetMenuPage() {
       const runtime = await getPetRuntimeStatus();
       if (!runtime.running) {
         setChatAvailable(false);
+        setModelAvailable(false);
         return;
       }
-      const agent = await callPetManagement<{ enabled?: boolean; connected?: boolean }>(
-        runtime.pipeName,
-        runtime.token,
-        "agent.status"
-      );
+      const [agent, model] = await Promise.all([
+        callPetManagement<{ enabled?: boolean; connected?: boolean }>(
+          runtime.pipeName,
+          runtime.token,
+          "agent.status"
+        ),
+        callPetManagement<{ available?: boolean }>(
+          runtime.pipeName,
+          runtime.token,
+          "model.status"
+        ),
+      ]);
       setChatAvailable(Boolean(agent?.enabled && agent?.connected));
+      setModelAvailable(Boolean(model?.available));
     } catch {
       setChatAvailable(false);
+      setModelAvailable(false);
     }
   }, []);
 
@@ -134,14 +147,14 @@ export function PetMenuPage() {
       }
       try {
         await invoke("pet_menu_action", { action });
-      } catch {
-        /* 动作失败时菜单会重新打开，保持可点击 */
+      } catch (cause) {
+        island({ title: String(cause), status: "error", duration: 4000 });
       } finally {
         // 菜单窗口复用，动作完成后必须复位，否则下次右键所有项都是灰的
         setBusy(false);
       }
     },
-    [busy]
+    [busy, island]
   );
 
   // 窗口重新获得焦点/从隐藏恢复时兜底复位，避免任何异常路径留下 busy=true
@@ -191,7 +204,13 @@ export function PetMenuPage() {
               color={color}
               opacity={disabled ? 0.45 : 1}
               _hover={disabled ? undefined : { bg: hoverBg }}
-              title={item.needsAgent && !chatAvailable ? t("desktopPet.menu.agentHint") : undefined}
+              title={
+                item.needsAgent && !chatAvailable
+                  ? modelAvailable
+                    ? t("desktopPet.menu.modelNoChatHint")
+                    : t("desktopPet.menu.agentHint")
+                  : undefined
+              }
               onClick={() => {
                 if (!disabled) void run(item.action);
               }}

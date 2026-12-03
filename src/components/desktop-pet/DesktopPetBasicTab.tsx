@@ -298,9 +298,21 @@ export function DesktopPetBasicTab({
       <Divider />
       <Text fontWeight="semibold">{t("desktopPet.basic.sectionAi")}</Text>
       {switchRow("ModelEnabled", t("desktopPet.basic.modelEnabled"))}
+      {switchRow("GpuEnabled", t("desktopPet.basic.gpuEnabled"))}
+      <Text fontSize="xs" color={hintColor} mt={-2}>
+        {t("desktopPet.basic.gpuEnabledHint")}
+      </Text>
+      {switchRow("PublicInfo", t("desktopPet.basic.publicInfo"))}
+      {switchRow("ForegroundEnabled", t("desktopPet.basic.foregroundEnabled"))}
       {switchRow("StopModelOnBattery", t("desktopPet.basic.stopOnBattery"))}
       {switchRow("CheckUpdatesOnStartup", t("desktopPet.basic.checkUpdates"))}
+      {switchRow("ChatLogShowAll", t("desktopPet.basic.chatLogAll"))}
       {switchRow("AgentDailySpeech", t("desktopPet.basic.agentDailySpeech"))}
+
+      <Divider />
+      <Text fontWeight="semibold">{t("desktopPet.basic.sectionAgent")}</Text>
+      {switchRow("AgentRespondToClick", t("desktopPet.basic.agentClick"))}
+      {switchRow("AgentRespondToDrag", t("desktopPet.basic.agentDrag"))}
 
       <FormControl>
         <FormLabel>{t("desktopPet.basic.weatherRegion")}</FormLabel>

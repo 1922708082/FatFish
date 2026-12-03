@@ -4060,7 +4060,8 @@
       "restart": "Redémarrer la mascotte",
       "quit": "Quitter la mascotte",
       "agentHint": "Activez et connectez d'abord un Agent dans les paramètres",
-      "resetPosition": "Réinitialiser la position"
+      "resetPosition": "Réinitialiser la position",
+      "modelNoChatHint": "Le modèle local ne gère que la parole ; connectez un Agent pour discuter"
     },
     "basic": {
       "sectionAppearance": "Apparence et animation",
@@ -4112,7 +4113,15 @@
         "7": "Jusqu'à la prochaine phrase"
       },
       "autoStart": "Afficher automatiquement au démarrage",
-      "autoStartHint": "Vous pouvez toujours l'afficher manuellement depuis la carte d'accueil ou les réglages"
+      "autoStartHint": "Vous pouvez toujours l'afficher manuellement depuis la carte d'accueil ou les réglages",
+      "gpuEnabled": "Utiliser l'inférence GPU",
+      "gpuEnabledHint": "Désactivé : inférence CPU (plus lente)",
+      "publicInfo": "Météo et actualités",
+      "foregroundEnabled": "Autoriser la lecture de la fenêtre active",
+      "chatLogAll": "Afficher tout l'historique",
+      "sectionAgent": "Comportement de l'Agent",
+      "agentClick": "Notifier l'Agent au clic",
+      "agentDrag": "Notifier l'Agent en fin de glisser"
     }
   }
 }

@@ -4060,7 +4060,8 @@
       "restart": "Restart pet",
       "quit": "Quit pet",
       "agentHint": "Enable and connect an Agent in settings first",
-      "resetPosition": "Reset position"
+      "resetPosition": "Reset position",
+      "modelNoChatHint": "The local model only handles speech; connect an Agent to chat"
     },
     "basic": {
       "sectionAppearance": "Appearance & animation",
@@ -4112,7 +4113,15 @@
         "7": "Until next line"
       },
       "autoStart": "Show pet automatically on launch",
-      "autoStartHint": "You can still show it manually from the home card or settings"
+      "autoStartHint": "You can still show it manually from the home card or settings",
+      "gpuEnabled": "Use GPU inference",
+      "gpuEnabledHint": "When off, uses CPU inference (slower)",
+      "publicInfo": "Weather & news",
+      "foregroundEnabled": "Let the model read the foreground",
+      "chatLogAll": "Show full chat history",
+      "sectionAgent": "Agent behavior",
+      "agentClick": "Notify Agent on click",
+      "agentDrag": "Notify Agent when dragging ends"
     }
   }
 }

@@ -4060,7 +4060,8 @@
       "restart": "Desktop-Pet neu starten",
       "quit": "Desktop-Pet beenden",
       "agentHint": "Zuerst in den Einstellungen einen Agent aktivieren und verbinden",
-      "resetPosition": "Position zurücksetzen"
+      "resetPosition": "Position zurücksetzen",
+      "modelNoChatHint": "Das lokale Modell spricht nur; für Chat einen Agenten verbinden"
     },
     "basic": {
       "sectionAppearance": "Aussehen und Animation",
@@ -4112,7 +4113,15 @@
         "7": "Bis zur nächsten Zeile"
       },
       "autoStart": "Beim Start automatisch anzeigen",
-      "autoStartHint": "Auch deaktiviert lässt es sich über die Startkarte oder Einstellungen manuell anzeigen"
+      "autoStartHint": "Auch deaktiviert lässt es sich über die Startkarte oder Einstellungen manuell anzeigen",
+      "gpuEnabled": "GPU-Inferenz verwenden",
+      "gpuEnabledHint": "Deaktiviert: CPU-Inferenz (langsamer)",
+      "publicInfo": "Wetter & Nachrichten",
+      "foregroundEnabled": "Modell darf Vordergrund lesen",
+      "chatLogAll": "Gesamten Chatverlauf anzeigen",
+      "sectionAgent": "Agent-Verhalten",
+      "agentClick": "Agent bei Klick benachrichtigen",
+      "agentDrag": "Agent beim Ziehen-Ende benachrichtigen"
     }
   }
 }

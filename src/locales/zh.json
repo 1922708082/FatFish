@@ -4060,7 +4060,8 @@
       "restart": "重启桌宠",
       "quit": "退出桌宠",
       "agentHint": "先在设置里启用并连接 Agent",
-      "resetPosition": "重置位置"
+      "resetPosition": "重置位置",
+      "modelNoChatHint": "本地模型只负责说话，对话需要先启用并连接 Agent"
     },
     "basic": {
       "sectionAppearance": "外观与动作",
@@ -4112,7 +4113,15 @@
         "7": "直到下一句"
       },
       "autoStart": "启动 FatFish 时自动显示桌宠",
-      "autoStartHint": "关闭后仍可从首页卡片或设置里手动显示"
+      "autoStartHint": "关闭后仍可从首页卡片或设置里手动显示",
+      "gpuEnabled": "使用 GPU 推理",
+      "gpuEnabledHint": "关闭后使用 CPU 推理，速度较慢",
+      "publicInfo": "天气与新闻",
+      "foregroundEnabled": "允许模型读取前台内容",
+      "chatLogAll": "显示全部聊天记录",
+      "sectionAgent": "Agent 行为",
+      "agentClick": "点击时通知 Agent",
+      "agentDrag": "拖动结束时通知 Agent"
     }
   }
 }
