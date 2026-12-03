@@ -3925,6 +3925,22 @@
   },
   "desktopPet": {
     "title": "桌面寵物",
+    "runtime": {
+      "title": "桌寵執行階段",
+      "installed": "已安裝",
+      "notInstalled": "未安裝",
+      "version": "版本 {{version}}",
+      "missingHint": "桌寵執行階段不再內建於安裝包。首次使用需下載約 {{size}} 的執行階段，下載後自動解壓，之後無需重複下載。",
+      "stageDownloading": "正在下載 {{percent}}%",
+      "stageVerifying": "正在校驗檔案…",
+      "stageExtracting": "正在解壓執行階段…",
+      "done": "下載完成",
+      "failed": "下載失敗：{{error}}",
+      "cancel": "取消下載",
+      "download": "下載執行階段",
+      "redownload": "重新下載",
+      "importZip": "匯入 zip"
+    },
     "selectPlaceholder": "請選擇",
     "common": {
       "confirm": "確定"
@@ -3933,6 +3949,7 @@
       "subtitleHidden": "桌寵已隱藏 · 點選設定還原",
       "subtitleConnected": "已連線 · v{{version}}",
       "subtitleDisconnected": "執行環境未連線 · 點選設定",
+      "runtimeMissing": "執行環境未安裝 · 點擊安裝",
       "modelNotInstalled": "模型未安裝",
       "modelReady": "模型已就緒",
       "modelDownloading": "模型下載中",
@@ -3959,6 +3976,7 @@
     },
     "model": {
       "notConnectedHint": "桌寵執行環境尚未連線。Phase 3 會自動啟動，現在也可在「連線」頁手動填寫測試引數。",
+      "noSource": "沒有可用的模型下載來源",
       "localModel": "本機模型",
       "runtimeVersion": "執行環境版本 {{version}}",
       "available": "可用",

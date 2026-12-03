@@ -3925,6 +3925,22 @@
   },
   "desktopPet": {
     "title": "Desktop Pet",
+    "runtime": {
+      "title": "Pet runtime",
+      "installed": "Installed",
+      "notInstalled": "Not installed",
+      "version": "Version {{version}}",
+      "missingHint": "The pet runtime is no longer bundled with the installer. Download it (about {{size}}) on first use; it is extracted automatically and kept for later.",
+      "stageDownloading": "Downloading {{percent}}%",
+      "stageVerifying": "Verifying files…",
+      "stageExtracting": "Extracting runtime…",
+      "done": "Download complete",
+      "failed": "Download failed: {{error}}",
+      "cancel": "Cancel download",
+      "download": "Download runtime",
+      "redownload": "Download again",
+      "importZip": "Import zip"
+    },
     "selectPlaceholder": "Select",
     "common": {
       "confirm": "OK"
@@ -3933,6 +3949,7 @@
       "subtitleHidden": "Pet is hidden · Open settings to restore",
       "subtitleConnected": "Connected · v{{version}}",
       "subtitleDisconnected": "Runtime not connected · Open settings",
+      "runtimeMissing": "Runtime not installed · Click to install",
       "modelNotInstalled": "Model not installed",
       "modelReady": "Model ready",
       "modelDownloading": "Model downloading",
@@ -3959,6 +3976,7 @@
     },
     "model": {
       "notConnectedHint": "The pet runtime is not connected. Phase 3 starts it automatically; you can also enter manual parameters on the Connection tab.",
+      "noSource": "No model download source is available",
       "localModel": "Local model",
       "runtimeVersion": "Runtime version {{version}}",
       "available": "Available",

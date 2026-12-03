@@ -50,26 +50,9 @@ Copy-DirIfExists $monitorDir "monitor" "monitor/*" | Out-Null
 # 3. 应用资源
 Copy-DirIfExists (Join-Path $Root "src-tauri\resources") "resources" "resources/*" | Out-Null
 
-# 3.1 桌宠运行时（内置，含 Agent/MCP 桥 BigBlueFish.Mcp.exe）
-$petRuntime = Join-Path $Root "release\pet-runtime"
-if (-not (Test-Path (Join-Path $petRuntime "BigBlueFish.exe"))) {
-    throw "未找到桌宠运行时 release\pet-runtime\BigBlueFish.exe，请先同步运行时目录"
-}
-if (-not (Test-Path (Join-Path $petRuntime "BigBlueFish.Mcp.exe"))) {
-    throw "桌宠运行时缺少 BigBlueFish.Mcp.exe，Agent/MCP 将不可用"
-}
-Copy-DirIfExists $petRuntime "pet-runtime" "pet-runtime/*" | Out-Null
-
-# 不把用户模型、设置、缓存、Agent 工作区和日志打进安装包
-$payloadPetRuntime = Join-Path $TempDir "pet-runtime"
-foreach ($relative in @("data\models", "data\agent", "data\cache", "data\logs")) {
-    Remove-Item (Join-Path $payloadPetRuntime $relative) -Recurse -Force -ErrorAction SilentlyContinue
-}
-$payloadData = Join-Path $payloadPetRuntime "data"
-if (Test-Path $payloadData) {
-    Get-ChildItem $payloadData -File -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
-}
-New-Item -ItemType Directory -Path $payloadData -Force | Out-Null
+# 3.1 桌宠运行时不再打进安装包：首次使用时由主程序从 GitHub Release 下载，
+# 解压到 %LOCALAPPDATA%\FatFish\pet-runtime（见 src-tauri/src/pet/runtime_install.rs）。
+Write-Host "  [SKIP] pet-runtime（改为首次使用下载）" -ForegroundColor Yellow
 
 # 4. 电源方案
 Copy-DirIfExists (Join-Path $Root "power-plans") "power-plans" "power-plans/*" | Out-Null
@@ -141,9 +124,7 @@ try {
     $required = @(
         "fatfish.exe",
         $UninstallerExeName,
-        "monitor/FatFishMonitor.exe",
-        "pet-runtime/BigBlueFish.exe",
-        "pet-runtime/BigBlueFish.Mcp.exe"
+        "monitor/FatFishMonitor.exe"
     )
     foreach ($r in $required) {
         if ($names -notcontains $r) {

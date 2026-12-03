@@ -3925,6 +3925,22 @@
   },
   "desktopPet": {
     "title": "Desktop-Pet",
+    "runtime": {
+      "title": "Desktop-Pet-Runtime",
+      "installed": "Installiert",
+      "notInstalled": "Nicht installiert",
+      "version": "Version {{version}}",
+      "missingHint": "Die Desktop-Pet-Runtime ist nicht mehr im Installer enthalten. Beim ersten Einsatz werden ca. {{size}} heruntergeladen und automatisch entpackt.",
+      "stageDownloading": "Download {{percent}} %",
+      "stageVerifying": "Dateien werden geprüft…",
+      "stageExtracting": "Runtime wird entpackt…",
+      "done": "Download abgeschlossen",
+      "failed": "Download fehlgeschlagen: {{error}}",
+      "cancel": "Download abbrechen",
+      "download": "Runtime herunterladen",
+      "redownload": "Erneut herunterladen",
+      "importZip": "Zip importieren"
+    },
     "selectPlaceholder": "Bitte auswählen",
     "common": {
       "confirm": "OK"
@@ -3933,6 +3949,7 @@
       "subtitleHidden": "Desktop-Pet ausgeblendet · Einstellungen zum Wiederherstellen öffnen",
       "subtitleConnected": "Verbunden · v{{version}}",
       "subtitleDisconnected": "Laufzeit nicht verbunden · Einstellungen öffnen",
+      "runtimeMissing": "Runtime nicht installiert · Zum Installieren klicken",
       "modelNotInstalled": "Modell nicht installiert",
       "modelReady": "Modell bereit",
       "modelDownloading": "Modell wird heruntergeladen",
@@ -3959,6 +3976,7 @@
     },
     "model": {
       "notConnectedHint": "Die Desktop-Pet-Laufzeit ist noch nicht verbunden. Phase 3 startet sie automatisch; alternativ können Sie auf der Registerkarte „Verbindung“ manuelle Parameter eingeben.",
+      "noSource": "Keine Download-Quelle für Modelle verfügbar",
       "localModel": "Lokales Modell",
       "runtimeVersion": "Laufzeitversion {{version}}",
       "available": "Verfügbar",

@@ -25,3 +25,37 @@ export function startPetRuntime(runtimePath?: string): Promise<PetRuntimeStatus>
 export function stopPetRuntime(): Promise<void> {
   return invoke<void>("pet_runtime_stop");
 }
+
+export interface PetRuntimeInstallState {
+  installed: boolean;
+  /** local = 已下载到用户目录；bundled = 旧版安装包自带；missing = 未安装 */
+  source: "local" | "bundled" | "missing";
+  version: string | null;
+  path: string;
+  downloadUrl: string;
+  archiveSize: number;
+}
+
+export interface PetRuntimeProgress {
+  /** downloading | verifying | extracting | done | error */
+  stage: "downloading" | "verifying" | "extracting" | "done" | "error";
+  downloaded: number;
+  total: number;
+  percent: number;
+}
+
+export function getPetRuntimeInstallState(): Promise<PetRuntimeInstallState> {
+  return invoke<PetRuntimeInstallState>("pet_runtime_install_state");
+}
+
+export function downloadPetRuntime(): Promise<void> {
+  return invoke<void>("pet_runtime_download");
+}
+
+export function cancelPetRuntimeDownload(): Promise<void> {
+  return invoke<void>("pet_runtime_download_cancel");
+}
+
+export function importPetRuntimeZip(path: string): Promise<void> {
+  return invoke<void>("pet_runtime_import_zip", { path });
+}

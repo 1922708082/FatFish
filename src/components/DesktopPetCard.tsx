@@ -13,7 +13,7 @@ import {
   loadPetRuntimeConfig,
   type PetRuntimeConfig,
 } from "@/lib/pet/runtime-config";
-import { getPetRuntimeStatus, startPetRuntime } from "@/lib/pet/runtime";
+import { getPetRuntimeStatus, getPetRuntimeInstallState, startPetRuntime } from "@/lib/pet/runtime";
 
 /** Phase 3 起自动启动运行时；运行时不存在时优雅回退为未连接。 */
 export const SHOW_DESKTOP_PET_CARD = true;
@@ -40,6 +40,7 @@ export function DesktopPetCard() {
   const [hidden, setHidden] = useState(false);
   const [prefHidden, setPrefHidden] = useState(loadPetHiddenPreference);
   const [model, setModel] = useState<PetModelStatus | null>(null);
+  const [runtimeMissing, setRuntimeMissing] = useState(false);
 
   useEffect(() => {
     configRef.current = config;
@@ -83,6 +84,12 @@ export function DesktopPetCard() {
             active = { pipeName: runtime.pipeName, token: runtime.token };
           } else if (!startTried) {
             startTried = true;
+            // 运行时不再内置在安装包里，未安装时提示用户下载，避免反复启动失败
+            const install = await getPetRuntimeInstallState().catch(() => null);
+            if (install && !install.installed) {
+              if (!cancelled) setRuntimeMissing(true);
+              return;
+            }
             // 游戏模式下不自动拉起桌宠
             const gameStatus = await invoke<{ active?: boolean }>("game_mode_get_status").catch(
               () => null
@@ -124,6 +131,7 @@ export function DesktopPetCard() {
         const hello = await probePetManagement(active.pipeName, active.token);
         if (cancelled) return;
         setConnected(true);
+        setRuntimeMissing(false);
         setVersion(hello.appVersion);
         setHidden(hello.status?.hidden === true);
         const status = await getPetModelStatus(active.pipeName, active.token);
@@ -148,13 +156,15 @@ export function DesktopPetCard() {
     };
   }, []);
 
-  const subtitle = connected
-    ? hidden
-      ? t("desktopPet.card.subtitleHidden")
-      : t("desktopPet.card.subtitleConnected", { version: version || "?" })
-    : prefHidden
-      ? t("desktopPet.card.subtitleDisabled")
-      : t("desktopPet.card.subtitleDisconnected");
+  const subtitle = runtimeMissing && !connected
+    ? t("desktopPet.card.runtimeMissing")
+    : connected
+      ? hidden
+        ? t("desktopPet.card.subtitleHidden")
+        : t("desktopPet.card.subtitleConnected", { version: version || "?" })
+      : prefHidden
+        ? t("desktopPet.card.subtitleDisabled")
+        : t("desktopPet.card.subtitleDisconnected");
 
   let modelText = t("desktopPet.card.modelNotInstalled");
   if (model?.available) {

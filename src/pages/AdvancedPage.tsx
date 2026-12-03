@@ -29,6 +29,9 @@ import { LiquidGlassCard } from "@/components/special/liquid-glass-card";
 import { ThemeSwitch } from "@/components/special/theme-switch";
 import { PawnioInstallModal } from "@/components/PawnioInstallModal";
 import { IS_STORE_BUILD } from "@/lib/build-flags";
+import { PetModelInstaller } from "@/components/desktop-pet/PetModelInstaller";
+import { PetRuntimeInstaller } from "@/components/desktop-pet/PetRuntimeInstaller";
+import { startPetRuntime } from "@/lib/pet/runtime";
 import { store } from "@/lib/store";
 import { useMusicStore } from "@/stores/music-store";
 import {
@@ -425,6 +428,15 @@ export default function AdvancedPage() {
                 </Button>
               )}
             </HStack>
+            <Divider borderColor={dividerColor} />
+            <VStack align="stretch" spacing={4}>
+              <PetRuntimeInstaller
+                onInstalled={() => {
+                  void startPetRuntime().catch(() => undefined);
+                }}
+              />
+              <PetModelInstaller />
+            </VStack>
           </VStack>
         </LiquidGlassCard>
       )}

@@ -3925,6 +3925,22 @@
   },
   "desktopPet": {
     "title": "Mascotte de bureau",
+    "runtime": {
+      "title": "Runtime de la mascotte",
+      "installed": "Installé",
+      "notInstalled": "Non installé",
+      "version": "Version {{version}}",
+      "missingHint": "Le runtime de la mascotte n'est plus inclus dans l'installateur. Téléchargez-le (environ {{size}}) à la première utilisation ; il est extrait automatiquement.",
+      "stageDownloading": "Téléchargement {{percent}} %",
+      "stageVerifying": "Vérification des fichiers…",
+      "stageExtracting": "Extraction du runtime…",
+      "done": "Téléchargement terminé",
+      "failed": "Échec du téléchargement : {{error}}",
+      "cancel": "Annuler le téléchargement",
+      "download": "Télécharger le runtime",
+      "redownload": "Retélécharger",
+      "importZip": "Importer un zip"
+    },
     "selectPlaceholder": "Sélectionner",
     "common": {
       "confirm": "OK"
@@ -3933,6 +3949,7 @@
       "subtitleHidden": "Mascotte masquée · Ouvrez les paramètres pour la restaurer",
       "subtitleConnected": "Connecté · v{{version}}",
       "subtitleDisconnected": "Runtime non connecté · Ouvrir les paramètres",
+      "runtimeMissing": "Runtime non installé · Cliquez pour installer",
       "modelNotInstalled": "Modèle non installé",
       "modelReady": "Modèle prêt",
       "modelDownloading": "Téléchargement du modèle",
@@ -3959,6 +3976,7 @@
     },
     "model": {
       "notConnectedHint": "Le runtime de la mascotte n'est pas connecté. La phase 3 le démarrera automatiquement ; vous pouvez aussi saisir les paramètres manuellement dans l'onglet « Connexion ».",
+      "noSource": "Aucune source de téléchargement de modèle disponible",
       "localModel": "Modèle local",
       "runtimeVersion": "Version du runtime {{version}}",
       "available": "Disponible",

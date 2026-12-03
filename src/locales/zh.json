@@ -3925,6 +3925,22 @@
   "filterDisabledDegraded": "滤镜已关闭（降级清除：未能恢复原有校色）",
   "desktopPet": {
     "title": "桌面宠物",
+    "runtime": {
+      "title": "桌宠运行时",
+      "installed": "已安装",
+      "notInstalled": "未安装",
+      "version": "版本 {{version}}",
+      "missingHint": "桌宠运行时不再内置在安装包中。首次使用需下载约 {{size}} 的运行时，下载后自动解压，之后无需重复下载。",
+      "stageDownloading": "正在下载 {{percent}}%",
+      "stageVerifying": "正在校验文件…",
+      "stageExtracting": "正在解压运行时…",
+      "done": "下载完成",
+      "failed": "下载失败：{{error}}",
+      "cancel": "取消下载",
+      "download": "下载运行时",
+      "redownload": "重新下载",
+      "importZip": "导入 zip"
+    },
     "selectPlaceholder": "请选择",
     "common": {
       "confirm": "确定"
@@ -3933,6 +3949,7 @@
       "subtitleHidden": "桌宠已隐藏 · 点击设置恢复",
       "subtitleConnected": "已连接 · v{{version}}",
       "subtitleDisconnected": "运行时未接入 · 点击设置",
+      "runtimeMissing": "运行时未安装 · 点击安装",
       "modelNotInstalled": "模型未安装",
       "modelReady": "模型已就绪",
       "modelDownloading": "模型下载中",
@@ -3959,6 +3976,7 @@
     },
     "model": {
       "notConnectedHint": "桌宠运行时尚未连接。Phase 3 会自动启动运行时，现在可在「连接」页手动填写联调参数。",
+      "noSource": "没有可用的模型下载源",
       "localModel": "本地模型",
       "runtimeVersion": "运行时版本 {{version}}",
       "available": "可用",

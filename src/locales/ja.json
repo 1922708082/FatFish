@@ -3925,6 +3925,22 @@
   },
   "desktopPet": {
     "title": "デスクトップペット",
+    "runtime": {
+      "title": "ペットランタイム",
+      "installed": "インストール済み",
+      "notInstalled": "未インストール",
+      "version": "バージョン {{version}}",
+      "missingHint": "ペットランタイムはインストーラーに含まれなくなりました。初回利用時に約 {{size}} をダウンロードし、自動的に展開されます。",
+      "stageDownloading": "ダウンロード中 {{percent}}%",
+      "stageVerifying": "ファイルを検証中…",
+      "stageExtracting": "ランタイムを展開中…",
+      "done": "ダウンロード完了",
+      "failed": "ダウンロードに失敗しました：{{error}}",
+      "cancel": "ダウンロードを中止",
+      "download": "ランタイムをダウンロード",
+      "redownload": "再ダウンロード",
+      "importZip": "zip をインポート"
+    },
     "selectPlaceholder": "選択してください",
     "common": {
       "confirm": "OK"
@@ -3933,6 +3949,7 @@
       "subtitleHidden": "ペットは非表示 · 設定から復元できます",
       "subtitleConnected": "接続済み · v{{version}}",
       "subtitleDisconnected": "ランタイム未接続 · 設定を開く",
+      "runtimeMissing": "ランタイム未インストール · クリックして導入",
       "modelNotInstalled": "モデル未インストール",
       "modelReady": "モデル準備完了",
       "modelDownloading": "モデルをダウンロード中",
@@ -3959,6 +3976,7 @@
     },
     "model": {
       "notConnectedHint": "ペットのランタイムは未接続です。Phase 3 ではランタイムが自動で起動します。現在は「接続」タブで接続テスト用のパラメータを手動で入力できます。",
+      "noSource": "利用可能なモデルのダウンロード元がありません",
       "localModel": "ローカルモデル",
       "runtimeVersion": "ランタイムバージョン {{version}}",
       "available": "利用可能",

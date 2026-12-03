@@ -103,7 +103,7 @@
           <h1>更新日志</h1>
           <p class="lead">版本号遵循语义化版本，发布说明自动同步自 GitHub Releases，并记录于 <code>MODIFICATIONS.md</code>。</p>
           <div class="docs-meta">
-            <span class="pill" data-latest-version>当前版本 v0.0.3</span>
+            <span class="pill" data-latest-version>当前版本 v0.0.4</span>
             <span class="pill">自动同步 GitHub Releases</span>
             <span class="pill">AGPL-3.0</span>
           </div>
@@ -114,6 +114,26 @@
         <div class="container">
           <div class="timeline" data-changelog>
             <article class="timeline-item reveal">
+              <span class="timeline-dot"></span>
+              <div class="timeline-card">
+                <div class="timeline-head">
+                  <h2>v0.0.4</h2>
+                  <span class="tag">安装修复</span>
+                  <span class="timeline-date">2026-12-03</span>
+                </div>
+                <p class="timeline-summary">修复安装包解压中断，并把桌宠运行时改为按需下载，安装包从 633 MB 降到约 64 MB。</p>
+                <ul>
+                  <li>修复安装到 70% 时报「目录名称无效 (os error 267)」：载荷中反斜杠结尾的目录条目被当成文件创建。</li>
+                  <li>桌宠运行时不再内置，首次使用时在桌面宠物设置里一键下载（约 510 MB），支持断点续传与 SHA-256 校验。</li>
+                  <li>运行时解压到用户目录，更新软件无需重复下载；也可手动导入运行时 zip。</li>
+                  <li>桌宠运行时与模型下载入口移到「设置 → 高级」的驱动卡片内。</li>
+                  <li>求 Star 弹窗改为随机第 1–10 次启动触发，标题显示实际启动次数。</li>
+                  <li>版本号统一为 <code>0.0.4</code>；0.0.3 已安装用户无需重装。</li>
+                </ul>
+              </div>
+            </article>
+
+            <article class="timeline-item reveal" data-delay="60">
               <span class="timeline-dot"></span>
               <div class="timeline-card">
                 <div class="timeline-head">

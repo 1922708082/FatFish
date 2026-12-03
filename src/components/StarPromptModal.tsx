@@ -17,22 +17,54 @@ import { useThemeColor } from "@/contexts/theme-color-context";
 // 项目仓库地址由构建期环境变量注入；留空则完全不弹出求 Star 提示
 const REPO_URL = import.meta.env.VITE_PROJECT_REPO ?? "https://github.com/1922708082/FatFish";
 const STORE_KEY = "nexbox_star_prompt";
-/** 「算惹吧...」的冷却期：7 天后再问一次 */
-const LATER_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000;
+const LAUNCH_KEY = "fatfish_launch_stats";
 
 interface StarPromptRecord {
   action: "done" | "later";
   at: number;
 }
 
+interface LaunchStats {
+  count: number;
+  /** 下一次弹窗的启动次数阈值（首次在 1-10 之间随机） */
+  threshold: number;
+}
+
+function randomInt(min: number, max: number) {
+  return min + Math.floor(Math.random() * (max - min + 1));
+}
+
+async function readJson<T>(key: string): Promise<T | null> {
+  try {
+    let raw = await store.get<string>(key);
+    if (!raw) raw = localStorage.getItem(key);
+    if (!raw) return null;
+    return JSON.parse(raw) as T;
+  } catch {
+    return null;
+  }
+}
+
+async function writeJson(key: string, value: unknown) {
+  try {
+    const raw = JSON.stringify(value);
+    localStorage.setItem(key, raw);
+    await store.set(key, raw);
+    await store.save();
+  } catch {
+    /* 存储失败仅影响下次是否再弹，不打断关闭流程 */
+  }
+}
+
 /**
  * 开屏求 Star 弹窗：
- *   「好滴~」→ 打开 GitHub 仓库并永久不再弹；
- *   「算惹吧...」→ 7 天冷却后再弹一次。
- * 记忆与 ImportantAnnouncementModal 同一套模式：tauri store 为主、localStorage 兜底。
+ *   前 N 次启动不打扰，达到随机阈值（1-10）后才弹；
+ *   「去点 Star」→ 打开 GitHub 仓库并永久不再弹；
+ *   「下次再说」→ 再随机 5-15 次启动后重试。
  */
 export function StarPromptModal() {
   const [isOpen, setIsOpen] = useState(false);
+  const [launchCount, setLaunchCount] = useState(0);
   const { config } = useThemeColor();
   const primaryColor = config.primaryColor;
 
@@ -44,48 +76,42 @@ export function StarPromptModal() {
   useEffect(() => {
     if (!REPO_URL) return;
     let disposed = false;
+
     const check = async () => {
-      try {
-        let raw = await store.get<string>(STORE_KEY);
-        if (!raw) raw = localStorage.getItem(STORE_KEY);
-        if (raw) {
-          const rec = JSON.parse(raw) as StarPromptRecord;
-          if (rec.action === "done") return;
-          if (
-            rec.action === "later" &&
-            typeof rec.at === "number" &&
-            Date.now() - rec.at < LATER_COOLDOWN_MS
-          ) {
-            return;
-          }
-        }
-        if (!disposed) setIsOpen(true);
-      } catch {
-        /* 记录损坏按「从未点过」处理，正常弹出 */
-        if (!disposed) setIsOpen(true);
+      const record = await readJson<StarPromptRecord>(STORE_KEY);
+      if (record?.action === "done") return;
+
+      const stats = (await readJson<LaunchStats>(LAUNCH_KEY)) ?? {
+        count: 0,
+        threshold: randomInt(1, 10),
+      };
+      const count = (Number.isFinite(stats.count) ? stats.count : 0) + 1;
+      const threshold =
+        Number.isFinite(stats.threshold) && stats.threshold > 0
+          ? stats.threshold
+          : randomInt(1, 10);
+
+      if (count >= threshold) {
+        // 弹出即重置本轮计数，下一轮重新随机 1-10 次
+        await writeJson(LAUNCH_KEY, { count: 0, threshold: randomInt(1, 10) } satisfies LaunchStats);
+        if (disposed) return;
+        setLaunchCount(count);
+        setIsOpen(true);
+        return;
       }
+
+      await writeJson(LAUNCH_KEY, { count, threshold } satisfies LaunchStats);
     };
-    // 进主页立即弹，不设延迟
+
     void check();
     return () => {
       disposed = true;
     };
   }, []);
 
-  const mark = async (action: "done" | "later") => {
-    try {
-      const payload = JSON.stringify({ action, at: Date.now() } satisfies StarPromptRecord);
-      localStorage.setItem(STORE_KEY, payload);
-      await store.set(STORE_KEY, payload);
-      await store.save();
-    } catch {
-      /* 存储失败仅影响下次是否再弹，不打断关闭流程 */
-    }
-  };
-
   const handleOk = async () => {
     setIsOpen(false);
-    void mark("done");
+    await writeJson(STORE_KEY, { action: "done", at: Date.now() } satisfies StarPromptRecord);
     try {
       const { openUrl } = await import("@tauri-apps/plugin-opener");
       await openUrl(REPO_URL);
@@ -95,14 +121,14 @@ export function StarPromptModal() {
   };
 
   const handleLater = () => {
+    // 计数已在弹出时清零，关闭即可，下一轮重新累计
     setIsOpen(false);
-    void mark("later");
   };
 
   if (!REPO_URL) return null;
 
   return (
-    <Modal isOpen={isOpen} onClose={handleLater} isCentered>
+    <Modal isOpen={isOpen} onClose={() => void handleLater()} isCentered>
       <ModalOverlay />
       <ModalContent
         bg={modalBg}
@@ -114,26 +140,26 @@ export function StarPromptModal() {
         <ModalBody p={0}>
           <Image src="/Star.png" alt="Starred" w="100%" display="block" />
           <VStack spacing={1} px={5} pt={4} pb={2}>
-            <Text fontWeight="bold" fontSize="lg" color={titleColor}>
-              为我们的开源项目点一个Star叭 qwq
+            <Text fontWeight="bold" fontSize="lg" color={titleColor} textAlign="center">
+              你已经第 {launchCount} 次打开小肥鱼啦
             </Text>
             <Text fontSize="sm" color={subLabelColor} textAlign="center">
-              小肥鱼持续免费开源，这一个星标对我滴帮助很大。
+              小肥鱼一直免费开源，也没有广告。一个 Star 就是最实在的支持，点一下叭 qwq
             </Text>
           </VStack>
         </ModalBody>
         <ModalFooter gap={3}>
-          <Button variant="ghost" onClick={handleLater}>
-            算惹吧...
+          <Button variant="ghost" onClick={() => void handleLater()}>
+            下次再说
           </Button>
           <Button
             bg={primaryColor}
             color="white"
             _hover={{ filter: "brightness(0.88)" }}
             _active={{ filter: "brightness(0.8)" }}
-            onClick={handleOk}
+            onClick={() => void handleOk()}
           >
-            好滴~
+            去点 Star
           </Button>
         </ModalFooter>
       </ModalContent>

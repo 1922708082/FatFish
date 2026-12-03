@@ -1,6 +1,7 @@
 ﻿use mslnk::ShellLink;
 use serde::Serialize;
 use std::fs;
+use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -80,8 +81,80 @@ pub struct FileEntry {
     size: u64,
 }
 
-/// Embedded payload ZIP (created by build.ps1 staging step)
-const PAYLOAD_ZIP: &[u8] = include_bytes!("../payload.zip");
+/// 载荷以「zip 字节 + u64 长度 + 8 字节魔数」的形式追加在安装器 exe 末尾，
+/// 由 build-installer.ps1 在构建后写入，避免把 600MB+ 数据编译进二进制。
+const PAYLOAD_TRAILER_LEN: u64 = 16;
+const PAYLOAD_MAGIC: &[u8; 8] = b"FFPAYLD1";
+
+/// 只暴露 exe 内载荷区段的读写器，供 zip 解析按偏移读取
+struct PayloadSection {
+    file: fs::File,
+    start: u64,
+    len: u64,
+    pos: u64,
+}
+
+impl Read for PayloadSection {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        if self.pos >= self.len || buf.is_empty() {
+            return Ok(0);
+        }
+        let remaining = (self.len - self.pos) as usize;
+        let want = remaining.min(buf.len());
+        self.file.seek(SeekFrom::Start(self.start + self.pos))?;
+        let n = self.file.read(&mut buf[..want])?;
+        self.pos += n as u64;
+        Ok(n)
+    }
+}
+
+impl Seek for PayloadSection {
+    fn seek(&mut self, pos: SeekFrom) -> std::io::Result<u64> {
+        let target = match pos {
+            SeekFrom::Start(p) => p as i64,
+            SeekFrom::End(p) => self.len as i64 + p,
+            SeekFrom::Current(p) => self.pos as i64 + p,
+        };
+        if target < 0 {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                "载荷区段定位越界",
+            ));
+        }
+        self.pos = target as u64;
+        Ok(self.pos)
+    }
+}
+
+fn payload_section() -> Result<PayloadSection, String> {
+    let exe_path = std::env::current_exe().map_err(|e| format!("无法定位安装程序: {}", e))?;
+    let mut file = fs::File::open(&exe_path).map_err(|e| format!("无法打开安装程序: {}", e))?;
+    let total = file
+        .metadata()
+        .map_err(|e| format!("无法读取安装程序大小: {}", e))?
+        .len();
+    if total < PAYLOAD_TRAILER_LEN {
+        return Err("安装包缺少载荷，请重新下载完整安装包".to_string());
+    }
+    file.seek(SeekFrom::End(-(PAYLOAD_TRAILER_LEN as i64)))
+        .map_err(|e| format!("无法读取载荷尾部: {}", e))?;
+    let mut trailer = [0u8; PAYLOAD_TRAILER_LEN as usize];
+    file.read_exact(&mut trailer)
+        .map_err(|e| format!("无法读取载荷尾部: {}", e))?;
+    if &trailer[8..16] != PAYLOAD_MAGIC {
+        return Err("安装包缺少载荷，请重新下载完整安装包".to_string());
+    }
+    let len = u64::from_le_bytes(trailer[0..8].try_into().unwrap());
+    if len == 0 || len + PAYLOAD_TRAILER_LEN > total {
+        return Err("安装包载荷长度异常，请重新下载完整安装包".to_string());
+    }
+    Ok(PayloadSection {
+        start: total - PAYLOAD_TRAILER_LEN - len,
+        len,
+        pos: 0,
+        file,
+    })
+}
 
 /// 从注册表读取已安装 FatFish 的路径（用于更新场景）
 fn get_existing_install_path() -> Option<String> {
@@ -199,16 +272,17 @@ pub fn get_app_version() -> String {
 
 #[tauri::command]
 pub fn get_resource_files() -> Result<Vec<FileEntry>, String> {
-    let cursor = std::io::Cursor::new(PAYLOAD_ZIP);
+    let payload = payload_section()?;
     let mut archive =
-        zip::ZipArchive::new(cursor).map_err(|e| format!("无法读取安装包: {}", e))?;
+        zip::ZipArchive::new(payload).map_err(|e| format!("无法读取安装包: {}", e))?;
 
     let mut files = Vec::new();
     for i in 0..archive.len() {
         let file = archive.by_index(i).map_err(|e| format!("读取文件失败: {}", e))?;
-        if !file.name().ends_with('/') {
+        let name = file.name().replace('\\', "/");
+        if !is_directory_entry(&name, file.is_dir()) {
             files.push(FileEntry {
-                relative_path: file.name().to_string(),
+                relative_path: name,
                 size: file.size(),
             });
         }
@@ -306,19 +380,24 @@ pub fn launch_installed_app(target_dir: String) -> Result<(), String> {
 // === Payload extraction ===
 
 fn extract_payload(target_dir: &Path) -> Result<(), String> {
-    let cursor = std::io::Cursor::new(PAYLOAD_ZIP);
+    let payload = payload_section()?;
     let mut archive =
-        zip::ZipArchive::new(cursor).map_err(|e| format!("无法读取安装包: {}", e))?;
+        zip::ZipArchive::new(payload).map_err(|e| format!("无法读取安装包: {}", e))?;
 
     for i in 0..archive.len() {
         let mut file = archive
             .by_index(i)
             .map_err(|e| format!("读取文件失败: {}", e))?;
 
-        let name = file.name().to_string();
+        // .NET Framework 的 CreateFromDirectory 会用反斜杠写条目名，目录条目也会以反斜杠结尾；
+        // 统一成正斜杠后再判断，避免把目录条目当成文件创建（os error 267）。
+        let name = file.name().replace('\\', "/");
+        if name.is_empty() {
+            continue;
+        }
         let outpath = target_dir.join(&name);
 
-        if name.ends_with('/') {
+        if is_directory_entry(&name, file.is_dir()) {
             fs::create_dir_all(&outpath)
                 .map_err(|e| format!("无法创建目录 {}: {}", outpath.display(), e))?;
         } else {
@@ -334,6 +413,30 @@ fn extract_payload(target_dir: &Path) -> Result<(), String> {
     }
 
     Ok(())
+}
+
+/// 判断载荷条目是否为目录：zip 属性标记为目录，或名称以 `/` 结尾（已统一分隔符）
+fn is_directory_entry(name: &str, is_dir: bool) -> bool {
+    is_dir || name.ends_with('/')
+}
+
+#[cfg(test)]
+mod extract_tests {
+    use super::is_directory_entry;
+
+    #[test]
+    fn detects_directory_entries() {
+        assert!(is_directory_entry("pet-runtime/data/", false));
+        assert!(is_directory_entry("pet-runtime/data/", true));
+        assert!(!is_directory_entry("pet-runtime/data/weather.json", false));
+        assert!(!is_directory_entry("fatfish.exe", false));
+    }
+
+    #[test]
+    fn backslash_entries_are_normalized_before_check() {
+        let name = "pet-runtime\\data\\".replace('\\', "/");
+        assert!(is_directory_entry(&name, false));
+    }
 }
 
 // === Shortcut creation via native Windows IShellLink API ===

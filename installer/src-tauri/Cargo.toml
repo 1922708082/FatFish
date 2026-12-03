@@ -1,13 +1,15 @@
 [package]
 name = "fatfish-setup"
-version = "0.0.3"
+version = "0.0.4"
 description = "FatFish Setup"
 authors = ["MuLiu_SaMa", "FatFish contributors"]
 edition = "2021"
 
 [lib]
 name = "fatfish_setup_lib"
-crate-type = ["staticlib", "cdylib", "rlib"]
+# 载荷是 600MB+ 的静态字节数组，桌面端只需要 rlib（bin 链接用）；
+# 同时产出 staticlib/cdylib 会让 LLVM 把同一份数据重复代码生成，构建时内存耗尽。
+crate-type = ["rlib"]
 
 [profile.release]
 lto = true
