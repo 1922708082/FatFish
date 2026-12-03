@@ -1,4 +1,4 @@
-import { Box, HStack, Image, Text, VStack, useColorModeValue, useDisclosure } from "@chakra-ui/react";
+import { Badge, Box, HStack, Image, Text, VStack, useColorModeValue, useDisclosure } from "@chakra-ui/react";
 import { listen } from "@tauri-apps/api/event";
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useRef, useState } from "react";
@@ -190,9 +190,22 @@ export function DesktopPetCard() {
             />
           </Box>
           <VStack spacing={0} align="start" flex={1} minW={0}>
-            <Text fontSize="sm" fontWeight="bold" noOfLines={1}>
-              {t("desktopPet.title")}
-            </Text>
+            <HStack spacing={1.5} minW={0}>
+              <Text fontSize="sm" fontWeight="bold" noOfLines={1}>
+                {t("desktopPet.title")}
+              </Text>
+              <Badge
+                fontSize="0.55rem"
+                colorScheme="orange"
+                variant="subtle"
+                borderRadius="full"
+                px={1.5}
+                flexShrink={0}
+                data-corner="round"
+              >
+                BETA
+              </Badge>
+            </HStack>
             <Text fontSize="xs" color={connected ? getActiveColor() : mutedText} noOfLines={1}>
               {subtitle}
             </Text>
