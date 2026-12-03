@@ -92,7 +92,12 @@ if (n1, n2, n3) != (1, 1, 1):
     fail(f"hbb_common 配置替换不完整: {n1}/{n2}/{n3}")
 config_rs.write_text(config_text, encoding="utf-8")
 
-# 4. 扫码连接：识别 fatfish-remote://connect?id=..&pwd=..
+# 4. 扫码连接：识别 fatfish-remote:// 链接或手机远程弹窗的共用 JSON 二维码
+replace_once(
+    "flutter/lib/mobile/pages/scan_page.dart",
+    "import 'dart:async';\nimport 'dart:io';",
+    "import 'dart:async';\nimport 'dart:convert';\nimport 'dart:io';",
+)
 replace_once(
     "flutter/lib/mobile/pages/scan_page.dart",
     """    scanSubscription = controller.scannedDataStream.listen((scanData) {
@@ -103,7 +108,7 @@ replace_once(
     """    scanSubscription = controller.scannedDataStream.listen((scanData) {
       if (scanData.code != null) {
         final code = scanData.code!;
-        if (code.startsWith('fatfish-remote://')) {
+        if (code.startsWith('fatfish-remote://') || code.startsWith('{')) {
           handleFatFishQr(code);
         } else {
           showServerSettingFromQr(code);
@@ -118,7 +123,7 @@ replace_once(
         } else {
           showServerSettingFromQr(result.text);
         }""",
-    """        if (result.text.startsWith('fatfish-remote://')) {
+    """        if (result.text.startsWith('fatfish-remote://') || result.text.startsWith('{')) {
           handleFatFishQr(result.text);
         } else if (result.text.startsWith(bind.mainUriPrefixSync())) {
           handleUriLink(uriString: result.text);
@@ -137,12 +142,27 @@ replace_once(
     }
     _fatFishQrHandled = true;
     await controller?.pauseCamera();
-    final uri = Uri.tryParse(data);
-    final id = uri?.queryParameters['id']?.trim() ?? '';
-    final password = uri?.queryParameters['pwd'] ?? '';
-    if (uri == null || id.isEmpty) {
+    var id = '';
+    var password = '';
+    final raw = data.trim();
+    if (raw.startsWith('{')) {
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map) {
+          id = (decoded['rustdesk_id'] ?? '').toString().trim();
+          password = (decoded['rustdesk_pwd'] ?? '').toString();
+        }
+      } catch (_) {}
+    } else {
+      final uri = Uri.tryParse(raw);
+      if (uri != null && uri.scheme == 'fatfish-remote') {
+        id = uri.queryParameters['id']?.trim() ?? '';
+        password = uri.queryParameters['pwd'] ?? '';
+      }
+    }
+    if (id.isEmpty) {
       _fatFishQrHandled = false;
-      showToast('二维码无效');
+      showToast('二维码不包含远程控制信息');
       return;
     }
     final navigator = Navigator.of(context);

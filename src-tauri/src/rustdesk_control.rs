@@ -166,18 +166,37 @@ fn current_id(exe: &Path) -> Option<String> {
     run(exe, &["--get-id"]).ok().and_then(|out| parse_id(&out))
 }
 
+fn build_qr_payload(id: &str, password: Option<&str>) -> String {
+    format!(
+        "fatfish-remote://connect?id={id}&pwd={}&server={SERVER_HOST}&key={}",
+        password.unwrap_or(""),
+        urlencode(SERVER_KEY)
+    )
+}
+
+/// 已安装但没有本地密码记录时（例如旧版本或手动安装过 RustDesk），补生成一个并写入 RustDesk。
+fn ensure_password(exe: &Path) -> Option<String> {
+    let mut state = read_state();
+    if !state.password.is_empty() {
+        return Some(state.password);
+    }
+    let password = generate_password();
+    if run(exe, &["--password", &password]).is_err() {
+        return None;
+    }
+    state.password = password.clone();
+    write_state(&state).ok()?;
+    Some(password)
+}
+
 fn build_info(installed: bool, error: Option<String>) -> RemoteControlInfo {
     let exe = installed_exe();
     let id = exe.as_deref().and_then(current_id);
     let state = read_state();
     let password = (!state.password.is_empty()).then_some(state.password);
-    let qr = id.as_ref().map(|id| {
-        format!(
-            "fatfish-remote://connect?id={id}&pwd={}&server={SERVER_HOST}&key={}",
-            password.as_deref().unwrap_or(""),
-            urlencode(SERVER_KEY)
-        )
-    });
+    let qr = id
+        .as_ref()
+        .map(|id| build_qr_payload(id, password.as_deref()));
     RemoteControlInfo {
         installed,
         running: id.is_some(),
@@ -203,10 +222,22 @@ fn urlencode(value: &str) -> String {
     out
 }
 
-/// 返回当前状态，不触发安装。
+/// 返回当前状态；已安装但没有密码记录时顺带补生成永久密码。
 #[tauri::command]
 pub async fn rustdesk_remote_info() -> RemoteControlInfo {
-    build_info(installed_exe().is_some(), None)
+    let installed = installed_exe();
+    let mut info = build_info(installed.is_some(), None);
+    if info.installed && info.password.is_none() {
+        if let Some(exe) = installed.as_deref() {
+            if let Some(password) = ensure_password(exe) {
+                info.password = Some(password);
+                if let Some(id) = info.id.as_deref() {
+                    info.qr_payload = Some(build_qr_payload(id, info.password.as_deref()));
+                }
+            }
+        }
+    }
+    info
 }
 
 /// 首次启用：安装内置 RustDesk、写服务器配置、安装/刷新服务、设置永久密码。

@@ -1,7 +1,7 @@
 # FatFish Project Handover Checklist
 
 > Handover date: 2026-12-03
-> Code baseline: `main` @ v0.1.0 development baseline (2026-12-03, not yet published), ahead of `upstream/main`
+> Code baseline: `main` @ v0.1.1 development baseline (2026-12-03, not yet published), ahead of `upstream/main`
 > Workspace state: clean; all three Chinese handover/plan documents have been translated into English
 > Document purpose: the single entry point for the new owner to build a global picture, re-verify runtime state, and track outstanding items
 > Maintenance requirement: update sections 4, 6, and 7 together after every release or major architectural change
@@ -14,7 +14,7 @@
 | --- | --- |
 | What the project is | A Windows desktop "game toolbox": hardware monitoring, system optimization, display enhancement, game assistance, music playback, and tools integrated into one Tauri client |
 | Relationship to upstream | A derivative work of NexBox (GPL-3.0), baseline v10.6.7; this repository as a whole is distributed under AGPL-3.0 |
-| Current version | `0.1.0` (main program / installer / uninstaller all consistent); not yet published (GitHub latest release is `v0.0.9`); the desktop pet runtime 1.1.6 is downloaded on demand and can be updated independently |
+| Current version | `0.1.1` (main program / installer / uninstaller all consistent); not yet published (GitHub latest release is `v0.1.0`); the desktop pet runtime 1.1.6 is downloaded on demand and can be updated independently |
 | Can it be built | Yes. Frontend lint/build pass, 282 Rust unit tests pass, the Tauri release build has produced an exe |
 | Can it run | Yes. On-machine logs confirm hardware monitoring, the desktop pet management pipe, the context menu, NVAPI, and shutdown cleanup all work |
 | Biggest risks | ① Unlicensed Qishui Music ("汽水音乐") assets are still inside the package (release blocker) ② No code signing and no update package verification ③ The website has not yet been deployed at 0.1.0 ④ Phone remote control is still at the design stage |
@@ -196,8 +196,8 @@ Registry / WMI / NVML / NVAPI / Win32    stdin/stdout JSON, auto-restart on cras
 | Main repository | `https://github.com/1922708082/FatFish` (origin) |
 | Upstream repository | `https://github.com/MuLiuSaMa/NexBox` (upstream, sync reference only) |
 | Current branch tracking | `main` → `upstream/main` (convenient for comparing against upstream; pushing requires an explicit `git push origin main`) |
-| Latest published release | `v0.0.9` (2026-12-03); `v0.1.0` is built locally and pending publication; `v0.0.6` is retained and hosts the 1.1.6 runtime asset |
-| Release assets | `v0.0.9`: `FatFish_0.0.9_Windows_X86_64.exe`; `v0.1.0` (pending): `FatFish_0.1.0_Windows_X86_64.exe` (about 90 MB, includes RustDesk); `v0.0.6`: `pet-runtime-v1.1.6-win-x64.zip` (566,869,644 B) |
+| Latest published release | `v0.1.0` (2026-12-03); `v0.1.1` is pending publication; `v0.0.6` is retained and hosts the 1.1.6 runtime asset |
+| Release assets | `v0.1.0`: `FatFish_0.1.0_Windows_X86_64.exe`; `v0.1.1` (pending): `FatFish_0.1.1_Windows_X86_64.exe`; `v0.0.6`: `pet-runtime-v1.1.6-win-x64.zip` (566,869,644 B) |
 | Runtime version manifest | `pet-runtime.json` at the repository root (`version` / `url` / `sha256` / `size`); the app reads it from the raw URL, so editing it is enough to push a runtime-only update |
 | Code signing | None. The former SignPath flow has been removed; CI only builds and uploads an unsigned exe |
 

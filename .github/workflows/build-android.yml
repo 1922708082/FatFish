@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "APK 版本号（如 0.1.0）"
+        description: "APK 版本号（如 0.1.1）"
         required: true
-        default: "0.1.0"
+        default: "0.1.1"
 
 permissions:
   contents: read
@@ -139,7 +139,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y \
             autoconf automake libtool \
-            clang cmake curl gcc g++ libclang-dev llvm-dev \
+            clang cmake curl gcc g++ gcc-multilib g++-multilib \
+            libc6-dev libclang-dev libunwind-dev llvm-dev \
             nasm ninja-build openjdk-17-jdk-headless pkg-config wget
 
       - uses: dtolnay/rust-toolchain@v1

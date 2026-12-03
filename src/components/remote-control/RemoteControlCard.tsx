@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Copy, Eye, EyeOff, RefreshCw } from "lucide-react";
 import { useThemeColor } from "@/contexts/theme-color-context";
+import { useDynamicIsland } from "@/components/ui/dynamic-island";
 import {
   enableRemoteControl,
   getRemoteControlInfo,
@@ -11,10 +12,16 @@ import {
   type RemoteControlInfo,
 } from "@/lib/remote-control";
 
-/** 远程控制：内置 RustDesk，走自建 hbbs 牵线 + P2P 直连，不做服务器中继。 */
-export function RemoteControlCard() {
+interface RemoteControlCardProps {
+  /** 信息刷新后回调，供首页手机远程弹窗复用二维码内容 */
+  onInfoChange?: (info: RemoteControlInfo) => void;
+}
+
+/** 公网远程控制：内置 RustDesk，走自建 hbbs 牵线 + P2P 直连，不做服务器中继。 */
+export function RemoteControlCard({ onInfoChange }: RemoteControlCardProps) {
   const { t } = useTranslation();
   const { getActiveColor, getContrastTextColor } = useThemeColor();
+  const toast = useDynamicIsland("monitor");
   const hintColor = useColorModeValue("gray.500", "gray.400");
   const [info, setInfo] = useState<RemoteControlInfo | null>(null);
   const [busy, setBusy] = useState(false);
@@ -32,6 +39,10 @@ export function RemoteControlCard() {
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  useEffect(() => {
+    if (info) onInfoChange?.(info);
+  }, [info, onInfoChange]);
 
   const handleEnable = async () => {
     setBusy(true);
@@ -60,8 +71,11 @@ export function RemoteControlCard() {
     }
   };
 
-  const copy = (value: string) => {
-    void navigator.clipboard.writeText(value);
+  const copy = (value: string, message: string) => {
+    void navigator.clipboard.writeText(value).then(
+      () => toast({ title: message, status: "success", duration: 1800, isClosable: true }),
+      () => toast({ title: "复制失败", status: "error", duration: 2000, isClosable: true })
+    );
   };
 
   return (
@@ -70,7 +84,7 @@ export function RemoteControlCard() {
         <HStack justify="space-between" align="center">
           <HStack spacing={2}>
             <Text fontWeight="semibold" fontSize="sm">
-              {t("settings.remoteControl.title", "远程控制")}
+              {t("settings.remoteControl.title", "公网远程控制（小肥鱼远控）")}
             </Text>
             <Badge
               colorScheme={info?.running ? "green" : info?.installed ? "orange" : "gray"}
@@ -106,7 +120,12 @@ export function RemoteControlCard() {
               <Text fontSize="sm" fontWeight="bold" fontFamily="mono">
                 {info.id}
               </Text>
-              <Button size="xs" variant="ghost" leftIcon={<Copy size={12} />} onClick={() => copy(info.id!)}>
+              <Button
+                size="xs"
+                variant="ghost"
+                leftIcon={<Copy size={12} />}
+                onClick={() => copy(info.id!, t("settings.remoteControl.copiedId", "已复制 ID"))}
+              >
                 {t("settings.remoteControl.copy", "复制")}
               </Button>
             </HStack>
@@ -115,7 +134,9 @@ export function RemoteControlCard() {
                 {t("settings.remoteControl.password", "密码")}
               </Text>
               <Text fontSize="sm" fontFamily="mono">
-                {showPassword ? info.password : "••••••••••••"}
+                {showPassword
+                  ? info.password || t("settings.remoteControl.passwordUnset", "未设置")
+                  : "••••••••••••"}
               </Text>
               <Button
                 size="xs"
@@ -131,22 +152,36 @@ export function RemoteControlCard() {
                 size="xs"
                 variant="ghost"
                 leftIcon={<Copy size={12} />}
-                onClick={() => info.password && copy(info.password)}
+                onClick={() =>
+                  info.password && copy(info.password, t("settings.remoteControl.copiedPassword", "已复制密码"))
+                }
               >
                 {t("settings.remoteControl.copy", "复制")}
               </Button>
             </HStack>
             {info.qrPayload && (
-              <HStack spacing={3} align="center" pt={1}>
+              <HStack spacing={3} align="start" pt={1}>
                 <Box bg="white" p={2} borderRadius="lg">
                   <QRCodeSVG value={info.qrPayload} size={104} />
                 </Box>
-                <Text fontSize="xs" color={hintColor} flex={1}>
-                  {t(
-                    "settings.remoteControl.qrHint",
-                    "用「小肥鱼远控」App 扫码即可连接这台电脑。二维码包含 ID 与密码，请勿截图外传。"
-                  )}
-                </Text>
+                <VStack align="start" spacing={1} flex={1}>
+                  <Text fontSize="xs" color={hintColor}>
+                    {t(
+                      "settings.remoteControl.qrHint",
+                      "用「小肥鱼远控」App 扫码即可连接这台电脑；二维码包含 ID 与密码，请勿截图外传。"
+                    )}
+                  </Text>
+                  <Button
+                    size="xs"
+                    variant="ghost"
+                    leftIcon={<Copy size={12} />}
+                    onClick={() =>
+                      copy(info.qrPayload!, t("settings.remoteControl.copiedQr", "已复制二维码内容"))
+                    }
+                  >
+                    {t("settings.remoteControl.copyQr", "复制二维码内容")}
+                  </Button>
+                </VStack>
               </HStack>
             )}
           </VStack>

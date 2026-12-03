@@ -19,6 +19,7 @@ import { useTranslation } from "react-i18next";
 import { LiquidGlassButton } from "@/components/special/liquid-glass-button";
 import { useUpdate } from "@/contexts/update-context";
 import { useThemeColor } from "@/contexts/theme-color-context";
+import { extractChangelog } from "@/lib/update-checker";
 import { LuDownload, LuRefreshCw } from "react-icons/lu";
 
 /** 统一更新弹窗：版本号 / 更新日志 / 主题色进度条 / 可关闭（关闭后继续下载） */
@@ -87,7 +88,7 @@ export function UpdateModal() {
                 }}
               >
                 <Text color={labelColor} fontSize="sm" whiteSpace="pre-wrap">
-                  {latestRelease?.body || "无更新说明"}
+                  {extractChangelog(latestRelease?.body) || "无更新说明"}
                 </Text>
               </Box>
             </Box>
