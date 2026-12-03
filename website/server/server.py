@@ -391,6 +391,20 @@ class SiteHandler(BaseHTTPRequestHandler):
             self.handle_feedback()
             return
 
+        if path == "/api/android/latest":
+            if method not in ("GET", "HEAD"):
+                self.send_api_error(405, "仅支持 GET")
+                return
+            self.handle_android_latest()
+            return
+
+        if path == "/api/statistics":
+            if method != "POST":
+                self.send_api_error(405, "仅支持 POST")
+                return
+            self.handle_statistics()
+            return
+
         if path == "/api/admin" or path.startswith("/api/admin/"):
             self.handle_admin(method, path)
             return
@@ -400,6 +414,38 @@ class SiteHandler(BaseHTTPRequestHandler):
             return
 
         self.serve_static(path, method)
+
+    # ---------- 安卓版本 / 启动统计 ----------
+    def handle_android_latest(self) -> None:
+        """返回 data/android-latest.json；发版时只改这个文件，不用重启服务。"""
+        file = self.server.data_dir / "android-latest.json"
+        try:
+            payload = json.loads(file.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            self.send_api_error(404, "尚未发布安卓版本")
+            return
+        except (OSError, json.JSONDecodeError):
+            self.send_api_error(500, "安卓版本信息读取失败")
+            return
+        self.send_json(200, {"ok": True, "data": payload})
+
+    def handle_statistics(self) -> None:
+        payload = self.read_json_body(4096)
+        if payload is None:
+            return
+        record = {
+            "version": str(payload.get("version", ""))[:64],
+            "os": str(payload.get("os", ""))[:32],
+            "ip": self.client_ip(),
+            "createdAt": utc_now_iso(),
+        }
+        try:
+            with (self.server.data_dir / "statistics.jsonl").open("a", encoding="utf-8") as handle:
+                handle.write(json.dumps(record, ensure_ascii=False) + "\n")
+        except OSError:
+            self.send_api_error(500, "统计写入失败")
+            return
+        self.send_json(200, {"ok": True})
 
     # ---------- 反馈 API ----------
     def handle_feedback(self) -> None:
