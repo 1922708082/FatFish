@@ -53,7 +53,7 @@ import { useFont } from "@/contexts/font-context";
 import { IS_STORE_BUILD } from "@/lib/build-flags";
 import { PRESET_COLORS, hexToRgba } from "@/lib/color-utils";
 import { CustomColorPicker } from "@/components/special/custom-color-picker";
-import { fetchReleaseByTag, type ReleaseInfo } from "@/lib/update-checker";
+import { fetchReleaseByTag, extractChangelog, type ReleaseInfo } from "@/lib/update-checker";
 import { LiquidGlassCard } from "@/components/special/liquid-glass-card";
 import { LiquidGlassButton } from "@/components/special/liquid-glass-button";
 import { LiquidGlassMenuItem } from "@/components/special/liquid-glass-menu-item";
@@ -3206,6 +3206,8 @@ function AboutSettings() {
   }, []);
   const [currentRelease, setCurrentRelease] = useState<ReleaseInfo | null>(null);
   const [isLoadingChangelog, setIsLoadingChangelog] = useState(true);
+  // 只展示「更新内容」，过滤 Release 正文里的安装说明等章节
+  const changelogBody = extractChangelog(currentRelease?.body);
 
   // 特别鸣谢（后端从 gitee thanks.json 实时获取，含内置兜底）
   const [thanksItems, setThanksItems] = useState<ThanksItem[]>([]);
@@ -3687,7 +3689,7 @@ function AboutSettings() {
           <Box p={4} textAlign="center">
             <Text color={subLabelColor}>{t("settings.aboutSettings.loadingChangelog")}</Text>
           </Box>
-        ) : currentRelease && currentRelease.body ? (
+        ) : changelogBody ? (
           <Box
             maxH="300px"
             overflowY="auto"
@@ -3703,7 +3705,7 @@ function AboutSettings() {
             }}
           >
             <Text color={labelColor} fontSize="sm" whiteSpace="pre-wrap">
-              {currentRelease.body}
+              {changelogBody}
             </Text>
           </Box>
         ) : (

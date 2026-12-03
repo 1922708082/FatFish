@@ -26,6 +26,36 @@ export interface ReleaseInfo {
   html_url: string;
 }
 
+// Release 正文除了「更新内容」还可能有「安装说明」等章节，更新日志只展示前者。
+const CHANGELOG_HEADING_RE =
+  /^#{1,4}\s*(更新内容|更新日志|本次更新|版本更新|更新说明|changelog|release notes|what'?s new|changes)\s*$/i;
+const INSTALL_HEADING_RE =
+  /^#{1,4}\s*(安装说明|安装步骤|安装方法|下载与安装|installation|install)\s*$/i;
+
+/** 从 Release 正文中提取「更新内容」，没有对应章节时原样返回。 */
+export function extractChangelog(body?: string | null): string {
+  const text = (body ?? "").replace(/\r\n/g, "\n").trim();
+  if (!text) return "";
+  const lines = text.split("\n");
+  const start = lines.findIndex((line) => CHANGELOG_HEADING_RE.test(line.trim()));
+  if (start >= 0) {
+    const rest = lines.slice(start + 1);
+    const level = (lines[start].trim().match(/^#+/) ?? ["##"])[0].length;
+    const end = rest.findIndex((line) => {
+      const heading = line.trim().match(/^(#{1,4})\s+\S/);
+      return heading ? heading[1].length <= level : false;
+    });
+    const picked = (end >= 0 ? rest.slice(0, end) : rest).join("\n").trim();
+    if (picked) return picked;
+  }
+  const install = lines.findIndex((line) => INSTALL_HEADING_RE.test(line.trim()));
+  if (install > 0) {
+    const picked = lines.slice(0, install).join("\n").trim();
+    if (picked) return picked;
+  }
+  return text;
+}
+
 const releaseBaseUrl = (path: string, query = "") =>
   `${GITHUB_API}/repos/${GITHUB_OWNER}/${GITHUB_REPO}${path}${query}`;
 
