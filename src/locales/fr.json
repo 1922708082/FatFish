@@ -3957,7 +3957,11 @@
       "confirmNoneTitle": "Passer en mode sans modèle",
       "confirmNoneMessage": "La mascotte peut toujours jouer des animations, mais l'IA locale sera indisponible.",
       "confirmNoneConfirm": "Basculer",
-      "openFolder": "Ouvrir le dossier des modèles"
+      "openFolder": "Ouvrir le dossier des modèles",
+      "enableModel": "Activer le modèle local",
+      "modelEnabledToast": "Modèle local activé",
+      "modelDisabledToast": "Modèle local désactivé",
+      "speechHint": "Le modèle local ne sert qu'aux paroles quotidiennes ; il n'ouvre pas de fenêtre de chat. Réglez l'intervalle sur 2–3 min pour le voir plus vite."
     },
     "connection": {
       "runtimeProcess": "Processus du runtime",

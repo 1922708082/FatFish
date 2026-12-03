@@ -3957,7 +3957,11 @@
       "confirmNoneTitle": "切换为无模型模式",
       "confirmNoneMessage": "桌宠仍可播放动画，但无法使用本地 AI。",
       "confirmNoneConfirm": "切换",
-      "openFolder": "打开模型目录"
+      "openFolder": "打开模型目录",
+      "enableModel": "启用本地模型",
+      "modelEnabledToast": "本地模型已启用",
+      "modelDisabledToast": "本地模型已停用",
+      "speechHint": "本地模型只用于日常说话，不会打开聊天窗口；把说话间隔调到 2–3 分钟可更快看到效果。"
     },
     "connection": {
       "runtimeProcess": "运行时进程",

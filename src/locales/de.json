@@ -3957,7 +3957,11 @@
       "confirmNoneTitle": "In den Modus „Kein Modell“ wechseln",
       "confirmNoneMessage": "Das Desktop-Pet kann weiterhin Animationen abspielen, lokale KI ist dann jedoch nicht verfügbar.",
       "confirmNoneConfirm": "Wechseln",
-      "openFolder": "Modellordner öffnen"
+      "openFolder": "Modellordner öffnen",
+      "enableModel": "Lokales Modell aktivieren",
+      "modelEnabledToast": "Lokales Modell aktiviert",
+      "modelDisabledToast": "Lokales Modell deaktiviert",
+      "speechHint": "Das lokale Modell spricht nur im Alltag; es öffnet keinen Chat. Stelle das Sprechintervall auf 2–3 Minuten, um es schneller zu sehen."
     },
     "connection": {
       "runtimeProcess": "Laufzeitprozess",

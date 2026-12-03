@@ -30,6 +30,7 @@ import {
   Radio,
   RadioGroup,
   Stack,
+  Switch,
   Tab,
   TabList,
   TabPanel,
@@ -55,7 +56,7 @@ import {
   startPetModelInstall,
   type PetModelStatus,
 } from "@/lib/pet/model";
-import { getPetModelDir } from "@/lib/pet/preferences";
+import { applyPetPreferences, getPetModelDir, getPetPreferences } from "@/lib/pet/preferences";
 import {
   loadPetHiddenPreference,
   loadPetRuntimeConfig,
@@ -148,6 +149,7 @@ export function DesktopPetSettingsModal({ isOpen, onClose }: DesktopPetSettingsM
   const [runtimePath, setRuntimePath] = useState("");
   const [runtimeRunning, setRuntimeRunning] = useState(false);
   const [runtimeMessage, setRuntimeMessage] = useState("");
+  const [modelEnabled, setModelEnabled] = useState(true);
 
   const refreshModel = useCallback(
     async (runtime: PetRuntimeConfig) => {
@@ -263,6 +265,23 @@ export function DesktopPetSettingsModal({ isOpen, onClose }: DesktopPetSettingsM
     };
   }, [isOpen, connect, applyRuntime]);
 
+  // 模型页也需要一个明确的启用开关：settings.json 里的 ModelEnabled 决定运行时是否加载本地模型
+  useEffect(() => {
+    if (!isOpen) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const prefs = await getPetPreferences(runtimePath);
+        if (!cancelled) setModelEnabled(prefs.ModelEnabled !== false);
+      } catch {
+        /* 读取失败保留当前值 */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, runtimePath]);
+
   useEffect(() => {
     if (!isOpen || !connected || !config) return;
     let cancelled = false;
@@ -308,6 +327,28 @@ export function DesktopPetSettingsModal({ isOpen, onClose }: DesktopPetSettingsM
     }
   };
 
+  const handleToggleModelEnabled = async (enabled: boolean) => {
+    setBusy(true);
+    try {
+      const result = await applyPetPreferences({ ModelEnabled: enabled }, runtimePath);
+      setModelEnabled(enabled);
+      if (result.runtime) {
+        await applyRuntime(result.runtime);
+      }
+      island({
+        title: t(
+          enabled ? "desktopPet.model.modelEnabledToast" : "desktopPet.model.modelDisabledToast"
+        ),
+        status: "success",
+        duration: 2000,
+      });
+    } catch (cause) {
+      island({ title: String(cause), status: "error", duration: 4000 });
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleInstall = async () => {
     if (!config) return;
     setBusy(true);
@@ -315,6 +356,10 @@ export function DesktopPetSettingsModal({ isOpen, onClose }: DesktopPetSettingsM
       await startPetModelInstall(config.pipeName, config.token, sourceId);
       const status = await refreshModel(config);
       setModel(status);
+      // 安装完成后自动启用，避免“模型已装好但没生效”
+      if (status.available && !modelEnabled) {
+        await handleToggleModelEnabled(true);
+      }
     } catch (cause) {
       island({ title: String(cause), status: "error", duration: 4000 });
     } finally {
@@ -368,7 +413,11 @@ export function DesktopPetSettingsModal({ isOpen, onClose }: DesktopPetSettingsM
           throw cause;
         }
       }
-      setModel(await refreshModel(config));
+      const status = await refreshModel(config);
+      setModel(status);
+      if (status.available && !modelEnabled) {
+        await handleToggleModelEnabled(true);
+      }
       island({ title: t("desktopPet.model.imported"), status: "success", duration: 2000 });
     } catch (cause) {
       island({ title: String(cause), status: "error", duration: 5000 });
@@ -560,6 +609,23 @@ export function DesktopPetSettingsModal({ isOpen, onClose }: DesktopPetSettingsM
                             : t("desktopPet.model.notReady")}
                         </Badge>
                       </HStack>
+                    </HStack>
+
+                    <HStack justify="space-between" align="center">
+                      <Box>
+                        <Text fontWeight="semibold">{t("desktopPet.model.enableModel")}</Text>
+                        <Text fontSize="xs" color={hintColor}>
+                          {t("desktopPet.model.speechHint")}
+                        </Text>
+                      </Box>
+                      <Switch
+                        isChecked={modelEnabled}
+                        onChange={(event) => void handleToggleModelEnabled(event.target.checked)}
+                        isDisabled={busy}
+                        sx={{
+                          "& .chakra-switch__track[data-checked]": { bg: getActiveColor() },
+                        }}
+                      />
                     </HStack>
 
                     {model?.selection ? (

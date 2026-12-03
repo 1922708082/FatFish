@@ -3957,7 +3957,11 @@
       "confirmNoneTitle": "Switch to no-model mode",
       "confirmNoneMessage": "The pet can still play animations, but local AI will be unavailable.",
       "confirmNoneConfirm": "Switch",
-      "openFolder": "Open model folder"
+      "openFolder": "Open model folder",
+      "enableModel": "Enable local model",
+      "modelEnabledToast": "Local model enabled",
+      "modelDisabledToast": "Local model disabled",
+      "speechHint": "The local model only handles daily speech; it does not open a chat window. Set the speech interval to 2–3 minutes to see it sooner."
     },
     "connection": {
       "runtimeProcess": "Runtime process",

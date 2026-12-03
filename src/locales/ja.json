@@ -3957,7 +3957,11 @@
       "confirmNoneTitle": "モデルなしモードに切り替え",
       "confirmNoneMessage": "ペットのアニメーションは引き続き再生できますが、ローカル AI は利用できません。",
       "confirmNoneConfirm": "切り替え",
-      "openFolder": "モデルフォルダーを開く"
+      "openFolder": "モデルフォルダーを開く",
+      "enableModel": "ローカルモデルを有効化",
+      "modelEnabledToast": "ローカルモデルを有効化しました",
+      "modelDisabledToast": "ローカルモデルを無効化しました",
+      "speechHint": "ローカルモデルは日常の発話専用で、チャット画面は開きません。発話間隔を2～3分にすると確認しやすくなります。"
     },
     "connection": {
       "runtimeProcess": "ランタイムプロセス",

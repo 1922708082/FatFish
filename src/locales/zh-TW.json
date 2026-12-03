@@ -3957,7 +3957,11 @@
       "confirmNoneTitle": "切換為無模型模式",
       "confirmNoneMessage": "桌寵仍可播放動畫，但無法使用本機 AI。",
       "confirmNoneConfirm": "切換",
-      "openFolder": "開啟模型目錄"
+      "openFolder": "開啟模型目錄",
+      "enableModel": "啟用本地模型",
+      "modelEnabledToast": "本地模型已啟用",
+      "modelDisabledToast": "本地模型已停用",
+      "speechHint": "本地模型只用於日常說話，不會開啟聊天視窗；把說話間隔調到 2–3 分鐘可更快看到效果。"
     },
     "connection": {
       "runtimeProcess": "執行環境處理程序",
