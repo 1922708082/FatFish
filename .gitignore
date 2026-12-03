@@ -25,6 +25,10 @@ monitor/*.dll
 monitor/*.pdb
 monitor/*.config
 
+# 桌宠管理管道 C# 工程编译输出（仅保留源码与补丁）
+integrations/**/bin/
+integrations/**/obj/
+
 # 本地生成的图标源（可选用仓库内其他资源重新执行 `npx tauri icon`）
 icon-src.png
 
