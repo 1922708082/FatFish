@@ -22,20 +22,21 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 
 private val Context.homeDataStore: DataStore<Preferences> by preferencesDataStore(name = "nexbox_home")
 
 /** 今天的日期串（yyyy-MM-dd），今日人气按天重置用它当 key */
 fun todayKey(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
 
-/**
- * 一条公告。字段名与 PC 端 announcement.rs 解析的 notice.json 完全同源
- * （https://gitee.com/muliuawa/nexbox/raw/master/notice.json）。
- */
+/** 一条公告。字段名与 PC 端 announcement.rs 解析的公告 JSON 完全同源。 */
 @Serializable
 data class Announcement(
     val title: String? = null,
@@ -53,6 +54,15 @@ private data class AnnouncementFeedDto(
     @SerialName("announce_list") val announceList: List<Announcement> = emptyList(),
 )
 
+@Serializable
+private data class PopularityRequest(val clientId: String)
+
+@Serializable
+private data class PopularityData(val count: Int = 0)
+
+@Serializable
+private data class PopularityEnvelope(val ok: Boolean = false, val data: PopularityData? = null)
+
 /**
  * 主页轻量偏好：今日人气、公告已读水位、已确认的重要公告。
  * 与会话存储分开一个 DataStore 文件，互不干扰无效写。
@@ -67,20 +77,48 @@ class HomePrefs(context: Context) {
     }
 
     /**
-     * 取今日人气：今天已生成过就返回原值，否则生成 0~100 并落盘。
-     * 并发点击由 DataStore 单写者串行化，两次点击只会生成一次。
+     * 取今日人气：向小肥鱼官网上报本机访问并取回当天真实人数；
+     * 服务不可用时退回本机当天缓存，再不行才用 0~100 随机数兜底。
+     * 同一台设备当天只计一次（由服务端按 clientId 去重）。
      */
     suspend fun popularityToday(today: String = todayKey()): Int {
         val p = store.data.first()
         val savedDate = p[KEY_POPULARITY_DATE]
         val saved = p[KEY_POPULARITY_VALUE] ?: -1
-        if (savedDate == today && saved in 0..100) return saved
+
+        val remote = fetchPopularity()
+        if (remote != null) {
+            store.edit {
+                it[KEY_POPULARITY_DATE] = today
+                it[KEY_POPULARITY_VALUE] = remote
+            }
+            return remote
+        }
+
+        if (savedDate == today && saved >= 0) return saved
         val fresh = (0..100).random()
         store.edit {
             it[KEY_POPULARITY_DATE] = today
             it[KEY_POPULARITY_VALUE] = fresh
         }
         return fresh
+    }
+
+    private suspend fun fetchPopularity(): Int? = withContext(Dispatchers.IO) {
+        runCatching {
+            val payload = NetworkModule.json.encodeToString(
+                PopularityRequest(NetworkModule.session.installId())
+            )
+            val request = Request.Builder()
+                .url("https://www.muyaa.top/api/popularity/visit")
+                .post(payload.toRequestBody("application/json".toMediaType()))
+                .build()
+            NetworkModule.client.newCall(request).execute().use { resp ->
+                if (!resp.isSuccessful) return@use null
+                val raw = resp.body?.string().orEmpty()
+                NetworkModule.json.decodeFromString(PopularityEnvelope.serializer(), raw).data?.count
+            }
+        }.getOrNull()
     }
 
     /** 公告已读水位：存已读到的最新 create_time，早于它的都算未读（口径与 PC 端一致） */
@@ -108,12 +146,12 @@ class HomePrefs(context: Context) {
 }
 
 /**
- * 公告数据源：gitee 上的 notice.json → 内存 → 磁盘缓存（filesDir）→ 空列表。
+ * 公告数据源：小肥鱼官网 /api/announcements → 内存 → 磁盘缓存（filesDir）→ 空列表。
  * 抓取口径与 PC 端 announcement.rs 相同：失败不打断 UI，主页显示上一次的内容。
  */
 object AnnouncementStore {
 
-    private const val URL = "https://gitee.com/muliuawa/nexbox/raw/master/notice.json"
+    private const val URL = "https://www.muyaa.top/api/announcements"
     private const val CACHE_FILE = "announcement_cache.json"
 
     /** 10 分钟内存缓存：主页每次进来都调 refresh，不必每次都真发请求 */

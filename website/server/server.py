@@ -23,7 +23,7 @@ import time
 import urllib.request
 import uuid
 from contextlib import closing
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -72,6 +72,8 @@ FEEDBACK_STATUSES = {"pending", "processing", "resolved"}
 rate_buckets: dict[str, list[float]] = {}
 rate_lock = threading.Lock()
 
+popularity_lock = threading.Lock()
+
 admin_sessions: dict[str, dict] = {}
 session_lock = threading.Lock()
 
@@ -85,6 +87,11 @@ def json_bytes(payload: dict) -> bytes:
 
 def utc_now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
+
+
+def china_today() -> str:
+    """今日人气按中国时区换日。"""
+    return (datetime.now(timezone.utc) + timedelta(hours=8)).strftime("%Y-%m-%d")
 
 
 def load_admin_config() -> dict:
@@ -405,6 +412,27 @@ class SiteHandler(BaseHTTPRequestHandler):
             self.handle_statistics()
             return
 
+        if path == "/api/announcements":
+            if method not in ("GET", "HEAD"):
+                self.send_api_error(405, "仅支持 GET")
+                return
+            self.handle_announcements()
+            return
+
+        if path == "/api/popularity":
+            if method not in ("GET", "HEAD"):
+                self.send_api_error(405, "仅支持 GET")
+                return
+            self.handle_popularity()
+            return
+
+        if path == "/api/popularity/visit":
+            if method != "POST":
+                self.send_api_error(405, "仅支持 POST")
+                return
+            self.handle_popularity_visit()
+            return
+
         if path == "/api/admin" or path.startswith("/api/admin/"):
             self.handle_admin(method, path)
             return
@@ -446,6 +474,65 @@ class SiteHandler(BaseHTTPRequestHandler):
             self.send_api_error(500, "统计写入失败")
             return
         self.send_json(200, {"ok": True})
+
+    # ---------- 公告 / 今日人气 ----------
+    def handle_announcements(self) -> None:
+        """公告由运营直接编辑 data/announcements.json；缺失时返回空列表。"""
+        payload = {"version": 1, "announce_list": []}
+        file = self.server.data_dir / "announcements.json"
+        try:
+            loaded = json.loads(file.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                payload = loaded
+        except (FileNotFoundError, OSError, json.JSONDecodeError):
+            pass
+        self.send_json(200, payload)
+
+    def popularity_state(self) -> dict:
+        today = china_today()
+        file = self.server.data_dir / "popularity.json"
+        try:
+            data = json.loads(file.read_text(encoding="utf-8"))
+        except (FileNotFoundError, OSError, json.JSONDecodeError):
+            data = {}
+        if not isinstance(data, dict) or data.get("date") != today:
+            data = {"date": today, "count": 0, "clients": []}
+        if not isinstance(data.get("clients"), list):
+            data["clients"] = []
+        if not isinstance(data.get("count"), int):
+            data["count"] = len(data["clients"])
+        return data
+
+    def save_popularity(self, data: dict) -> None:
+        try:
+            (self.server.data_dir / "popularity.json").write_text(
+                json.dumps(data, ensure_ascii=False), encoding="utf-8"
+            )
+        except OSError:
+            pass
+
+    def handle_popularity(self) -> None:
+        with popularity_lock:
+            data = self.popularity_state()
+        self.send_json(200, {"ok": True, "data": {"date": data["date"], "count": data["count"]}})
+
+    def handle_popularity_visit(self) -> None:
+        payload = self.read_json_body(1024)
+        if payload is None:
+            return
+        client = str(payload.get("clientId", "")).strip()[:128]
+        if not client:
+            client = "ip:" + self.client_ip()
+        key = hashlib.sha256(client.encode("utf-8")).hexdigest()[:32]
+        with popularity_lock:
+            data = self.popularity_state()
+            clients = data["clients"]
+            if key not in clients:
+                clients.append(key)
+                data["clients"] = clients[-20000:]
+                data["count"] += 1
+                self.save_popularity(data)
+        self.send_json(200, {"ok": True, "data": {"date": data["date"], "count": data["count"]}})
 
     # ---------- 反馈 API ----------
     def handle_feedback(self) -> None:

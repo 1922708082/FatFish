@@ -114,8 +114,8 @@ private fun StatCard(
 private val PopularityPurple = Color(0xFFB794F4)
 
 /**
- * 今日人气：本机整活数 —— 没点过显示 ?，点一下生成 0~100，当天固定、次日重置。
- * 生成瞬间数字做一个 1→1.3→1 的弹跳（PC 端同款 keyframes）。
+ * 今日人气：小肥鱼官网统计的当天访问人数，同一台设备当天只计一次。
+ * 首次显示前为 ?；服务不可用时退回本机缓存/随机数，不影响使用。
  */
 @Composable
 private fun TodayPopularityCard(modifier: Modifier = Modifier) {
@@ -125,8 +125,8 @@ private fun TodayPopularityCard(modifier: Modifier = Modifier) {
     val scale = remember { Animatable(1f) }
 
     LaunchedEffect(Unit) {
-        val (date, saved) = NetworkModule.homePrefs.popularity.first()
-        if (date == todayKey() && saved in 0..100) value = saved
+        // 进主页就取当天真实人数（服务端按 installId 去重，重复调用不会重复计数）
+        value = NetworkModule.homePrefs.popularityToday()
         loaded = true
     }
 
@@ -144,7 +144,7 @@ private fun TodayPopularityCard(modifier: Modifier = Modifier) {
             Text(" ", fontSize = 22.sp, fontWeight = FontWeight.Bold)
         } else {
             Text(
-                if (value in 0..100) value.toString() else "?",
+                if (value >= 0) value.toString() else "?",
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
                 color = PopularityPurple,

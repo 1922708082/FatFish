@@ -5,10 +5,11 @@ use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 use tokio::sync::RwLock;
 
-// 公告服务地址由构建期环境变量注入，默认留空即关闭公告拉取（不请求任何上游服务）
+// 公告服务地址优先用构建期环境变量；未注入时走小肥鱼官网。
 const ANNOUNCEMENT_URL: &str = match option_env!("FFT_ANNOUNCEMENT_URL") {
+    Some("") => "https://www.muyaa.top/api/announcements",
     Some(v) => v,
-    None => "",
+    None => "https://www.muyaa.top/api/announcements",
 };
 const CACHE_FILE_NAME: &str = "announcement_cache.json";
 const CONNECT_TIMEOUT_SECS: u64 = 3;

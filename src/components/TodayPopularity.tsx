@@ -12,9 +12,45 @@ const bounceKeyframes = keyframes`
   100% { transform: scale(1); }
 `;
 
+const API_BASE = "https://www.muyaa.top";
+const CLIENT_ID_KEY = "nexbox_install_id";
+const REQUEST_TIMEOUT_MS = 5000;
+
 function getTodayKey(): string {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/** 本机稳定标识：同一台设备当天只计一次人气 */
+async function getClientId(): Promise<string> {
+  let id = await store.get<string>(CLIENT_ID_KEY);
+  if (!id) {
+    id = localStorage.getItem(CLIENT_ID_KEY) || "";
+    if (!id) {
+      id = typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `ff-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    }
+    localStorage.setItem(CLIENT_ID_KEY, id);
+    await store.set(CLIENT_ID_KEY, id).then(() => store.save());
+  }
+  return id;
+}
+
+async function fetchPopularity(path: string, init?: RequestInit): Promise<number | null> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    const resp = await fetch(`${API_BASE}${path}`, { ...init, signal: controller.signal });
+    if (!resp.ok) return null;
+    const json = await resp.json();
+    const count = json?.data?.count;
+    return typeof count === "number" && Number.isFinite(count) ? count : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export function useTodayPopularityEnabled() {
@@ -50,7 +86,7 @@ export function TodayPopularity() {
 
   const [value, setValue] = useState<number | null>(null);
   const [animating, setAnimating] = useState(false);
-  // 标记今天是否已生成过，防止同一天内重复点击
+  // 标记今天是否已拿过数，防止同一天内重复请求
   const generatedRef = useRef(false);
 
   const valueColor = useColorModeValue("purple.500", "#b794f4");
@@ -58,67 +94,89 @@ export function TodayPopularity() {
   const cardBg = useColorModeValue("white", "#111111");
   const borderColor = useColorModeValue("gray.200", "#333333");
 
+  const animate = useCallback(() => {
+    setAnimating(true);
+    setTimeout(() => setAnimating(false), 600);
+  }, []);
+
+  const persist = useCallback(async (todayKey: string, count: number) => {
+    localStorage.setItem("nexbox_today_popularity_date", todayKey);
+    localStorage.setItem("nexbox_today_popularity_value", String(count));
+    await store.set("nexbox_today_popularity_date", todayKey).then(() => store.save());
+    await store.set("nexbox_today_popularity_value", String(count)).then(() => store.save());
+  }, []);
+
+  // 启动：今天第一次打开 → 上报访问并取回真实人数；当天再打开 → 只读总数
   useEffect(() => {
+    let cancelled = false;
     (async () => {
       const todayKey = getTodayKey();
       // 优先从 store 读取，兼容旧 localStorage
       let savedDate = await store.get<string>("nexbox_today_popularity_date");
       let savedValue = await store.get<string>("nexbox_today_popularity_value");
-      if (!savedDate || !savedValue) {
+      if (!savedDate || savedValue === null || savedValue === undefined) {
         savedDate = localStorage.getItem("nexbox_today_popularity_date");
         savedValue = localStorage.getItem("nexbox_today_popularity_value");
       }
 
-      if (savedDate === todayKey && savedValue !== null) {
+      if (!cancelled && savedDate === todayKey && savedValue !== null && savedValue !== undefined) {
         setValue(Number(savedValue));
         generatedRef.current = true;
       }
+
+      let count: number | null = null;
+      if (savedDate === todayKey) {
+        count = await fetchPopularity("/api/popularity");
+      } else {
+        const clientId = await getClientId();
+        count = await fetchPopularity("/api/popularity/visit", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ clientId }),
+        });
+      }
+      if (cancelled) return;
+
+      if (count !== null) {
+        setValue(count);
+        generatedRef.current = true;
+        void persist(todayKey, count);
+        return;
+      }
+
+      // 服务不可用：沿用本机今天的值；没有就退回原来的随机数，避免卡片空着
+      if (savedDate === todayKey && savedValue !== null && savedValue !== undefined) {
+        setValue(Number(savedValue));
+        return;
+      }
+      const fallback = Math.floor(Math.random() * 101);
+      setValue(fallback);
+      generatedRef.current = true;
+      void persist(todayKey, fallback);
     })();
-  }, []);
+    return () => {
+      cancelled = true;
+    };
+  }, [persist]);
 
-  const generate = useCallback(async () => {
-    // 同一天内只能生成一次
-    if (generatedRef.current) return;
+  // 点击：刷新当前总人数（同一天不重复计数）
+  const refresh = useCallback(async () => {
     const todayKey = getTodayKey();
-
-    // 同步检查 localStorage，避免页面刷新后 value 为 null 时重复生成
-    const lsDate = localStorage.getItem("nexbox_today_popularity_date");
-    if (lsDate === todayKey) {
+    const count = await fetchPopularity("/api/popularity");
+    if (count !== null) {
+      setValue(count);
       generatedRef.current = true;
-      return;
+      void persist(todayKey, count);
     }
-
-    // 异步检查 store 兜底（跨存储一致性）
-    const savedDate = await store.get<string>("nexbox_today_popularity_date");
-    if (savedDate === todayKey) {
-      generatedRef.current = true;
-      const savedValue = await store.get<string>("nexbox_today_popularity_value");
-      if (savedValue !== null) setValue(Number(savedValue));
-      return;
-    }
-
-    generatedRef.current = true;
-    const randomValue = Math.floor(Math.random() * 101);
-    setValue(randomValue);
-    setAnimating(true);
-    localStorage.setItem("nexbox_today_popularity_date", todayKey);
-    localStorage.setItem("nexbox_today_popularity_value", String(randomValue));
-    store.set("nexbox_today_popularity_date", todayKey).then(() => store.save());
-    store.set("nexbox_today_popularity_value", String(randomValue)).then(() => store.save());
-    setTimeout(() => setAnimating(false), 600);
-  }, []);
+    animate();
+  }, [animate, persist]);
 
   const cardContent = (
     <VStack spacing={0} align="center">
       <Text fontSize="2xs" color={labelColor}>
         {t("home.todayPopularity")}
       </Text>
-      <Box
-        cursor="pointer"
-        onClick={generate}
-        userSelect="none"
-        animation={animating ? `${bounceKeyframes} 0.6s ease` : undefined}
-      >
+      <Box cursor="pointer" onClick={refresh} userSelect="none" animation={animating ? `${bounceKeyframes} 0.6s ease` : undefined}>
         <Text
           fontSize="2xl"
           fontWeight="bold"
