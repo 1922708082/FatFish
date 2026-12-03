@@ -7,7 +7,9 @@
     "success": "操作成功",
     "back": "返回",
     "cancel": "取消",
-    "add": "新增"
+    "add": "新增",
+    "refresh": "重新整理",
+    "confirm": "確認"
   },
   "view": {
     "grid": "網格視圖",
@@ -510,7 +512,8 @@
       "laptopUnlockDone": "已解鎖",
       "laptopUnlockSuccess": "解鎖成功",
       "laptopUnlockFailed": "解鎖失敗",
-      "laptopUnlockRestartHint": "已寫入解鎖配置，請重啟電腦後再重新匯入電源計劃"
+      "laptopUnlockRestartHint": "已寫入解鎖配置，請重啟電腦後再重新匯入電源計劃",
+      "unlocking": "解鎖中…"
     },
     "memoryCleanup": {
       "title": "記憶體清理",
@@ -594,7 +597,10 @@
         "applyError": "套用虛擬記憶體設定失敗",
         "noCustomEntries": "沒有自訂分頁檔項目",
         "perDrive": "各磁碟機設定（每部磁碟機有各自的模式）"
-      }
+      },
+      "scheduledCleanup": "定時清理",
+      "cleanInterval": "清理間隔",
+      "memoryThreshold": "記憶體閾值"
     },
     "aceOptimize": {
       "title": "反作弊最佳化",
@@ -867,6 +873,10 @@
     "remoteAccess": {
       "cardTitle": "手機遠端",
       "cardSubtitle": "將 FatFish Android 版連線到此電腦"
+    },
+    "hardwareModel": {
+      "loading": "載入中…",
+      "unknown": "未知"
     }
   },
   "hardware": {
@@ -1217,7 +1227,9 @@
     "rgbGamma": "RGB 通道伽瑪",
     "rGamma": "紅色",
     "gGamma": "綠色",
-    "bGamma": "藍色"
+    "bGamma": "藍色",
+    "filterDisabledDegraded": "濾鏡已關閉（部分效果降級）",
+    "hotkeySaved": "快捷鍵已儲存"
   },
   "floatingNav": {
     "title": "懸浮導航框",
@@ -1572,7 +1584,9 @@
       "armor": "護甲",
       "specialTask": "特殊任務",
       "ammoGrade": "彈藥等級"
-    }
+    },
+    "stats": "戰績統計",
+    "statsDesc": "查看排位、KDA 與近期對局"
   },
   "streamerSettings": {
     "settingsUnit": "項設定",
@@ -2561,7 +2575,9 @@
     "deleteSuccess": "已刪除",
     "deleteFailed": "刪除失敗",
     "deleteConfirm": "確定要刪除「{name}」嗎？",
-    "noImported": "沒有已匯入的預設"
+    "noImported": "沒有已匯入的預設",
+    "saveFailed": "儲存失敗",
+    "saveSuccess": "已儲存"
   },
   "hiddenFeatures": {
     "title": "Windows 隱藏功能",
@@ -3760,7 +3776,8 @@
     "presetSpace": "空白鍵",
     "hotkeyHint": "支援鍵盤按鍵與滑鼠鍵（中鍵、側鍵，左右鍵不可用）。點選後按下按鍵進行錄製，按 Esc 取消；按下熱鍵即可開始或停止連點",
     "enableToggleHint": "開啟上方的「連點器熱鍵開關」後，熱鍵才會生效",
-    "hotkeySaved": "熱鍵已儲存"
+    "hotkeySaved": "熱鍵已儲存",
+    "hotkeySavedFailed": "快捷鍵儲存失敗"
   },
   "networkOptimize": {
     "pageTitle": "網路最佳化",
@@ -4039,7 +4056,8 @@
       "chat": "開啟對話",
       "restart": "重新啟動桌寵",
       "quit": "結束桌寵",
-      "agentHint": "請先在設定中啟用並連線 Agent"
+      "agentHint": "請先在設定中啟用並連線 Agent",
+      "resetPosition": "重設位置"
     }
   }
 }

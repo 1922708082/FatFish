@@ -7,7 +7,9 @@
     "success": "Succès",
     "back": "Retour",
     "cancel": "Annuler",
-    "add": "Ajouter"
+    "add": "Ajouter",
+    "refresh": "Actualiser",
+    "confirm": "Confirmer"
   },
   "view": {
     "grid": "Vue grille",
@@ -510,7 +512,8 @@
       "laptopUnlockDone": "Déverrouillé",
       "laptopUnlockSuccess": "Déverrouillage réussi",
       "laptopUnlockFailed": "Échec du déverrouillage",
-      "laptopUnlockRestartHint": "La configuration de déverrouillage a été écrite. Veuillez redémarrer votre PC puis réessayer l'importation des plans d'alimentation."
+      "laptopUnlockRestartHint": "La configuration de déverrouillage a été écrite. Veuillez redémarrer votre PC puis réessayer l'importation des plans d'alimentation.",
+      "unlocking": "Déverrouillage…"
     },
     "memoryCleanup": {
       "title": "Nettoyage de la mémoire",
@@ -594,7 +597,10 @@
         "applyError": "Échec de l'application des paramètres de mémoire virtuelle",
         "noCustomEntries": "Aucune entrée de fichier d'échange personnalisée",
         "perDrive": "Paramètres par lecteur (chaque lecteur a son propre mode)"
-      }
+      },
+      "scheduledCleanup": "Nettoyage planifié",
+      "cleanInterval": "Intervalle de nettoyage",
+      "memoryThreshold": "Seuil de mémoire"
     },
     "aceOptimize": {
       "title": "Optimisation Anti-Triche",
@@ -867,6 +873,10 @@
     "remoteAccess": {
       "cardTitle": "Télécommande mobile",
       "cardSubtitle": "Connectez l'application FatFish Android à ce PC"
+    },
+    "hardwareModel": {
+      "loading": "Chargement…",
+      "unknown": "Inconnu"
     }
   },
   "hardware": {
@@ -1217,7 +1227,9 @@
     "rgbGamma": "Gamma des canaux RVB",
     "rGamma": "Rouge",
     "gGamma": "Vert",
-    "bGamma": "Bleu"
+    "bGamma": "Bleu",
+    "filterDisabledDegraded": "Filtre désactivé (effets partiellement réduits)",
+    "hotkeySaved": "Raccourci enregistré"
   },
   "floatingNav": {
     "title": "Boîte de navigation flottante",
@@ -1572,7 +1584,9 @@
       "armor": "Armure",
       "specialTask": "Tâche spéciale",
       "ammoGrade": "Niveau de munitions"
-    }
+    },
+    "stats": "Statistiques",
+    "statsDesc": "Voir le rang, le KDA et les matchs récents"
   },
   "streamerSettings": {
     "settingsUnit": "réglages",
@@ -2561,7 +2575,9 @@
     "deleteSuccess": "Supprimé",
     "deleteFailed": "Échec de la suppression",
     "deleteConfirm": "Voulez-vous vraiment supprimer « {name} » ?",
-    "noImported": "Aucun préréglage importé"
+    "noImported": "Aucun préréglage importé",
+    "saveFailed": "Échec de l'enregistrement",
+    "saveSuccess": "Enregistré"
   },
   "hiddenFeatures": {
     "title": "Fonctionnalités masquées de Windows",
@@ -3760,7 +3776,8 @@
     "presetSpace": "Espace",
     "hotkeyHint": "Prend en charge les touches du clavier et les boutons de la souris (bouton du milieu et boutons latéraux ; gauche/droit indisponibles). Cliquez puis appuyez pour enregistrer, appuyez sur Échap pour annuler ; appuyez sur le raccourci pour démarrer ou arrêter le clic",
     "enableToggleHint": "Activez « Raccourci de l'auto-clic » ci-dessus pour que le raccourci prenne effet",
-    "hotkeySaved": "Raccourci enregistré"
+    "hotkeySaved": "Raccourci enregistré",
+    "hotkeySavedFailed": "Échec de l'enregistrement du raccourci"
   },
   "networkOptimize": {
     "pageTitle": "Optimisation réseau",
@@ -4039,7 +4056,8 @@
       "chat": "Ouvrir la conversation",
       "restart": "Redémarrer la mascotte",
       "quit": "Quitter la mascotte",
-      "agentHint": "Activez et connectez d'abord un Agent dans les paramètres"
+      "agentHint": "Activez et connectez d'abord un Agent dans les paramètres",
+      "resetPosition": "Réinitialiser la position"
     }
   }
 }

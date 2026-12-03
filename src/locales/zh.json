@@ -7,7 +7,9 @@
     "cancel": "取消",
     "add": "添加",
     "success": "操作成功",
-    "back": "返回"
+    "back": "返回",
+    "refresh": "刷新",
+    "confirm": "确认"
   },
   "view": {
     "grid": "网格视图",
@@ -402,7 +404,8 @@
       "laptopUnlockDone": "已解锁",
       "laptopUnlockSuccess": "解锁成功",
       "laptopUnlockFailed": "解锁失败",
-      "laptopUnlockRestartHint": "已写入解锁配置，请重启电脑后再重新导入电源计划"
+      "laptopUnlockRestartHint": "已写入解锁配置，请重启电脑后再重新导入电源计划",
+      "unlocking": "解锁中…"
     },
     "memoryCleanup": {
       "title": "内存清理",
@@ -486,7 +489,10 @@
         "applyError": "应用虚拟内存设置失败",
         "noCustomEntries": "当前无自定义页面文件条目",
         "perDrive": "按磁盘设置（每个磁盘独立模式）"
-      }
+      },
+      "scheduledCleanup": "定时清理",
+      "cleanInterval": "清理间隔",
+      "memoryThreshold": "内存阈值"
     },
     "aceOptimize": {
       "title": "反作弊优化",
@@ -928,6 +934,10 @@
     "remoteAccess": {
       "cardTitle": "手机远程",
       "cardSubtitle": "小肥鱼-安卓端连接到PC"
+    },
+    "hardwareModel": {
+      "loading": "加载中…",
+      "unknown": "未知"
     }
   },
   "gameLauncher": {
@@ -1287,7 +1297,9 @@
     "multiFilterTitle": "使用多个滤镜",
     "multiFilterSelected": "已选择",
     "stackedMode": "叠加模式",
-    "stackedCount": "叠加滤镜数量"
+    "stackedCount": "叠加滤镜数量",
+    "filterDisabledDegraded": "滤镜已关闭（部分效果降级）",
+    "hotkeySaved": "快捷键已保存"
   },
   "floatingNav": {
     "title": "悬浮导航框",
@@ -1642,7 +1654,9 @@
       "specialTask": "特殊任务",
       "ammoGrade": "弹药等级"
     },
-    "loading": "加载中..."
+    "loading": "加载中...",
+    "stats": "战绩统计",
+    "statsDesc": "查看排位、KDA 与近期对局"
   },
   "streamerSettings": {
     "settingsUnit": "项设置",
@@ -2234,7 +2248,8 @@
     "presetSpace": "空格",
     "hotkeyHint": "支持键盘键与鼠标键（中键、侧键，左右键不可用）。点击后按下进行录制，按 Esc 取消；按下快捷键即可开始或停止连点",
     "enableToggleHint": "开启上方的「连点器热键开关」后快捷键才会生效",
-    "hotkeySaved": "快捷键已保存"
+    "hotkeySaved": "快捷键已保存",
+    "hotkeySavedFailed": "快捷键保存失败"
   },
   "gpuRename": {
     "title": "显卡改写",
@@ -3773,7 +3788,9 @@
     "deleteFailed": "删除失败",
     "deleteConfirm": "确定要删除预设「{name}」吗？",
     "noImported": "暂无导入的预设",
-    "loading": "加载中..."
+    "loading": "加载中...",
+    "saveFailed": "保存失败",
+    "saveSuccess": "已保存"
   },
   "nvidiaDriverDownload": {
     "title": "NVIDIA 显卡驱动下载",
@@ -4039,7 +4056,8 @@
       "chat": "打开对话",
       "restart": "重启桌宠",
       "quit": "退出桌宠",
-      "agentHint": "先在设置里启用并连接 Agent"
+      "agentHint": "先在设置里启用并连接 Agent",
+      "resetPosition": "重置位置"
     }
   }
 }

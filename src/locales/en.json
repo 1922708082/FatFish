@@ -7,7 +7,9 @@
     "cancel": "Cancel",
     "add": "Add",
     "success": "Success",
-    "back": "Back"
+    "back": "Back",
+    "refresh": "Refresh",
+    "confirm": "Confirm"
   },
   "view": {
     "grid": "Grid View",
@@ -602,7 +604,8 @@
       "laptopUnlockDone": "Unlocked",
       "laptopUnlockSuccess": "Unlocked successfully",
       "laptopUnlockFailed": "Failed to unlock",
-      "laptopUnlockRestartHint": "Unlock configuration has been written. Please restart your PC and try importing power plans again."
+      "laptopUnlockRestartHint": "Unlock configuration has been written. Please restart your PC and try importing power plans again.",
+      "unlocking": "Unlocking…"
     },
     "memoryCleanup": {
       "title": "Memory Cleanup",
@@ -686,7 +689,10 @@
         "applyError": "Failed to apply virtual memory settings",
         "noCustomEntries": "No custom page file entries",
         "perDrive": "Per-drive settings (each drive has its own mode)"
-      }
+      },
+      "scheduledCleanup": "Scheduled cleanup",
+      "cleanInterval": "Cleanup interval",
+      "memoryThreshold": "Memory threshold"
     },
     "aceOptimize": {
       "title": "Anti-Cheat Optimize",
@@ -928,6 +934,10 @@
     "remoteAccess": {
       "cardTitle": "Phone Remote",
       "cardSubtitle": "Connect the FatFish Android app to this PC"
+    },
+    "hardwareModel": {
+      "loading": "Loading…",
+      "unknown": "Unknown"
     }
   },
   "gameLauncher": {
@@ -1287,7 +1297,9 @@
     "rgbGamma": "RGB Channel Gamma",
     "rGamma": "Red",
     "gGamma": "Green",
-    "bGamma": "Blue"
+    "bGamma": "Blue",
+    "filterDisabledDegraded": "Filter disabled (some effects degraded)",
+    "hotkeySaved": "Hotkey saved"
   },
   "floatingNav": {
     "title": "Floating Navigation Box",
@@ -1642,7 +1654,9 @@
       "specialTask": "Special Task",
       "ammoGrade": "Ammo Grade"
     },
-    "loading": "Loading..."
+    "loading": "Loading...",
+    "stats": "Match Stats",
+    "statsDesc": "View rank, KDA and recent matches"
   },
   "streamerSettings": {
     "settingsUnit": "settings",
@@ -3461,7 +3475,9 @@
     "deleteFailed": "Delete failed",
     "deleteConfirm": "Are you sure you want to delete \"{name}\"?",
     "noImported": "No imported presets",
-    "loading": "Loading..."
+    "loading": "Loading...",
+    "saveFailed": "Failed to save",
+    "saveSuccess": "Saved"
   },
   "nvidiaDriverDownload": {
     "title": "NVIDIA Driver Download",
@@ -3760,7 +3776,8 @@
     "presetSpace": "Space",
     "hotkeyHint": "Supports keyboard keys and mouse buttons (middle and side buttons; left/right unavailable). Click then press to record, press Esc to cancel; press the hotkey to start or stop clicking",
     "enableToggleHint": "Enable \"Autoclicker Hotkey\" above for the hotkey to take effect",
-    "hotkeySaved": "Hotkey saved"
+    "hotkeySaved": "Hotkey saved",
+    "hotkeySavedFailed": "Failed to save hotkey"
   },
   "networkOptimize": {
     "pageTitle": "Network Optimization",
@@ -4039,7 +4056,8 @@
       "chat": "Open chat",
       "restart": "Restart pet",
       "quit": "Quit pet",
-      "agentHint": "Enable and connect an Agent in settings first"
+      "agentHint": "Enable and connect an Agent in settings first",
+      "resetPosition": "Reset position"
     }
   }
 }

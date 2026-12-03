@@ -7,7 +7,9 @@
     "success": "Erfolg",
     "back": "Zurück",
     "cancel": "Abbrechen",
-    "add": "Hinzufügen"
+    "add": "Hinzufügen",
+    "refresh": "Aktualisieren",
+    "confirm": "Bestätigen"
   },
   "view": {
     "grid": "Rasteransicht",
@@ -510,7 +512,8 @@
       "laptopUnlockDone": "Entsperrt",
       "laptopUnlockSuccess": "Erfolgreich entsperrt",
       "laptopUnlockFailed": "Entsperren fehlgeschlagen",
-      "laptopUnlockRestartHint": "Entsperrungskonfiguration wurde geschrieben. Bitte starten Sie den PC neu und versuchen Sie den Import der Energiepläne erneut."
+      "laptopUnlockRestartHint": "Entsperrungskonfiguration wurde geschrieben. Bitte starten Sie den PC neu und versuchen Sie den Import der Energiepläne erneut.",
+      "unlocking": "Wird entsperrt…"
     },
     "memoryCleanup": {
       "title": "Speicherbereinigung",
@@ -594,7 +597,10 @@
         "applyError": "Einstellungen für virtuellen Speicher konnten nicht angewendet werden",
         "noCustomEntries": "Keine benutzerdefinierten Auslagerungsdatei-Einträge",
         "perDrive": "Einstellungen pro Laufwerk (jedes Laufwerk hat seinen eigenen Modus)"
-      }
+      },
+      "scheduledCleanup": "Geplante Bereinigung",
+      "cleanInterval": "Bereinigungsintervall",
+      "memoryThreshold": "Speicherschwelle"
     },
     "aceOptimize": {
       "title": "Anti-Cheat-Optimierung",
@@ -867,6 +873,10 @@
     "remoteAccess": {
       "cardTitle": "Handy-Fernsteuerung",
       "cardSubtitle": "FatFish-Android-App mit diesem PC verbinden"
+    },
+    "hardwareModel": {
+      "loading": "Wird geladen…",
+      "unknown": "Unbekannt"
     }
   },
   "hardware": {
@@ -1217,7 +1227,9 @@
     "rgbGamma": "RGB-Kanal-Gamma",
     "rGamma": "Rot",
     "gGamma": "Grün",
-    "bGamma": "Blau"
+    "bGamma": "Blau",
+    "filterDisabledDegraded": "Filter deaktiviert (einige Effekte reduziert)",
+    "hotkeySaved": "Hotkey gespeichert"
   },
   "floatingNav": {
     "title": "Schwebendes Navigationsfeld",
@@ -1572,7 +1584,9 @@
       "armor": "Rüstung",
       "specialTask": "Spezialauftrag",
       "ammoGrade": "Munitionsstufe"
-    }
+    },
+    "stats": "Spielstatistiken",
+    "statsDesc": "Rang, KDA und letzte Matches anzeigen"
   },
   "streamerSettings": {
     "settingsUnit": "Einstellungen",
@@ -2561,7 +2575,9 @@
     "deleteSuccess": "Gelöscht",
     "deleteFailed": "Löschen fehlgeschlagen",
     "deleteConfirm": "Möchtest du \"{name}\" wirklich löschen?",
-    "noImported": "Keine importierten Voreinstellungen"
+    "noImported": "Keine importierten Voreinstellungen",
+    "saveFailed": "Speichern fehlgeschlagen",
+    "saveSuccess": "Gespeichert"
   },
   "hiddenFeatures": {
     "title": "Versteckte Windows-Funktionen",
@@ -3760,7 +3776,8 @@
     "presetSpace": "Leertaste",
     "hotkeyHint": "Unterstützt Tastaturtasten und Maustasten (Mitteltaste und Seitentasten; links/rechts nicht verfügbar). Klicken Sie und drücken Sie dann eine Taste zum Aufnehmen, Esc bricht ab; mit dem Hotkey starten oder stoppen Sie das Klicken",
     "enableToggleHint": "Aktivieren Sie oben den „Autoklicker-Hotkey“, damit der Hotkey wirksam wird",
-    "hotkeySaved": "Hotkey gespeichert"
+    "hotkeySaved": "Hotkey gespeichert",
+    "hotkeySavedFailed": "Hotkey konnte nicht gespeichert werden"
   },
   "networkOptimize": {
     "pageTitle": "Netzwerkoptimierung",
@@ -4039,7 +4056,8 @@
       "chat": "Chat öffnen",
       "restart": "Desktop-Pet neu starten",
       "quit": "Desktop-Pet beenden",
-      "agentHint": "Zuerst in den Einstellungen einen Agent aktivieren und verbinden"
+      "agentHint": "Zuerst in den Einstellungen einen Agent aktivieren und verbinden",
+      "resetPosition": "Position zurücksetzen"
     }
   }
 }
