@@ -4,7 +4,7 @@
 //! 解压到 `%LOCALAPPDATA%/FatFish/pet-runtime`。支持断点续传、SHA-256 校验、
 //! 取消与手动导入 zip。
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::fs;
 use std::io::{Read, Seek, SeekFrom, Write};
@@ -13,12 +13,94 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, Manager};
 
-/// 运行时版本与下载地址（资产随 0.0.4 Release 发布，URL 固定便于长期复用）
-const RUNTIME_VERSION: &str = "1.1.5";
-const RUNTIME_ZIP_URL: &str =
+/// 运行时版本清单：旧版软件也能通过它发现并单独更新运行时，
+/// 更新运行时只需改仓库根目录的 pet-runtime.json，无需重新发版。
+const MANIFEST_URL: &str =
+    "https://raw.githubusercontent.com/1922708082/FatFish/main/pet-runtime.json";
+
+/// 清单拉取失败时的兜底（与 v0.0.4 Release 的资产一致）
+const FALLBACK_RUNTIME_VERSION: &str = "1.1.5";
+const FALLBACK_RUNTIME_ZIP_URL: &str =
     "https://github.com/1922708082/FatFish/releases/download/v0.0.4/pet-runtime-v1.1.5-win-x64.zip";
-const RUNTIME_ZIP_SHA256: &str = "680db8cf4ef1afb850d707b10ac7d18c6fc7c64b346e35c968a78d17befcf772";
-const RUNTIME_ZIP_SIZE: u64 = 534_740_180;
+const FALLBACK_RUNTIME_ZIP_SHA256: &str =
+    "680db8cf4ef1afb850d707b10ac7d18c6fc7c64b346e35c968a78d17befcf772";
+const FALLBACK_RUNTIME_ZIP_SIZE: u64 = 534_740_180;
+
+const MANIFEST_TIMEOUT: Duration = Duration::from_secs(10);
+
+#[derive(Debug, Clone, Deserialize)]
+struct RuntimeManifest {
+    version: String,
+    url: String,
+    sha256: String,
+    size: u64,
+}
+
+impl RuntimeManifest {
+    fn fallback() -> Self {
+        Self {
+            version: FALLBACK_RUNTIME_VERSION.to_string(),
+            url: FALLBACK_RUNTIME_ZIP_URL.to_string(),
+            sha256: FALLBACK_RUNTIME_ZIP_SHA256.to_string(),
+            size: FALLBACK_RUNTIME_ZIP_SIZE,
+        }
+    }
+
+    fn is_valid(&self) -> bool {
+        self.version.trim().len() >= 3
+            && self.url.starts_with("https://")
+            && self.sha256.len() == 64
+            && self.size > 0
+    }
+}
+
+/// 拉取运行时清单；网络失败或格式异常时回退到内置版本，不阻塞界面。
+async fn fetch_manifest() -> RuntimeManifest {
+    let fallback = RuntimeManifest::fallback();
+    let client = match reqwest::Client::builder().timeout(MANIFEST_TIMEOUT).build() {
+        Ok(client) => client,
+        Err(_) => return fallback,
+    };
+    let response = match client.get(MANIFEST_URL).send().await {
+        Ok(response) => response,
+        Err(_) => return fallback,
+    };
+    if !response.status().is_success() {
+        return fallback;
+    }
+    match response.json::<RuntimeManifest>().await {
+        Ok(manifest) if manifest.is_valid() => manifest,
+        _ => fallback,
+    }
+}
+
+/// 比较运行时版本（按 x.y.z 数字段），latest 比 installed 新时返回 true
+fn version_is_newer(latest: &str, installed: &str) -> bool {
+    let parse = |value: &str| -> Vec<u64> {
+        value
+            .trim()
+            .trim_start_matches(['v', 'V'])
+            .split('.')
+            .map(|part| {
+                part.chars()
+                    .take_while(|c| c.is_ascii_digit())
+                    .collect::<String>()
+                    .parse::<u64>()
+                    .unwrap_or(0)
+            })
+            .collect()
+    };
+    let latest_parts = parse(latest);
+    let installed_parts = parse(installed);
+    for index in 0..latest_parts.len().max(installed_parts.len()) {
+        let left = latest_parts.get(index).copied().unwrap_or(0);
+        let right = installed_parts.get(index).copied().unwrap_or(0);
+        if left != right {
+            return left > right;
+        }
+    }
+    false
+}
 
 const PROGRESS_EVENT: &str = "pet-runtime-progress";
 
@@ -35,6 +117,10 @@ pub struct PetRuntimeInstallState {
     pub path: String,
     pub download_url: String,
     pub archive_size: u64,
+    /// 运行时清单里的最新版本
+    pub latest_version: String,
+    /// 已安装但不是最新版本 → 可单独更新运行时
+    pub update_available: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -104,7 +190,7 @@ fn bundled_runtime_exists(app: &AppHandle) -> bool {
 }
 
 #[tauri::command]
-pub fn pet_runtime_install_state(app: AppHandle) -> PetRuntimeInstallState {
+pub async fn pet_runtime_install_state(app: AppHandle) -> PetRuntimeInstallState {
     let local_exe = runtime_exe();
     let (installed, source, path) = if local_exe.is_file() {
         (true, "local", local_exe.clone())
@@ -119,17 +205,27 @@ pub fn pet_runtime_install_state(app: AppHandle) -> PetRuntimeInstallState {
         (false, "missing", local_exe.clone())
     };
 
+    let manifest = fetch_manifest().await;
+    let installed_version = if installed {
+        read_installed_version().or_else(|| Some(manifest.version.clone()))
+    } else {
+        None
+    };
+    let update_available = installed
+        && installed_version
+            .as_deref()
+            .map(|current| version_is_newer(&manifest.version, current))
+            .unwrap_or(false);
+
     PetRuntimeInstallState {
         installed,
         source: source.to_string(),
-        version: if installed {
-            read_installed_version().or(Some(RUNTIME_VERSION.to_string()))
-        } else {
-            None
-        },
+        version: installed_version,
         path: path.to_string_lossy().into_owned(),
-        download_url: RUNTIME_ZIP_URL.to_string(),
-        archive_size: RUNTIME_ZIP_SIZE,
+        download_url: manifest.url.clone(),
+        archive_size: manifest.size,
+        latest_version: manifest.version,
+        update_available,
     }
 }
 
@@ -180,7 +276,7 @@ fn extract_runtime_zip(zip_file: &Path, target: &Path) -> Result<(), String> {
     Ok(())
 }
 
-fn install_from_zip(app: &AppHandle, zip_file: &Path) -> Result<(), String> {
+fn install_from_zip(app: &AppHandle, zip_file: &Path, version: &str) -> Result<(), String> {
     let target = runtime_dir();
     fs::create_dir_all(&target).map_err(|e| format!("无法创建运行时目录: {}", e))?;
 
@@ -192,7 +288,7 @@ fn install_from_zip(app: &AppHandle, zip_file: &Path) -> Result<(), String> {
     }
 
     let marker = serde_json::json!({
-        "version": RUNTIME_VERSION,
+        "version": version,
         "installedAt": chrono_like_now(),
     });
     fs::write(
@@ -239,12 +335,13 @@ pub async fn pet_runtime_download(app: AppHandle) -> Result<(), String> {
 }
 
 async fn download_and_install(app: &AppHandle) -> Result<(), String> {
+    let manifest = fetch_manifest().await;
     let dir = data_dir();
     fs::create_dir_all(&dir).map_err(|e| format!("无法创建数据目录: {}", e))?;
     let zip_file = zip_path();
 
     let mut existing = fs::metadata(&zip_file).map(|m| m.len()).unwrap_or(0);
-    if existing > RUNTIME_ZIP_SIZE {
+    if existing > manifest.size {
         let _ = fs::remove_file(&zip_file);
         existing = 0;
     }
@@ -256,7 +353,7 @@ async fn download_and_install(app: &AppHandle) -> Result<(), String> {
         .build()
         .map_err(|e| format!("无法创建下载客户端: {}", e))?;
 
-    let mut request = client.get(RUNTIME_ZIP_URL);
+    let mut request = client.get(&manifest.url);
     if existing > 0 {
         request = request.header("Range", format!("bytes={}-", existing));
     }
@@ -268,7 +365,7 @@ async fn download_and_install(app: &AppHandle) -> Result<(), String> {
     if existing > 0 && response.status() != reqwest::StatusCode::PARTIAL_CONTENT {
         // 服务器不支持断点续传，从头开始
         existing = 0;
-        if let Ok(resp) = client.get(RUNTIME_ZIP_URL).send().await {
+        if let Ok(resp) = client.get(&manifest.url).send().await {
             response = resp;
         }
     }
@@ -292,7 +389,7 @@ async fn download_and_install(app: &AppHandle) -> Result<(), String> {
     }
 
     let mut downloaded = existing;
-    let total = RUNTIME_ZIP_SIZE;
+    let total = manifest.size;
     let mut last_emit = Instant::now() - Duration::from_secs(1);
     emit_progress(app, "downloading", downloaded, total);
 
@@ -324,12 +421,12 @@ async fn download_and_install(app: &AppHandle) -> Result<(), String> {
 
     emit_progress(app, "verifying", total, total);
     let digest = sha256_file(&zip_file)?;
-    if !digest.eq_ignore_ascii_case(RUNTIME_ZIP_SHA256) {
+    if !digest.eq_ignore_ascii_case(&manifest.sha256) {
         let _ = fs::remove_file(&zip_file);
         return Err("运行时校验失败，文件已删除，请重新下载".to_string());
     }
 
-    install_from_zip(app, &zip_file)?;
+    install_from_zip(app, &zip_file, &manifest.version)?;
     let _ = fs::remove_file(&zip_file);
     Ok(())
 }
@@ -345,5 +442,6 @@ pub async fn pet_runtime_import_zip(app: AppHandle, path: String) -> Result<(), 
     if !file.is_file() {
         return Err("找不到所选的运行时压缩包".to_string());
     }
-    install_from_zip(&app, &file)
+    let manifest = fetch_manifest().await;
+    install_from_zip(&app, &file, &manifest.version)
 }

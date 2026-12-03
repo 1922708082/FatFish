@@ -3939,6 +3939,8 @@
       "cancel": "Annuler le téléchargement",
       "download": "Télécharger le runtime",
       "redownload": "Retélécharger",
+      "updateAvailable": "Nouvelle version v{{version}}",
+      "update": "Mettre à jour le runtime",
       "importZip": "Importer un zip"
     },
     "selectPlaceholder": "Sélectionner",

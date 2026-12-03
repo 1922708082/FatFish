@@ -3939,6 +3939,8 @@
       "cancel": "Cancel download",
       "download": "Download runtime",
       "redownload": "Download again",
+      "updateAvailable": "New version v{{version}}",
+      "update": "Update runtime",
       "importZip": "Import zip"
     },
     "selectPlaceholder": "Select",

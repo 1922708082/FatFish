@@ -1,6 +1,6 @@
 [package]
 name = "fatfish-setup"
-version = "0.0.5"
+version = "0.0.6"
 description = "FatFish Setup"
 authors = ["MuLiu_SaMa", "FatFish contributors"]
 edition = "2021"

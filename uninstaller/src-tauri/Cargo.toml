@@ -1,6 +1,6 @@
 [package]
 name = "uninstfatfish"
-version = "0.0.5"
+version = "0.0.6"
 description = "FatFish Uninstaller"
 authors = ["MuLiu_SaMa", "FatFish contributors"]
 edition = "2021"

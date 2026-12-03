@@ -3939,6 +3939,8 @@
       "cancel": "ダウンロードを中止",
       "download": "ランタイムをダウンロード",
       "redownload": "再ダウンロード",
+      "updateAvailable": "新バージョン v{{version}}",
+      "update": "ランタイムを更新",
       "importZip": "zip をインポート"
     },
     "selectPlaceholder": "選択してください",

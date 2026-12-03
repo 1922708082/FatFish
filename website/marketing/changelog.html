@@ -103,7 +103,7 @@
           <h1>更新日志</h1>
           <p class="lead">版本号遵循语义化版本，发布说明自动同步自 GitHub Releases，并记录于 <code>MODIFICATIONS.md</code>。</p>
           <div class="docs-meta">
-            <span class="pill" data-latest-version>当前版本 v0.0.5</span>
+            <span class="pill" data-latest-version>当前版本 v0.0.6</span>
             <span class="pill">自动同步 GitHub Releases</span>
             <span class="pill">AGPL-3.0</span>
           </div>
@@ -113,6 +113,23 @@
       <section class="section section--tight">
         <div class="container">
           <div class="timeline" data-changelog>
+            <article class="timeline-item reveal">
+              <span class="timeline-dot"></span>
+              <div class="timeline-card">
+                <div class="timeline-head">
+                  <h2>v0.0.6</h2>
+                  <span class="tag">运行时更新</span>
+                  <span class="timeline-date">2026-12-03</span>
+                </div>
+                <p class="timeline-summary">支持不升级客户端、单独更新桌宠运行时，并精简高级设置。</p>
+                <ul>
+                  <li>新增运行时版本清单，应用可发现并单独更新运行时；旧版软件也能收到运行时更新。</li>
+                  <li>运行时卡片在有新版时显示「有新版本」与「更新运行时」。</li>
+                  <li>移除「设置 → 高级」中的本地模型下载块，模型统一在桌宠设置 → 模型页下载。</li>
+                </ul>
+              </div>
+            </article>
+
             <article class="timeline-item reveal">
               <span class="timeline-dot"></span>
               <div class="timeline-card">

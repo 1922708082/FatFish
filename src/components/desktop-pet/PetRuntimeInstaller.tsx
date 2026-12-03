@@ -133,9 +133,15 @@ export function PetRuntimeInstaller({ onInstalled }: { onInstalled?: () => void 
               {t("desktopPet.runtime.title")}
             </Text>
             {installed ? (
-              <Badge colorScheme="green" variant="subtle" borderRadius="full" px={2}>
-                {t("desktopPet.runtime.installed")}
-              </Badge>
+              state?.updateAvailable ? (
+                <Badge colorScheme="blue" variant="subtle" borderRadius="full" px={2}>
+                  {t("desktopPet.runtime.updateAvailable", { version: state.latestVersion })}
+                </Badge>
+              ) : (
+                <Badge colorScheme="green" variant="subtle" borderRadius="full" px={2}>
+                  {t("desktopPet.runtime.installed")}
+                </Badge>
+              )
             ) : (
               <Badge colorScheme="orange" variant="subtle" borderRadius="full" px={2}>
                 {t("desktopPet.runtime.notInstalled")}
@@ -194,7 +200,9 @@ export function PetRuntimeInstaller({ onInstalled }: { onInstalled?: () => void 
               onClick={() => void handleDownload()}
             >
               {installed
-                ? t("desktopPet.runtime.redownload")
+                ? state?.updateAvailable
+                  ? t("desktopPet.runtime.update")
+                  : t("desktopPet.runtime.redownload")
                 : t("desktopPet.runtime.download")}
             </Button>
           )}

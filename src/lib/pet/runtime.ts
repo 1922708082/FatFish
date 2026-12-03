@@ -34,6 +34,10 @@ export interface PetRuntimeInstallState {
   path: string;
   downloadUrl: string;
   archiveSize: number;
+  /** 运行时清单里的最新版本 */
+  latestVersion: string;
+  /** 已安装但不是最新版本 → 可单独更新运行时 */
+  updateAvailable: boolean;
 }
 
 export interface PetRuntimeProgress {

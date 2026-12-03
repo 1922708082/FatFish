@@ -3939,6 +3939,8 @@
       "cancel": "Download abbrechen",
       "download": "Runtime herunterladen",
       "redownload": "Erneut herunterladen",
+      "updateAvailable": "Neue Version v{{version}}",
+      "update": "Runtime aktualisieren",
       "importZip": "Zip importieren"
     },
     "selectPlaceholder": "Bitte auswählen",
