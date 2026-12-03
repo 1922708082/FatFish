@@ -47,6 +47,7 @@ import { openPath } from "@tauri-apps/plugin-opener";
 import { useDynamicIsland } from "@/components/ui/dynamic-island";
 import { DesktopPetAgentTab } from "@/components/desktop-pet/DesktopPetAgentTab";
 import { DesktopPetBasicTab } from "@/components/desktop-pet/DesktopPetBasicTab";
+import { hexToRgba } from "@/lib/color-utils";
 import { probePetManagement, callPetManagement } from "@/lib/pet/management";
 import {
   cancelPetModelInstall,
@@ -130,7 +131,7 @@ export function DesktopPetSettingsModal({ isOpen, onClose }: DesktopPetSettingsM
   const modalBg = useColorModeValue("white", "#1a1a1a");
   const modalBorderColor = useColorModeValue("gray.200", "#333333");
   const hintColor = useColorModeValue("gray.500", "whiteAlpha.700");
-  const { getActiveColor, getHoverColor, getContrastTextColor } = useThemeColor();
+  const { getActiveColor, getHoverColor, getContrastTextColor, config: themeConfig } = useThemeColor();
   const accentButtonProps = {
     bg: getActiveColor(),
     color: getContrastTextColor(),
@@ -582,10 +583,16 @@ export function DesktopPetSettingsModal({ isOpen, onClose }: DesktopPetSettingsM
 
               <TabPanel px={0}>
                 {!connected ? (
-                  <Alert status="warning" borderRadius="lg">
-                    <AlertIcon />
-                    {t("desktopPet.model.notConnectedHint")}
-                  </Alert>
+                  <Box
+                    borderRadius="lg"
+                    borderWidth="1px"
+                    borderColor={hexToRgba(themeConfig.primaryColor, 0.35)}
+                    bg={hexToRgba(themeConfig.primaryColor, 0.1)}
+                    px={4}
+                    py={3}
+                  >
+                    <Text fontSize="sm">{t("desktopPet.model.notConnectedHint")}</Text>
+                  </Box>
                 ) : (
                   <VStack align="stretch" spacing={4}>
                     <HStack justify="space-between" align="center">

@@ -63,6 +63,7 @@ import { useQQIcon, useQQGroups } from "@/hooks/use-qq-groups";
 import { QqGroupIcon } from "@/components/ui/qq-group-icon";
 import { QqGroupModal } from "@/components/ui/qq-group-modal";
 import { invoke, convertFileSrc } from "@tauri-apps/api/core";
+import { getVersion } from "@tauri-apps/api/app";
 import { useSearchParams } from "react-router-dom";
 import { useUpdate } from "@/contexts/update-context";
 import { HotkeyRecorder } from "@/components/hotkey-recorder";
@@ -3186,7 +3187,21 @@ function AboutSettings() {
   // 卡片图标底色（浅色/深色适配）
   const iconBg = cm("#f1f2f4", "#262626");
 
-  const currentVersion = "0.0.2";
+  // 版本号运行时从 Tauri 读取，避免升级时漏改硬编码常量导致显示旧版本
+  const [currentVersion, setCurrentVersion] = useState("");
+  useEffect(() => {
+    let cancelled = false;
+    void getVersion()
+      .then((version) => {
+        if (!cancelled) setCurrentVersion(version);
+      })
+      .catch(() => {
+        if (!cancelled) setCurrentVersion("0.0.0");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const [currentRelease, setCurrentRelease] = useState<ReleaseInfo | null>(null);
   const [isLoadingChangelog, setIsLoadingChangelog] = useState(true);
 
@@ -3261,6 +3276,7 @@ function AboutSettings() {
   } = useUpdate();
 
   useEffect(() => {
+    if (!currentVersion) return;
     const fetchCurrentRelease = async () => {
       try {
         setIsLoadingChangelog(true);
@@ -3280,7 +3296,7 @@ function AboutSettings() {
     };
 
     fetchCurrentRelease();
-  }, []);
+  }, [currentVersion]);
 
   const handleOpenLink = async (url: string) => {
     console.log("[AboutSettings] handleOpenLink:", url);

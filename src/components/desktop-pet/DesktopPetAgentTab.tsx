@@ -34,6 +34,7 @@ import { PetSelect } from "@/components/desktop-pet/pet-select";
 import { open } from "@tauri-apps/plugin-dialog";
 import { useTranslation } from "react-i18next";
 import { useThemeColor } from "@/contexts/theme-color-context";
+import { hexToRgba } from "@/lib/color-utils";
 import {
   cancelPetAgent,
   clearPetAgentWorkspace,
@@ -124,7 +125,7 @@ export function DesktopPetAgentTab({ connected, pipeName, token }: DesktopPetAge
   const hintColor = useColorModeValue("gray.500", "whiteAlpha.700");
   const mutedColor = useColorModeValue("gray.400", "whiteAlpha.600");
   const softBadgeText = useColorModeValue("gray.800", "white");
-  const { getActiveColor, getHoverColor, getContrastTextColor, getBorderColor } = useThemeColor();
+  const { getActiveColor, getHoverColor, getContrastTextColor, getBorderColor, config } = useThemeColor();
   const accentButtonProps = {
     bg: getActiveColor(),
     color: getContrastTextColor(),
@@ -328,10 +329,16 @@ export function DesktopPetAgentTab({ connected, pipeName, token }: DesktopPetAge
 
   if (!connected) {
     return (
-      <Alert status="warning" borderRadius="lg">
-        <AlertIcon />
-        {t("desktopPet.agent.notConnectedHint")}
-      </Alert>
+      <Box
+        borderRadius="lg"
+        borderWidth="1px"
+        borderColor={hexToRgba(config.primaryColor, 0.35)}
+        bg={hexToRgba(config.primaryColor, 0.1)}
+        px={4}
+        py={3}
+      >
+        <Text fontSize="sm">{t("desktopPet.agent.notConnectedHint")}</Text>
+      </Box>
     );
   }
 

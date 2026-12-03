@@ -12,6 +12,7 @@ import {
 } from "react";
 import { useNavigate } from "react-router-dom";
 import { invoke } from "@tauri-apps/api/core";
+import { getVersion } from "@tauri-apps/api/app";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useDynamicIsland } from "@/components/ui/dynamic-island";
@@ -21,7 +22,10 @@ import { useAppStartup } from "@/contexts/app-startup-context";
 import { fetchLatestRelease, compareVersions, type ReleaseInfo } from "@/lib/update-checker";
 import { IS_STORE_BUILD } from "@/lib/build-flags";
 
-const CURRENT_VERSION = "v0.0.2";
+/** 当前版本运行时从 Tauri 读取，避免升级时漏改硬编码常量导致误判更新 */
+const currentVersionPromise = getVersion()
+  .then((version) => (version.startsWith("v") ? version : `v${version}`))
+  .catch(() => "v0.0.0");
 const AUTO_UPDATE_KEY = "nexbox_auto_update";
 /** 灵动岛更新下载岛的固定 id */
 const UPDATE_ISLAND_ID = "update-download";
@@ -424,7 +428,8 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
       try {
         const release = await fetchLatestRelease();
         if (release) {
-          const found = compareVersions(CURRENT_VERSION, release.tag_name);
+          const currentVersion = await currentVersionPromise;
+          const found = compareVersions(currentVersion, release.tag_name);
           if (found) {
             setLatestRelease(release);
             setHasUpdate(true);
@@ -476,7 +481,8 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
         try {
           const release = await fetchLatestRelease();
           if (release) {
-            const found = compareVersions(CURRENT_VERSION, release.tag_name);
+            const currentVersion = await currentVersionPromise;
+            const found = compareVersions(currentVersion, release.tag_name);
             if (found) {
               setLatestRelease(release);
               setHasUpdate(true);
@@ -524,7 +530,8 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
     try {
       const release = await fetchLatestRelease();
       if (release) {
-        const found = compareVersions(CURRENT_VERSION, release.tag_name);
+        const currentVersion = await currentVersionPromise;
+        const found = compareVersions(currentVersion, release.tag_name);
         if (found) {
           if (autoUpdateEnabledRef.current) {
             await startDownload(release, true);
@@ -578,7 +585,8 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
       });
       return;
     }
-    const found = compareVersions(CURRENT_VERSION, release.tag_name);
+    const currentVersion = await currentVersionPromise;
+    const found = compareVersions(currentVersion, release.tag_name);
     if (!found) {
       toast({
         title: t("settings.aboutSettings.noUpdate") || "已是最新版本",

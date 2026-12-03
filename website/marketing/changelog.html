@@ -103,7 +103,7 @@
           <h1>更新日志</h1>
           <p class="lead">版本号遵循语义化版本，发布说明自动同步自 GitHub Releases，并记录于 <code>MODIFICATIONS.md</code>。</p>
           <div class="docs-meta">
-            <span class="pill" data-latest-version>当前版本 v0.0.4</span>
+            <span class="pill" data-latest-version>当前版本 v0.0.5</span>
             <span class="pill">自动同步 GitHub Releases</span>
             <span class="pill">AGPL-3.0</span>
           </div>
@@ -114,6 +114,23 @@
         <div class="container">
           <div class="timeline" data-changelog>
             <article class="timeline-item reveal">
+              <span class="timeline-dot"></span>
+              <div class="timeline-card">
+                <div class="timeline-head">
+                  <h2>v0.0.5</h2>
+                  <span class="tag">问题修复</span>
+                  <span class="timeline-date">2026-12-03</span>
+                </div>
+                <p class="timeline-summary">修复版本号显示错误与桌宠设置界面的主题适配问题。</p>
+                <ul>
+                  <li>关于页与更新检查改为读取程序真实版本，修复升级后仍显示 <code>0.0.2</code>、误提示可更新的问题。</li>
+                  <li>桌宠模型 / Agent 未连接时的提示框改为跟随主题色，不再使用默认黄色。</li>
+                  <li>设置 → 高级中的运行时与模型下载改为与驱动区一致的分隔线布局，去掉多余边框。</li>
+                </ul>
+              </div>
+            </article>
+
+            <article class="timeline-item reveal" data-delay="60">
               <span class="timeline-dot"></span>
               <div class="timeline-card">
                 <div class="timeline-head">

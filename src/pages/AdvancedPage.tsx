@@ -429,14 +429,13 @@ export default function AdvancedPage() {
               )}
             </HStack>
             <Divider borderColor={dividerColor} />
-            <VStack align="stretch" spacing={4}>
-              <PetRuntimeInstaller
-                onInstalled={() => {
-                  void startPetRuntime().catch(() => undefined);
-                }}
-              />
-              <PetModelInstaller />
-            </VStack>
+            <PetRuntimeInstaller
+              onInstalled={() => {
+                void startPetRuntime().catch(() => undefined);
+              }}
+            />
+            <Divider borderColor={dividerColor} />
+            <PetModelInstaller />
           </VStack>
         </LiquidGlassCard>
       )}

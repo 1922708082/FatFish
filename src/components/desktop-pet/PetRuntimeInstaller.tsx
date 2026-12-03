@@ -125,7 +125,7 @@ export function PetRuntimeInstaller({ onInstalled }: { onInstalled?: () => void 
   })();
 
   return (
-    <Box borderWidth="1px" borderRadius="xl" p={3}>
+    <Box>
       <VStack align="stretch" spacing={2}>
         <HStack justify="space-between" align="center">
           <HStack spacing={2}>

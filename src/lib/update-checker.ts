@@ -86,7 +86,7 @@ export async function fetchAllReleases(): Promise<ReleaseInfo[]> {
 
 export async function fetchReleaseByTag(tag: string): Promise<ReleaseInfo | null> {
   if (!updateConfigured()) return null;
-  // 兼容版本号不带 v 前缀（本地版本为 0.0.2，仓库标签为 v0.0.2）
+  // 兼容版本号不带 v 前缀（本地版本来自 Tauri，仓库标签一般带 v 前缀）
   const candidates = tag.startsWith("v") ? [tag] : [tag, `v${tag}`];
   for (const candidate of candidates) {
     try {

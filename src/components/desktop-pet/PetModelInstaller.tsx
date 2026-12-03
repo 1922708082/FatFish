@@ -109,7 +109,7 @@ export function PetModelInstaller() {
           : t("desktopPet.card.modelNotInstalled");
 
   return (
-    <Box borderTopWidth="1px" pt={4}>
+    <Box>
       <VStack align="stretch" spacing={2}>
         <HStack justify="space-between" align="center">
           <HStack spacing={2}>
