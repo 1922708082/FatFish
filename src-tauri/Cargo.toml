@@ -1,6 +1,6 @@
 [package]
 name = "fatfish"
-version = "0.0.2"
+version = "0.0.3"
 description = "FatFish - 小肥鱼，面向 PC 玩家的游戏工具箱（NexBox 衍生作品）"
 authors = ["MuLiu_SaMa", "FatFish contributors"]
 license = "AGPL-3.0-or-later"
@@ -121,6 +121,7 @@ windows-sys = { version = "0.59", features = [
     "Win32_System_Memory",
     "Win32_System_ProcessStatus",
     "Win32_System_Threading",
+    "Win32_System_JobObjects",
     "Win32_System_Diagnostics_Etw",
     "Win32_System_Time",
     "Win32_System_SystemInformation",

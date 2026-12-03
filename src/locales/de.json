@@ -3955,7 +3955,8 @@
       "imported": "Modell importiert",
       "confirmNoneTitle": "In den Modus „Kein Modell“ wechseln",
       "confirmNoneMessage": "Das Desktop-Pet kann weiterhin Animationen abspielen, lokale KI ist dann jedoch nicht verfügbar.",
-      "confirmNoneConfirm": "Wechseln"
+      "confirmNoneConfirm": "Wechseln",
+      "openFolder": "Modellordner öffnen"
     },
     "connection": {
       "runtimeProcess": "Laufzeitprozess",

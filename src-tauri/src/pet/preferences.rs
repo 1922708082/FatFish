@@ -161,6 +161,19 @@ pub fn pet_preferences_get(runtime_path: Option<String>) -> Result<Value, String
     read_value(&preferences_path(runtime_path.as_deref()))
 }
 
+/// 返回桌宠模型目录（不存在时创建）。
+#[tauri::command]
+pub fn pet_model_dir(runtime_path: Option<String>) -> Result<String, String> {
+    let preferences = preferences_path(runtime_path.as_deref());
+    let models = preferences
+        .parent()
+        .unwrap_or_else(|| Path::new("."))
+        .join("models");
+    std::fs::create_dir_all(&models)
+        .map_err(|error| format!("创建桌宠模型目录失败：{error}"))?;
+    Ok(models.to_string_lossy().into_owned())
+}
+
 /// 应用设置补丁。运行中的桌宠会先被结束，写入后自动重新拉起。
 #[tauri::command]
 pub async fn pet_preferences_apply(

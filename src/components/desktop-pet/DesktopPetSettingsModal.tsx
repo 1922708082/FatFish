@@ -42,6 +42,7 @@ import {
 import { FolderOpen } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { open } from "@tauri-apps/plugin-dialog";
+import { openPath } from "@tauri-apps/plugin-opener";
 import { useDynamicIsland } from "@/components/ui/dynamic-island";
 import { DesktopPetAgentTab } from "@/components/desktop-pet/DesktopPetAgentTab";
 import { DesktopPetBasicTab } from "@/components/desktop-pet/DesktopPetBasicTab";
@@ -54,6 +55,7 @@ import {
   startPetModelInstall,
   type PetModelStatus,
 } from "@/lib/pet/model";
+import { getPetModelDir } from "@/lib/pet/preferences";
 import {
   loadPetHiddenPreference,
   loadPetRuntimeConfig,
@@ -375,6 +377,15 @@ export function DesktopPetSettingsModal({ isOpen, onClose }: DesktopPetSettingsM
     }
   };
 
+  const handleOpenModelFolder = async () => {
+    try {
+      const dir = await getPetModelDir(runtimePath);
+      await openPath(dir);
+    } catch (cause) {
+      island({ title: String(cause), status: "error", duration: 4000 });
+    }
+  };
+
   const handleNone = async () => {
     if (!config) return;
     const accepted = await askConfirm({
@@ -642,6 +653,9 @@ export function DesktopPetSettingsModal({ isOpen, onClose }: DesktopPetSettingsM
                         </Button>
                         <Button variant="ghost" onClick={handleNone} isLoading={busy}>
                           {t("desktopPet.model.switchNone")}
+                        </Button>
+                        <Button variant="ghost" onClick={handleOpenModelFolder}>
+                          {t("desktopPet.model.openFolder")}
                         </Button>
                       </HStack>
                     </Box>

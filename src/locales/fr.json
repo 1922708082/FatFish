@@ -3955,7 +3955,8 @@
       "imported": "Modèle importé",
       "confirmNoneTitle": "Passer en mode sans modèle",
       "confirmNoneMessage": "La mascotte peut toujours jouer des animations, mais l'IA locale sera indisponible.",
-      "confirmNoneConfirm": "Basculer"
+      "confirmNoneConfirm": "Basculer",
+      "openFolder": "Ouvrir le dossier des modèles"
     },
     "connection": {
       "runtimeProcess": "Processus du runtime",

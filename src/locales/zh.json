@@ -3955,7 +3955,8 @@
       "imported": "模型已导入",
       "confirmNoneTitle": "切换为无模型模式",
       "confirmNoneMessage": "桌宠仍可播放动画，但无法使用本地 AI。",
-      "confirmNoneConfirm": "切换"
+      "confirmNoneConfirm": "切换",
+      "openFolder": "打开模型目录"
     },
     "connection": {
       "runtimeProcess": "运行时进程",

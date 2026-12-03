@@ -19,6 +19,16 @@ struct ManagedRuntime {
     pipe_name: String,
     token: String,
     runtime_path: PathBuf,
+    /// Windows Job Object 句柄。FatFish 崩溃/退出时句柄关闭，系统会连带结束桌宠进程。
+    job: Option<isize>,
+}
+
+impl Drop for ManagedRuntime {
+    fn drop(&mut self) {
+        if let Some(job) = self.job.take() {
+            close_job(job);
+        }
+    }
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -135,6 +145,11 @@ pub async fn start_path(path: PathBuf) -> Result<PetRuntimeStatus, String> {
         .spawn()
         .map_err(|error| format!("启动桌宠运行时失败：{error}"))?;
 
+    #[cfg(windows)]
+    let job = assign_to_job(&child);
+    #[cfg(not(windows))]
+    let job: Option<isize> = None;
+
     let started = Instant::now();
 
     loop {
@@ -156,6 +171,7 @@ pub async fn start_path(path: PathBuf) -> Result<PetRuntimeStatus, String> {
         pipe_name,
         token,
         runtime_path: path,
+        job,
     });
 
     let runtime = slot.as_ref().ok_or("运行时状态写入失败")?;
@@ -196,6 +212,67 @@ pub fn stop() -> Result<(), String> {
 
 pub fn shutdown() {
     let _ = stop();
+}
+
+/// 把桌宠进程加入带 KILL_ON_JOB_CLOSE 的 Job Object。
+/// FatFish 正常退出或崩溃时句柄关闭，系统会连带结束桌宠，避免残留进程。
+#[cfg(windows)]
+fn assign_to_job(child: &Child) -> Option<isize> {
+    use std::os::windows::io::AsRawHandle;
+    use windows_sys::Win32::Foundation::CloseHandle;
+    use windows_sys::Win32::System::JobObjects::{
+        AssignProcessToJobObject, CreateJobObjectW, JobObjectExtendedLimitInformation,
+        SetInformationJobObject, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
+        JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
+    };
+
+    unsafe {
+        let job = CreateJobObjectW(std::ptr::null(), std::ptr::null());
+        if job.is_null() {
+            log::warn!("[Pet] 创建 Job Object 失败，崩溃兜底不可用");
+            return None;
+        }
+
+        let mut info: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = std::mem::zeroed();
+        info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+        let configured = SetInformationJobObject(
+            job,
+            JobObjectExtendedLimitInformation,
+            &info as *const _ as *const core::ffi::c_void,
+            std::mem::size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
+        );
+        if configured == 0 {
+            log::warn!("[Pet] 配置 Job Object 失败，跳过崩溃兜底");
+            CloseHandle(job);
+            return None;
+        }
+
+        let process = child.as_raw_handle() as windows_sys::Win32::Foundation::HANDLE;
+        if AssignProcessToJobObject(job, process) == 0 {
+            log::warn!("[Pet] 将桌宠加入 Job Object 失败，跳过崩溃兜底");
+            CloseHandle(job);
+            return None;
+        }
+
+        log::info!("[Pet] 已将桌宠运行时加入 Job Object");
+        Some(job as isize)
+    }
+}
+
+#[cfg(not(windows))]
+fn assign_to_job(_child: &Child) -> Option<isize> {
+    None
+}
+
+fn close_job(handle: isize) {
+    #[cfg(windows)]
+    unsafe {
+        windows_sys::Win32::Foundation::CloseHandle(
+            handle as windows_sys::Win32::Foundation::HANDLE,
+        );
+    }
+    #[cfg(not(windows))]
+    let _ = handle;
 }
 
 fn kill_process_tree(pid: u32) {

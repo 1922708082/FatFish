@@ -50,6 +50,16 @@ Copy-DirIfExists $monitorDir "monitor" "monitor/*" | Out-Null
 # 3. 应用资源
 Copy-DirIfExists (Join-Path $Root "src-tauri\resources") "resources" "resources/*" | Out-Null
 
+# 3.1 桌宠运行时（内置，含 Agent/MCP 桥 BigBlueFish.Mcp.exe）
+$petRuntime = Join-Path $Root "release\pet-runtime"
+if (-not (Test-Path (Join-Path $petRuntime "BigBlueFish.exe"))) {
+    throw "未找到桌宠运行时 release\pet-runtime\BigBlueFish.exe，请先同步运行时目录"
+}
+if (-not (Test-Path (Join-Path $petRuntime "BigBlueFish.Mcp.exe"))) {
+    throw "桌宠运行时缺少 BigBlueFish.Mcp.exe，Agent/MCP 将不可用"
+}
+Copy-DirIfExists $petRuntime "pet-runtime" "pet-runtime/*" | Out-Null
+
 # 4. 电源方案
 Copy-DirIfExists (Join-Path $Root "power-plans") "power-plans" "power-plans/*" | Out-Null
 
@@ -117,7 +127,13 @@ $zip = [System.IO.Compression.ZipFile]::OpenRead($PayloadZip)
 try {
     # .NET Framework 的 CreateFromDirectory 会用反斜杠，统一成正斜杠后校验
     $names = $zip.Entries.FullName | ForEach-Object { $_ -replace '\\', '/' }
-    $required = @("fatfish.exe", $UninstallerExeName, "monitor/FatFishMonitor.exe")
+    $required = @(
+        "fatfish.exe",
+        $UninstallerExeName,
+        "monitor/FatFishMonitor.exe",
+        "pet-runtime/BigBlueFish.exe",
+        "pet-runtime/BigBlueFish.Mcp.exe"
+    )
     foreach ($r in $required) {
         if ($names -notcontains $r) {
             throw "payload.zip 缺少关键条目: $r"

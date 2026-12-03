@@ -60,6 +60,12 @@ export async function getPetPreferences(runtimePath?: string): Promise<Partial<P
   });
 }
 
+export async function getPetModelDir(runtimePath?: string): Promise<string> {
+  return invoke<string>("pet_model_dir", {
+    runtimePath: runtimePath && runtimePath.trim() ? runtimePath.trim() : null,
+  });
+}
+
 export interface ApplyPetPreferencesResult {
   settings: Partial<PetPreferences>;
   runtime: PetRuntimeStatus | null;

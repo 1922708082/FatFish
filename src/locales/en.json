@@ -3955,7 +3955,8 @@
       "imported": "Model imported",
       "confirmNoneTitle": "Switch to no-model mode",
       "confirmNoneMessage": "The pet can still play animations, but local AI will be unavailable.",
-      "confirmNoneConfirm": "Switch"
+      "confirmNoneConfirm": "Switch",
+      "openFolder": "Open model folder"
     },
     "connection": {
       "runtimeProcess": "Runtime process",
