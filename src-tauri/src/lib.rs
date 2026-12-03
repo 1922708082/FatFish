@@ -665,6 +665,7 @@ pub fn run() {
         pet::runtime_install::pet_runtime_download,
         pet::runtime_install::pet_runtime_download_cancel,
         pet::runtime_install::pet_runtime_import_zip,
+        pet::runtime_install::pet_runtime_uninstall,
         pet::menu::pet_menu_action,
         pet::menu::pet_menu_ready,
         pet::preferences::pet_preferences_get,

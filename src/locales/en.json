@@ -3941,7 +3941,9 @@
       "redownload": "Download again",
       "updateAvailable": "New version v{{version}}",
       "update": "Update runtime",
-      "importZip": "Import zip"
+      "importZip": "Import zip",
+      "uninstall": "Uninstall runtime",
+      "uninstallConfirm": "Uninstall the pet runtime? You will need to download it again to use the pet."
     },
     "selectPlaceholder": "Select",
     "common": {

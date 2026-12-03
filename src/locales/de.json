@@ -3941,7 +3941,9 @@
       "redownload": "Erneut herunterladen",
       "updateAvailable": "Neue Version v{{version}}",
       "update": "Runtime aktualisieren",
-      "importZip": "Zip importieren"
+      "importZip": "Zip importieren",
+      "uninstall": "Runtime deinstallieren",
+      "uninstallConfirm": "Desktop-Pet-Runtime deinstallieren? Danach ist ein erneuter Download nötig."
     },
     "selectPlaceholder": "Bitte auswählen",
     "common": {

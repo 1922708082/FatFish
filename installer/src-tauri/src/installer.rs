@@ -519,7 +519,7 @@ fn register_uninstall(install_dir: &str, version: &str) -> Result<(), String> {
         .map_err(|e| format!("写入注册表失败: {}", e))?;
     key.set_value("DisplayIcon", &icon_path)
         .map_err(|e| format!("写入注册表失败: {}", e))?;
-    key.set_value("Publisher", &"nihao")
+    key.set_value("Publisher", &"fatfish")
         .map_err(|e| format!("写入注册表失败: {}", e))?;
     key.set_value("InstallLocation", &install_dir)
         .map_err(|e| format!("写入注册表失败: {}", e))?;

@@ -3941,7 +3941,9 @@
       "redownload": "重新下載",
       "updateAvailable": "有新版本 v{{version}}",
       "update": "更新執行階段",
-      "importZip": "匯入 zip"
+      "importZip": "匯入 zip",
+      "uninstall": "卸載執行階段",
+      "uninstallConfirm": "確定要卸載桌寵執行階段嗎？卸載後需要重新下載才能使用桌寵。"
     },
     "selectPlaceholder": "請選擇",
     "common": {

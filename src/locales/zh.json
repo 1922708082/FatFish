@@ -3941,7 +3941,9 @@
       "redownload": "重新下载",
       "updateAvailable": "有新版本 v{{version}}",
       "update": "更新运行时",
-      "importZip": "导入 zip"
+      "importZip": "导入 zip",
+      "uninstall": "卸载运行时",
+      "uninstallConfirm": "确定要卸载桌宠运行时吗？卸载后需要重新下载才能使用桌宠。"
     },
     "selectPlaceholder": "请选择",
     "common": {

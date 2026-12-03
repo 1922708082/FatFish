@@ -2,6 +2,7 @@ import { Badge, Box, HStack, Image, Text, VStack, useColorModeValue, useDisclosu
 import { listen } from "@tauri-apps/api/event";
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { LiquidGlassCard } from "@/components/special/liquid-glass-card";
 import { DesktopPetSettingsModal } from "@/components/desktop-pet/DesktopPetSettingsModal";
@@ -28,6 +29,7 @@ const MODEL_STATE_KEYS: Record<string, string> = {
 
 export function DesktopPetCard() {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const { isOpen, onOpen, onClose } = useDisclosure();
   const mutedText = useColorModeValue("gray.500", "gray.400");
   const secondaryText = useColorModeValue("gray.600", "gray.500");
@@ -169,11 +171,24 @@ export function DesktopPetCard() {
   let modelText = t("desktopPet.card.modelNotInstalled");
   if (model?.available) {
     modelText = t("desktopPet.card.modelReady");
+  } else if (model?.state === "downloading" && model.partial) {
+    modelText = t("desktopPet.card.modelPercent", {
+      percent: model.partial.percent.toFixed(0),
+    });
   } else if (model?.state && MODEL_STATE_KEYS[model.state]) {
     modelText = t(MODEL_STATE_KEYS[model.state]);
   } else if (model?.partial) {
     modelText = t("desktopPet.card.modelPercent", { percent: model.partial.percent.toFixed(0) });
   }
+
+  const handleCardClick = () => {
+    // 运行时未安装时直接带去「设置 → 高级」下载，而不是打开桌宠设置
+    if (runtimeMissing && !connected) {
+      navigate("/settings?section=advanced");
+      return;
+    }
+    onOpen();
+  };
 
   return (
     <>
@@ -184,7 +199,7 @@ export function DesktopPetCard() {
         px={3}
         w="260px"
         cursor="pointer"
-        onClick={onOpen}
+        onClick={handleCardClick}
         transition="border-color 0.2s"
         _hover={{ borderColor: getActiveColor() }}
       >

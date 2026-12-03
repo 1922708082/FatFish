@@ -276,12 +276,64 @@ fn extract_runtime_zip(zip_file: &Path, target: &Path) -> Result<(), String> {
     Ok(())
 }
 
-fn install_from_zip(app: &AppHandle, zip_file: &Path, version: &str) -> Result<(), String> {
+/// 更新/重装前先结束正在运行的桌宠，避免 BigBlueFish.exe 及其 DLL 被占用导致解压失败。
+async fn stop_runtime_for_install() {
+    let _ = crate::pet::runtime::stop();
+
+    // 兜底：结束非本进程托管、但仍在运行的运行时（旧版本或手动启动）
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        let mut command = std::process::Command::new("taskkill");
+        command
+            .args(["/IM", "BigBlueFish.exe", "/T", "/F"])
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .creation_flags(CREATE_NO_WINDOW);
+        let _ = command.status();
+    }
+
+    // 等待进程退出、exe 文件句柄释放
+    for _ in 0..20 {
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        if !runtime_exe().exists() {
+            break;
+        }
+        if fs::OpenOptions::new().write(true).open(runtime_exe()).is_ok() {
+            break;
+        }
+    }
+}
+
+async fn install_from_zip(app: &AppHandle, zip_file: &Path, version: &str) -> Result<(), String> {
     let target = runtime_dir();
-    fs::create_dir_all(&target).map_err(|e| format!("无法创建运行时目录: {}", e))?;
 
     emit_progress(app, "extracting", 0, 0);
-    extract_runtime_zip(zip_file, &target)?;
+    stop_runtime_for_install().await;
+
+    fs::create_dir_all(&target).map_err(|e| format!("无法创建运行时目录: {}", e))?;
+
+    // 进程退出后文件句柄可能还会短暂占用，解压失败时等待重试
+    let mut last_error = String::new();
+    let mut extracted = false;
+    for attempt in 0..12 {
+        match extract_runtime_zip(zip_file, &target) {
+            Ok(()) => {
+                extracted = true;
+                break;
+            }
+            Err(error) => {
+                last_error = error;
+                if attempt < 11 {
+                    tokio::time::sleep(Duration::from_millis(500)).await;
+                }
+            }
+        }
+    }
+    if !extracted {
+        return Err(last_error);
+    }
 
     if !runtime_exe().is_file() {
         return Err("运行时压缩包不完整：缺少 BigBlueFish.exe".to_string());
@@ -426,7 +478,7 @@ async fn download_and_install(app: &AppHandle) -> Result<(), String> {
         return Err("运行时校验失败，文件已删除，请重新下载".to_string());
     }
 
-    install_from_zip(app, &zip_file, &manifest.version)?;
+    install_from_zip(app, &zip_file, &manifest.version).await?;
     let _ = fs::remove_file(&zip_file);
     Ok(())
 }
@@ -443,5 +495,29 @@ pub async fn pet_runtime_import_zip(app: AppHandle, path: String) -> Result<(), 
         return Err("找不到所选的运行时压缩包".to_string());
     }
     let manifest = fetch_manifest().await;
-    install_from_zip(&app, &file, &manifest.version)
+    install_from_zip(&app, &file, &manifest.version).await
+}
+
+/// 卸载运行时：先停止桌宠进程，再删除用户目录下的运行时与未完成的下载包
+#[tauri::command]
+pub async fn pet_runtime_uninstall() -> Result<(), String> {
+    // 先停止桌宠并等待文件句柄释放，否则删除会因文件占用失败
+    stop_runtime_for_install().await;
+    for _ in 0..10 {
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        if !runtime_exe().exists() {
+            break;
+        }
+        if fs::remove_dir_all(runtime_dir()).is_ok() {
+            let _ = fs::remove_file(zip_path());
+            return Ok(());
+        }
+    }
+
+    if runtime_dir().exists() {
+        fs::remove_dir_all(runtime_dir())
+            .map_err(|e| format!("删除运行时失败：{}", e))?;
+    }
+    let _ = fs::remove_file(zip_path());
+    Ok(())
 }

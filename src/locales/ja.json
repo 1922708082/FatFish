@@ -3941,7 +3941,9 @@
       "redownload": "再ダウンロード",
       "updateAvailable": "新バージョン v{{version}}",
       "update": "ランタイムを更新",
-      "importZip": "zip をインポート"
+      "importZip": "zip をインポート",
+      "uninstall": "ランタイムを削除",
+      "uninstallConfirm": "ペットランタイムを削除しますか？削除後は再ダウンロードが必要です。"
     },
     "selectPlaceholder": "選択してください",
     "common": {

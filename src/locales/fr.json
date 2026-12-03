@@ -3941,7 +3941,9 @@
       "redownload": "Retélécharger",
       "updateAvailable": "Nouvelle version v{{version}}",
       "update": "Mettre à jour le runtime",
-      "importZip": "Importer un zip"
+      "importZip": "Importer un zip",
+      "uninstall": "Désinstaller le runtime",
+      "uninstallConfirm": "Désinstaller le runtime de la mascotte ? Vous devrez le retélécharger pour utiliser la mascotte."
     },
     "selectPlaceholder": "Sélectionner",
     "common": {

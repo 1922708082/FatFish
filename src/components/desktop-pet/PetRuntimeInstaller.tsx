@@ -10,18 +10,19 @@ import {
   VStack,
   useColorModeValue,
 } from "@chakra-ui/react";
-import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { useThemeColor } from "@/contexts/theme-color-context";
 import {
   cancelPetRuntimeDownload,
   downloadPetRuntime,
   getPetRuntimeInstallState,
+  getPetRuntimeTaskState,
   importPetRuntimeZip,
+  subscribePetRuntimeTask,
+  uninstallPetRuntime,
   type PetRuntimeInstallState,
-  type PetRuntimeProgress,
 } from "@/lib/pet/runtime";
 
 /** 桌宠运行时安装卡片：运行时不随安装包分发，首次使用时按需下载或手动导入。 */
@@ -30,9 +31,12 @@ export function PetRuntimeInstaller({ onInstalled }: { onInstalled?: () => void 
   const { getActiveColor, getContrastTextColor } = useThemeColor();
   const hintColor = useColorModeValue("gray.500", "gray.400");
   const [state, setState] = useState<PetRuntimeInstallState | null>(null);
-  const [progress, setProgress] = useState<PetRuntimeProgress | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // 任务状态在模块级维护，切换页面再回来仍能看到下载/解压进度
+  const { busy, progress, error, finishedAt } = useSyncExternalStore(
+    subscribePetRuntimeTask,
+    getPetRuntimeTaskState
+  );
+  const handledFinishedAt = useRef(0);
 
   const refresh = useCallback(async () => {
     try {
@@ -46,37 +50,16 @@ export function PetRuntimeInstaller({ onInstalled }: { onInstalled?: () => void 
     void refresh();
   }, [refresh]);
 
+  // 安装完成后刷新一次；即使完成时不在本页，返回后也会补刷
   useEffect(() => {
-    let unlisten: (() => void) | undefined;
-    void listen<PetRuntimeProgress>("pet-runtime-progress", (event) => {
-      setProgress(event.payload);
-      if (event.payload.stage === "done") {
-        setBusy(false);
-        setError(null);
-        void refresh();
-        onInstalled?.();
-      } else if (event.payload.stage === "error") {
-        setBusy(false);
-      }
-    }).then((fn) => {
-      unlisten = fn;
-    });
-    return () => unlisten?.();
-  }, [onInstalled, refresh]);
+    if (!finishedAt || handledFinishedAt.current === finishedAt) return;
+    handledFinishedAt.current = finishedAt;
+    void refresh();
+    onInstalled?.();
+  }, [finishedAt, refresh, onInstalled]);
 
-  const handleDownload = async () => {
-    setBusy(true);
-    setError(null);
-    setProgress({ stage: "downloading", downloaded: 0, total: 0, percent: 0 });
-    try {
-      await downloadPetRuntime();
-      await refresh();
-      onInstalled?.();
-    } catch (err) {
-      setError(String(err));
-    } finally {
-      setBusy(false);
-    }
+  const handleDownload = () => {
+    void downloadPetRuntime();
   };
 
   const handleCancel = async () => {
@@ -89,18 +72,13 @@ export function PetRuntimeInstaller({ onInstalled }: { onInstalled?: () => void 
       filters: [{ name: "ZIP", extensions: ["zip"] }],
     });
     if (typeof picked !== "string") return;
-    setBusy(true);
-    setError(null);
-    setProgress({ stage: "extracting", downloaded: 0, total: 0, percent: 0 });
-    try {
-      await importPetRuntimeZip(picked);
-      await refresh();
-      onInstalled?.();
-    } catch (err) {
-      setError(String(err));
-    } finally {
-      setBusy(false);
-    }
+    await importPetRuntimeZip(picked);
+  };
+
+  const handleUninstall = async () => {
+    if (!window.confirm(t("desktopPet.runtime.uninstallConfirm"))) return;
+    await uninstallPetRuntime();
+    await refresh();
   };
 
   const installed = state?.installed === true;
@@ -165,10 +143,10 @@ export function PetRuntimeInstaller({ onInstalled }: { onInstalled?: () => void 
           </Text>
         )}
 
-        {busy && (
+        {busy && progress && (
           <Box>
             <Progress
-              value={progress?.stage === "downloading" ? progress.percent : 100}
+              value={progress.stage === "downloading" ? progress.percent : 100}
               size="sm"
               borderRadius="full"
               colorScheme="blue"
@@ -209,6 +187,17 @@ export function PetRuntimeInstaller({ onInstalled }: { onInstalled?: () => void 
           <Button size="xs" variant="ghost" onClick={() => void handleImport()} isDisabled={busy}>
             {t("desktopPet.runtime.importZip")}
           </Button>
+          {installed && state?.source === "local" && (
+            <Button
+              size="xs"
+              variant="ghost"
+              colorScheme="red"
+              onClick={() => void handleUninstall()}
+              isDisabled={busy}
+            >
+              {t("desktopPet.runtime.uninstall")}
+            </Button>
+          )}
         </HStack>
       </VStack>
     </Box>
