@@ -411,6 +411,8 @@ GPLv3 §5(a)「显著标注修改及日期」的要求。每个发布版本的�
 | 宠物基础设置单测 | 3 通过 |
 | 宠物天气解析单测 | 3 通过（`cargo test pet::weather`） |
 | 工作区单测总数 | 291 |
-| 主程序构建 | 0.0.3 构建通过（90.98 MB） |
-| 安装包 | 本次待构建（需先释放运行中的 fatfish.exe） |
+| 主程序构建 | 0.0.3 构建通过（91.28 MB） |
+| 安装器构建 | `release/FatFish_0.0.3_Windows_X86_64.exe`（633.4 MB） |
+| 载荷校验 | `fatfish.exe`、`Uninstfatfish.exe`、`monitor/FatFishMonitor.exe`、`pet-runtime/BigBlueFish.exe`、`pet-runtime/BigBlueFish.Mcp.exe` 齐全 |
+| 安装包 | 本次待安装回归（需先退出当前安装版） |
 
