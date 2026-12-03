@@ -317,8 +317,8 @@ cargo test --workspace --manifest-path src-tauri/Cargo.toml
 
 本项目为 NexBox 的衍生作品，整体采用 **AGPL-3.0** 许可证发布：
 
-- `LICENSE` — GPL-3.0 全文，覆盖源自 NexBox 的原始代码
-- `LICENSE-AGPL` — AGPL-3.0 全文，覆盖 `nx-dl-engine` 与本衍生作品的新增代码
+- `LICENSE` — AGPL-3.0 全文，覆盖组合工作整体（含 `nx-dl-engine` 与本衍生作品的新增代码）
+- `LICENSE-GPL-3.0` — GPL-3.0 全文，覆盖源自 NexBox 的原始代码
 - `NOTICE` — 上游项目归属、修改声明与整体分发许可说明
 - `THIRD-PARTY-NOTICES.md` — 第三方组件许可与归属
 

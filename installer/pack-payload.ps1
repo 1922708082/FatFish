@@ -77,6 +77,23 @@ foreach ($file in $rootFiles) {
     }
 }
 
+# 6.1 许可证与声明文件：AGPL 分发要求随安装目录提供
+$licenseFiles = @(
+    "LICENSE",
+    "LICENSE-GPL-3.0",
+    "NOTICE",
+    "THIRD-PARTY-NOTICES.md"
+)
+foreach ($file in $licenseFiles) {
+    $src = Join-Path $Root $file
+    if (Test-Path $src) {
+        Copy-Item $src $TempDir\
+        Write-Host "  [OK] $file"
+    } else {
+        Write-Warning "  [WARN] 缺少 $file（跳过）"
+    }
+}
+
 # 7. PawnIO 安装器：运行时应从 resources/binaries 查找，这里额外放一份到根目录兼容旧布局
 $pawnioCandidates = @(
     (Join-Path $Root "src-tauri\resources\binaries\PawnIO_setup.exe"),

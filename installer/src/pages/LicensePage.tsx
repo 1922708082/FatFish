@@ -31,7 +31,7 @@ export default function LicensePage({ onAgreed }: { onAgreed: (v: boolean) => vo
         <p>- 源自 NexBox 的代码：GPL-3.0</p>
         <p>- nx-dl-engine 下载引擎（核心算法源自 FluxDown）：AGPL-3.0</p>
         <p>- 本衍生作品的修改与新增代码：AGPL-3.0</p>
-        <p>依据 GPLv3 第 13 条与 AGPLv3 第 13 条，上述部分组合而成的作品<strong>整体以 AGPL-3.0 分发</strong>。许可证全文见安装目录下的 LICENSE、LICENSE-AGPL 与 NOTICE 文件。</p>
+        <p>依据 GPLv3 第 13 条与 AGPLv3 第 13 条，上述部分组合而成的作品<strong>整体以 AGPL-3.0 分发</strong>。许可证全文见安装目录下的 LICENSE、LICENSE-GPL-3.0 与 NOTICE 文件。</p>
 
         <p style={{ fontWeight: 600, marginTop: 8 }}>1.2 您的权利</p>
         <p>在遵守 AGPL-3.0 条款的前提下，您享有以下权利：</p>

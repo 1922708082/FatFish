@@ -35,7 +35,7 @@
 | Sync baseline | Upstream `v10.6.7` (forked 2026-12-01) |
 | This repository | `https://github.com/1922708082/FatFish` |
 | Website | `https://www.muyaa.top` (ICP filing: 蜀ICP备2026026909号) |
-| License | AGPL-3.0 as a whole; `LICENSE` (GPL-3.0 text) + `LICENSE-AGPL` + `NOTICE` |
+| License | AGPL-3.0 as a whole; `LICENSE` (AGPL-3.0 text) + `LICENSE-GPL-3.0` (upstream GPL text) + `NOTICE` |
 | Distribution forms | GitHub Releases installer, build from source, MSIX (unpublished), Android app (local companion) |
 
 ### 1.2 Business Goals and Design Principles
@@ -447,7 +447,7 @@ After adding or modifying a Rust command, it must be registered in `invoke_handl
 | Desktop pet runtime | `%LOCALAPPDATA%\FatFish\pet-runtime\`, `release/pet-runtime*` | The two versions differ |
 | Website source | `website/` | Static site + `server.py` + deployment samples |
 | Screenshots | `docs/screenshots/` | Already replaced with the new UI |
-| License texts | `LICENSE`, `LICENSE-AGPL`, `NOTICE`, `THIRD-PARTY-NOTICES.md` | Shipped with releases |
+| License texts | `LICENSE`, `LICENSE-GPL-3.0`, `NOTICE`, `THIRD-PARTY-NOTICES.md` | Shipped with releases |
 
 ### 10.2 Pending Handover from the Previous Owner (current information gaps)
 

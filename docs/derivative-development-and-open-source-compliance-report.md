@@ -4,6 +4,8 @@
 > Method: Static source-code audit + dependency inventory cross-check + license text verification + build/release pipeline inspection
 > Report date: 2026-12-01
 
+> Implementation note (2026-12-03): the repository now keeps `LICENSE` as the AGPL-3.0 text covering the combined work, and `LICENSE-GPL-3.0` as the upstream GPL-3.0 text. SPDX identifiers are unified to `AGPL-3.0-only`, so GitHub detects the repository as AGPL-3.0.
+
 ---
 
 ## 0. Summary and Key Conclusions
@@ -426,7 +428,7 @@ feature/* feature branches (small and focused, one PR each)
 3. Add SPDX identifiers to new files (consistent with the overall license):
 
 ```rust
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 <Fork name>
 ```
 
@@ -507,20 +509,20 @@ Realistic assessment: items 2 and 3 are nearly impossible to complete; **Option 
 
 | File | Action |
 | --- | --- |
-| `LICENSE` | **Retain the full GPL-3.0 text**, covering the original upstream code (third parties have no right to relicense that code as AGPL) |
-| `LICENSE-AGPL` (new) | Full AGPL-3.0 text, covering `nx-dl-engine` and code newly added by the derivative party |
+| `LICENSE` | Full **AGPL-3.0** text, covering the combined work; this is the file GitHub detects as the repository license |
+| `LICENSE-GPL-3.0` | **Retain the full GPL-3.0 text**, covering the original upstream code (third parties have no right to relicense that code as AGPL) |
 | `NOTICE` (new) | Statement: this work is modified based on NexBox (© MuLiu_SaMa, GPL-3.0); includes the FluxDown-derived engine (AGPL-3.0); includes code ported from ViVe (© thebookisclosed, GPL-3.0); and declares that "the combined work is distributed as a whole under AGPL-3.0 pursuant to GPLv3 §13 / AGPLv3 §13"; list the modification dates and scope |
 | `THIRD-PARTY-NOTICES.md` (new) | List item by item per the matrix in Section 5.4: component, version, license, copyright holder, source URL |
 | `README.md` | Add a prominent statement at the top: "This is a modified version of NexBox. Original project: … (GPL-3.0). Modifications © 2026 …"; replace all upstream badges, links and sponsorship entries |
-| `package.json` | `"license": "AGPL-3.0-or-later"`, change `name` to the new name |
-| `src-tauri/Cargo.toml` | `license = "AGPL-3.0-or-later"`; update `authors`, `description`, `repository` |
+| `package.json` | `"license": "AGPL-3.0-only"`, change `name` to the new name |
+| `src-tauri/Cargo.toml` | `license = "AGPL-3.0-only"`; update `authors`, `description`, `repository` |
 | `installer/src/locales/LICENSE_EULA_zh.md` | Rewrite the third-party component table (add PawnIO/FxSound/nvidiaProfileInspector/FluxDown/ViVe, remove the unused WinDivert/Wintun); change Sections 1.1/2.2 to AGPL-3.0 |
 | About page / Settings page | Display the license, the no-warranty notice, and where to obtain the source (satisfying §5(c)) |
 | `src-tauri/tauri.conf.json` | Change `identifier` to a reverse domain; change `productName` to the new name; update the brand resources in `resources` |
 
 **Code-level changes**
 
-> Note on license structure: do not simply replace `LICENSE` with AGPL-3.0 and call it done. The copyright in the upstream GPL-3.0 code does not belong to the derivative party; the derivative party may only distribute the combined work via the "combined license" mechanism of GPLv3 §13. The correct approach is to retain the GPL file, add an AGPL file, and explain in `NOTICE` that AGPL-3.0 applies to the work as a whole. A per-file declaration alone is easily misread as an unauthorized sublicense.
+> Note on license structure: do not simply replace the GPL text with AGPL-3.0 and drop the GPL file. The copyright in the upstream GPL-3.0 code does not belong to the derivative party; the derivative party may only distribute the combined work via the "combined license" mechanism of GPLv3 §13. The implementation retains both texts (`LICENSE` = AGPL-3.0, `LICENSE-GPL-3.0` = GPL-3.0) and explains in `NOTICE` that AGPL-3.0 applies to the work as a whole. A per-file declaration alone is easily misread as an unauthorized sublicense.
 
 | Action | Location |
 | --- | --- |
@@ -566,7 +568,7 @@ Pursuant to GPLv3 section 13 and AGPLv3 section 13, the combined work is
 distributed as a whole under the GNU Affero General Public License v3.0.
 The portions originating from NexBox remain licensed under GPL-3.0; the
 nx-dl-engine portions and new modifications are licensed under AGPL-3.0.
-See LICENSE and LICENSE-AGPL.
+See LICENSE (AGPL-3.0) and LICENSE-GPL-3.0 (upstream GPL-3.0 portions).
 
 This product includes code ported from ViVe (https://github.com/thebookisclosed/ViVe),
 Copyright (C) 2019-2025 @thebookisclosed, licensed under GPL-3.0.
@@ -587,7 +589,7 @@ PARTICULAR PURPOSE. See the GNU Affero General Public License for more details.
 
 ### 10.1 Licenses and Notices
 
-- [ ] `LICENSE` (GPL-3.0, covering upstream code) and `LICENSE-AGPL` (AGPL-3.0, covering the engine and new code) coexist
+- [ ] `LICENSE` (AGPL-3.0, covering the combined work) and `LICENSE-GPL-3.0` (GPL-3.0, covering upstream code) coexist
 - [ ] `NOTICE` has been created, containing the upstream project, copyright holder, modification statement, and the overall distribution license explanation
 - [ ] `THIRD-PARTY-NOTICES.md` has been created, covering all components in Section 5.4
 - [ ] The license fields in `package.json` / `Cargo.toml` / the installer EULA are consistent
@@ -627,8 +629,9 @@ PARTICULAR PURPOSE. See the GNU Affero General Public License for more details.
 
 | File | Purpose |
 | --- | --- |
-| `LICENSE` | Full GPLv3 text (no project copyright holder; you must add your own NOTICE) |
-| `package.json` | Frontend dependencies and scripts, `license: GPL-3.0` |
+| `LICENSE` | Full AGPL-3.0 text covering the combined work |
+| `LICENSE-GPL-3.0` | Full GPLv3 text covering the upstream portions (no project copyright holder; the NOTICE supplies attribution) |
+| `package.json` | Frontend dependencies and scripts, `license: AGPL-3.0-only` |
 | `src-tauri/Cargo.toml` | Rust dependencies, workspace, license declaration |
 | `src-tauri/nx-dl-engine/Cargo.toml` | **AGPL-3.0 origin declaration** |
 | `src-tauri/src/lib.rs` | Module declarations, command registration, window construction, WebView2 arguments |
@@ -737,7 +740,7 @@ This appendix records the actual changes made after the conclusions of this repo
 
 | Category | Content |
 | --- | --- |
-| License files | Added `LICENSE-AGPL` (full AGPL-3.0 text), `NOTICE`, `THIRD-PARTY-NOTICES.md`, `MODIFICATIONS.md`; changed the license in `package.json` / `src-tauri/Cargo.toml` to `AGPL-3.0-or-later` |
+| License files | `LICENSE` (full AGPL-3.0 text covering the combined work) + `LICENSE-GPL-3.0` (upstream GPL-3.0 text), `NOTICE`, `THIRD-PARTY-NOTICES.md`, `MODIFICATIONS.md`; `package.json` / `src-tauri/Cargo.toml` use `AGPL-3.0-only` |
 | Brand identity | `NexBox` → `FatFish`, `新境盒` → `小肥鱼`; crate `fatfish` / lib `fatfish_lib`; identifier `com.fatfish.app`; monitoring subprocess `FatFishMonitor.exe`; uninstaller crate `uninstfatfish` |
 | Icon assets | Generated a full set of `src-tauri/icons` from the new logo (including ico / icns / Store Square series); synchronized the installer and uninstaller; replaced the site logo, favicon and README banner |
 | Security cleanup | Removed the hard-coded GitCode `client_secret` and two PATs; blanked the update-checker PAT and attach the request header only when needed |

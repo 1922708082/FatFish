@@ -76,4 +76,4 @@ CI 会自动执行前端构建与 Rust `cargo check` / `cargo test`，请确保�
 
 ## 许可证
 
-提交代码即表示你同意将贡献内容以 [GPL-3.0](LICENSE) 协议授权发布。
+提交代码即表示你同意将贡献内容以 [AGPL-3.0](LICENSE) 协议授权发布。

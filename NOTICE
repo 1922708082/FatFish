@@ -15,7 +15,7 @@ Pursuant to GPLv3 section 13 and AGPLv3 section 13, the combined work is
 distributed as a whole under the GNU Affero General Public License version 3.
 The portions originating from NexBox remain licensed under GPL-3.0; the
 nx-dl-engine portions and the new modifications are licensed under AGPL-3.0.
-See the files LICENSE (GPL-3.0) and LICENSE-AGPL (AGPL-3.0).
+See LICENSE (AGPL-3.0, the combined work) and LICENSE-GPL-3.0 (GPL-3.0, the portions originating from NexBox).
 
 This product includes code ported from ViVe (https://github.com/thebookisclosed/ViVe),
 Copyright (C) 2019-2025 @thebookisclosed, licensed under GPL-3.0.

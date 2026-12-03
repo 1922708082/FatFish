@@ -542,6 +542,13 @@ GPLv3 §5(a)「显著标注修改及日期」的要求。每个发布版本的�
 
 - 首页桌宠卡片的模型状态显示下载百分比，不再停留在「模型下载中」。
 
+### 许可证
+
+- `LICENSE` 改为 AGPL-3.0 全文（覆盖组合工作整体），上游 GPL-3.0 全文改名为 `LICENSE-GPL-3.0`，GitHub 许可证识别同步为 AGPL-3.0。
+- `package.json`、`src-tauri/Cargo.toml` 的 SPDX 标识由 `AGPL-3.0-or-later` 统一为 `AGPL-3.0-only`。
+- 同步 `NOTICE`、`README`、`CONTRIBUTING`、`THIRD-PARTY-NOTICES`、安装器许可证页与 EULA 中的文件名和协议名。
+- 安装载荷补充 `LICENSE`、`LICENSE-GPL-3.0`、`NOTICE`、`THIRD-PARTY-NOTICES.md`，安装目录内可直接查看。
+
 ### 文档
 
 - 将 `docs/` 下三份中文文档翻译为英文：`derivative-development-and-open-source-compliance-report.md`、`website-implementation-and-local-deployment-guide.md`、`project-handover-checklist.md`。

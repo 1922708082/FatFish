@@ -1,7 +1,7 @@
 # 第三方组件声明（THIRD-PARTY NOTICES）
 
 本文件列出 FatFish（小肥鱼）分发包中包含的第三方组件、许可证与归属。
-本作品是 NexBox 的衍生作品，整体以 AGPL-3.0 分发，详见 `NOTICE`、`LICENSE`、`LICENSE-AGPL`。
+本作品是 NexBox 的衍生作品，整体以 AGPL-3.0 分发，详见 `NOTICE`、`LICENSE`、`LICENSE-GPL-3.0`。
 
 > 状态说明：`已确认` = 已核对许可证文本；`待授权` = 分发前必须取得权利人许可；`待核实` = 分发前必须确认许可证。
 
@@ -44,12 +44,12 @@
 3. **核实 `monitor/` 内未标注许可的 DLL**，补齐归属或替换。
 4. **核实 `icc-tools/` 各可执行文件的许可证**，补齐归属或替换。
 5. **核实 NVAPI 使用条款**，确认静态链接分发的合规性。
-6. 在安装包与关于页中同时提供 `LICENSE`、`LICENSE-AGPL`、`NOTICE`、本文件。
+6. 在安装包与关于页中同时提供 `LICENSE`、`LICENSE-GPL-3.0`、`NOTICE`、本文件。
 
 ## 5. 许可证全文获取
 
-- GPL-3.0：本仓库 `LICENSE`
-- AGPL-3.0：本仓库 `LICENSE-AGPL`
+- AGPL-3.0：本仓库 `LICENSE`（组合工作整体）
+- GPL-3.0：本仓库 `LICENSE-GPL-3.0`（源自 NexBox 的部分）
 - MPL-2.0：https://www.mozilla.org/MPL/2.0/
 - MIT：随对应组件分发
 - PawnIO（GPL-2.0-or-later + 链接例外）：https://github.com/namazso/PawnIO

@@ -23,7 +23,7 @@
 - `nx-dl-engine` 下载引擎（核心算法源自 FluxDown）：AGPL-3.0
 - 本衍生作品的修改与新增代码：AGPL-3.0
 
-依据 GPLv3 第 13 条与 AGPLv3 第 13 条，上述部分组合而成的作品**整体以 AGPL-3.0 分发**。许可证全文见安装目录下的 `LICENSE`、`LICENSE-AGPL` 与 `NOTICE`。
+依据 GPLv3 第 13 条与 AGPLv3 第 13 条，上述部分组合而成的作品**整体以 AGPL-3.0 分发**。许可证全文见安装目录下的 `LICENSE`、`LICENSE-GPL-3.0` 与 `NOTICE`。
 
 ### 1.2 您的权利
 

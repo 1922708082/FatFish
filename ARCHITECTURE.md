@@ -230,7 +230,7 @@ FatFish/
 - Release 构建关闭 DevTools，避免通过 WebView 调试接口调用本地 IPC 命令。
 - 核心功能离线可用；联网功能包括音乐平台、公告、更新检查、网速测试与匿名版本统计。
 - 需要管理员权限的系统优化操作在命令入口校验，失败时返回明确错误。
-- 项目为 NexBox 的衍生作品，整体以 AGPL-3.0 分发（`LICENSE` + `LICENSE-AGPL` + `NOTICE`），源码可审计。
+- 项目为 NexBox 的衍生作品，整体以 AGPL-3.0 分发（`LICENSE` + `LICENSE-GPL-3.0` + `NOTICE`），源码可审计。
 
 ## 8. 测试与质量
 
