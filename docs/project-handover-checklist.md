@@ -241,10 +241,10 @@ Registry / WMI / NVML / NVAPI / Win32    stdin/stdout JSON, auto-restart on cras
 
 | Artifact | Path | Time | Size | Conclusion |
 | --- | --- | --- | --- | --- |
-| Main program (built from source) | `src-tauri/target/release/fatfish.exe` | 2026-12-03 | — | v0.0.10 build; rebuild after the v0.1.0 version bump |
-| Install payload | `installer/src-tauri/payload.zip` | 2026-12-03 | ~85 MB | v0.0.10 payload (includes RustDesk, license and notice files); rebuild for v0.1.0 |
-| Installer | — | — | — | v0.1.0 installer not built yet |
-| Uninstaller | `uninstaller/src-tauri/target/release/uninstfatfish.exe` | 2026-12-03 | — | v0.0.10 build; rebuild for v0.1.0 |
+| Main program (built from source) | `src-tauri/target/release/fatfish.exe` | 2026-12-03 | — | v0.1.0 build |
+| Install payload | `installer/src-tauri/payload.zip` | 2026-12-03 | 83.6 MB | v0.1.0 payload (includes RustDesk, license and notice files) |
+| Installer | `release/FatFish_0.1.0_Windows_X86_64.exe` | 2026-12-03 | 88.2 MB | Built locally; publication pending |
+| Uninstaller | `uninstaller/src-tauri/target/release/uninstfatfish.exe` | 2026-12-03 | — | v0.1.0 build |
 | Desktop pet runtime (release package) | `release/pet-runtime-v1.1.6-win-x64.zip` | 2026-12-03 | 566,869,644 B | Hosted on the v0.0.6 Release; the manifest points to this version |
 | Desktop pet runtime (manifest) | `pet-runtime.json` | 2026-12-03 | — | version 1.1.6 / sha256 `425768bd…` |
 
@@ -279,7 +279,7 @@ Registry / WMI / NVML / NVAPI / Win32    stdin/stdout JSON, auto-restart on cras
 | GitHub Release | GitHub API | Latest published release is `v0.0.9`; `v0.1.0` is not yet published |
 | On-machine runtime evidence | Local `fatfish.log` (2026-12-03 11:30–11:40) | Desktop pet event listening/context-menu requests, hardware monitoring, NVAPI initialization, monitor/mainboard information, and subprocess cleanup on exit all normal |
 
-**Build result**: `npm run tauri -- build --no-bundle` succeeded, producing `src-tauri/target/release/fatfish.exe` on 2026-12-03 with all v0.0.10 changes; rebuild required after the v0.1.0 version bump.
+**Build result**: `npm run tauri -- build --no-bundle` succeeded with all v0.1.0 changes; the installer `release/FatFish_0.1.0_Windows_X86_64.exe` (88.2 MB, SHA-256 `123BF5C5C56A56CF6FC32FC5C48D5C2F62C0BBE4B9F07B63DD8FF9FD274E12CE`) is built locally and pending publication.
 
 ### 5.2 Not Covered / Needs Manual Regression
 
