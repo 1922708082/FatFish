@@ -30,7 +30,6 @@ import {
   Radio,
   RadioGroup,
   Stack,
-  Switch,
   Tab,
   TabList,
   TabPanel,
@@ -616,23 +615,6 @@ export function DesktopPetSettingsModal({ isOpen, onClose }: DesktopPetSettingsM
                             : t("desktopPet.model.notReady")}
                         </Badge>
                       </HStack>
-                    </HStack>
-
-                    <HStack justify="space-between" align="center">
-                      <Box>
-                        <Text fontWeight="semibold">{t("desktopPet.model.enableModel")}</Text>
-                        <Text fontSize="xs" color={hintColor}>
-                          {t("desktopPet.model.speechHint")}
-                        </Text>
-                      </Box>
-                      <Switch
-                        isChecked={modelEnabled}
-                        onChange={(event) => void handleToggleModelEnabled(event.target.checked)}
-                        isDisabled={busy}
-                        sx={{
-                          "& .chakra-switch__track[data-checked]": { bg: getActiveColor() },
-                        }}
-                      />
                     </HStack>
 
                     {model?.selection ? (

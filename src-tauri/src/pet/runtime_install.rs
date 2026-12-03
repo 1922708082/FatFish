@@ -18,13 +18,13 @@ use tauri::{AppHandle, Emitter, Manager};
 const MANIFEST_URL: &str =
     "https://raw.githubusercontent.com/1922708082/FatFish/main/pet-runtime.json";
 
-/// 清单拉取失败时的兜底（与 v0.0.4 Release 的资产一致）
-const FALLBACK_RUNTIME_VERSION: &str = "1.1.5";
+/// 清单拉取失败时的兜底（与 v0.0.6 Release 的资产一致）
+const FALLBACK_RUNTIME_VERSION: &str = "1.1.6";
 const FALLBACK_RUNTIME_ZIP_URL: &str =
-    "https://github.com/1922708082/FatFish/releases/download/v0.0.4/pet-runtime-v1.1.5-win-x64.zip";
+    "https://github.com/1922708082/FatFish/releases/download/v0.0.6/pet-runtime-v1.1.6-win-x64.zip";
 const FALLBACK_RUNTIME_ZIP_SHA256: &str =
-    "680db8cf4ef1afb850d707b10ac7d18c6fc7c64b346e35c968a78d17befcf772";
-const FALLBACK_RUNTIME_ZIP_SIZE: u64 = 534_740_180;
+    "425768bd851329884641a5461af44455d8914914216ba84d5511c4250150ce35";
+const FALLBACK_RUNTIME_ZIP_SIZE: u64 = 566_869_644;
 
 const MANIFEST_TIMEOUT: Duration = Duration::from_secs(10);
 
