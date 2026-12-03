@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Alert,
   AlertIcon,
@@ -22,6 +22,7 @@ import { useTranslation } from "react-i18next";
 import { useDynamicIsland } from "@/components/ui/dynamic-island";
 import { PetSelect } from "@/components/desktop-pet/pet-select";
 import { useThemeColor } from "@/contexts/theme-color-context";
+import { requestPetLocalSpeech } from "@/lib/pet/mcp";
 import {
   applyPetPreferences,
   getPetPreferences,
@@ -47,6 +48,7 @@ type NumberKey = {
 }[keyof PetPreferences];
 
 const SPEECH_OPTIONS = [2, 3, 5, 10, 15, 20];
+const SPEECH_TEST_OPTIONS = [10, 15, 20];
 const BUBBLE_OPTIONS = [0, 1, 2, 3, 4, 5, 6, 7];
 const MEAL_FIELDS: Array<{ key: NumberKey; labelKey: string }> = [
   { key: "BreakfastHour", labelKey: "desktopPet.basic.breakfast" },
@@ -70,6 +72,56 @@ export function DesktopPetBasicTab({
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [speechTesting, setSpeechTesting] = useState(false);
+  const [speechTestSeconds, setSpeechTestSeconds] = useState(15);
+  const speechTimerRef = useRef<number | null>(null);
+
+  const stopSpeechTest = useCallback(() => {
+    if (speechTimerRef.current !== null) {
+      window.clearInterval(speechTimerRef.current);
+      speechTimerRef.current = null;
+    }
+    setSpeechTesting(false);
+  }, []);
+
+  const startSpeechTimer = useCallback((seconds: number) => {
+    if (speechTimerRef.current !== null) window.clearInterval(speechTimerRef.current);
+    speechTimerRef.current = window.setInterval(() => {
+      void requestPetLocalSpeech().catch(() => {});
+    }, seconds * 1000);
+  }, []);
+
+  // 关闭设置弹窗时停止试说，避免后台一直生成
+  useEffect(() => () => stopSpeechTest(), [stopSpeechTest]);
+
+  const handleTestSpeech = async () => {
+    if (speechTesting) {
+      stopSpeechTest();
+      return;
+    }
+    setSpeechTesting(true);
+    try {
+      const result = await requestPetLocalSpeech();
+      startSpeechTimer(speechTestSeconds);
+      const ready = result.generated !== false;
+      island({
+        title: ready
+          ? t("desktopPet.basic.testSpeechStarted", { seconds: speechTestSeconds })
+          : t("desktopPet.basic.testSpeechLoading", { seconds: speechTestSeconds }),
+        status: ready ? "success" : "info",
+        duration: 3000,
+      });
+    } catch (cause) {
+      setSpeechTesting(false);
+      island({ title: String(cause), status: "error", duration: 5000 });
+    }
+  };
+
+  const handleSpeechTestSeconds = (value: string) => {
+    const seconds = Number(value);
+    setSpeechTestSeconds(seconds);
+    if (speechTesting) startSpeechTimer(seconds);
+  };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -250,6 +302,39 @@ export function DesktopPetBasicTab({
           }))}
           onChange={(value) => update("SpeechMinMinutes", Number(value))}
         />
+      </FormControl>
+
+      <FormControl>
+        <HStack justify="space-between" align="flex-start" spacing={3}>
+          <Box flex={1}>
+            <Text fontSize="sm">{t("desktopPet.basic.testSpeech")}</Text>
+            <Text fontSize="xs" color={hintColor}>
+              {t("desktopPet.basic.testSpeechHint")}
+            </Text>
+          </Box>
+          <HStack spacing={2} flexShrink={0}>
+            <Box w="84px">
+              <PetSelect
+                value={String(speechTestSeconds)}
+                options={SPEECH_TEST_OPTIONS.map((seconds) => ({
+                  value: String(seconds),
+                  label: t("desktopPet.basic.testSpeechSeconds", { seconds }),
+                }))}
+                onChange={handleSpeechTestSeconds}
+              />
+            </Box>
+            <Button
+              size="sm"
+              variant={speechTesting ? "solid" : "outline"}
+              {...(speechTesting ? accentButtonProps : {})}
+              onClick={() => void handleTestSpeech()}
+            >
+              {speechTesting
+                ? t("desktopPet.basic.stopTestSpeech")
+                : t("desktopPet.basic.startTestSpeech")}
+            </Button>
+          </HStack>
+        </HStack>
       </FormControl>
 
       <FormControl>

@@ -652,6 +652,11 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
         pet::management::pet_management_probe,
         pet::management::pet_management_call,
+        pet::mcp::pet_mcp_probe,
+        pet::mcp::pet_mcp_get_settings,
+        pet::mcp::pet_mcp_update_settings,
+        pet::mcp::pet_mcp_request_speech,
+        pet::mcp::pet_speak_weather,
         pet::runtime::pet_runtime_status,
         pet::runtime::pet_runtime_default_path,
         pet::runtime::pet_runtime_start,

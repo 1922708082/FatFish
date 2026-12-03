@@ -60,6 +60,17 @@ if (-not (Test-Path (Join-Path $petRuntime "BigBlueFish.Mcp.exe"))) {
 }
 Copy-DirIfExists $petRuntime "pet-runtime" "pet-runtime/*" | Out-Null
 
+# 不把用户模型、设置、缓存、Agent 工作区和日志打进安装包
+$payloadPetRuntime = Join-Path $TempDir "pet-runtime"
+foreach ($relative in @("data\models", "data\agent", "data\cache", "data\logs")) {
+    Remove-Item (Join-Path $payloadPetRuntime $relative) -Recurse -Force -ErrorAction SilentlyContinue
+}
+$payloadData = Join-Path $payloadPetRuntime "data"
+if (Test-Path $payloadData) {
+    Get-ChildItem $payloadData -File -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
+}
+New-Item -ItemType Directory -Path $payloadData -Force | Out-Null
+
 # 4. 电源方案
 Copy-DirIfExists (Join-Path $Root "power-plans") "power-plans" "power-plans/*" | Out-Null
 

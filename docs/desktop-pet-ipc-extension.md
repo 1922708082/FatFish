@@ -643,3 +643,19 @@ Phase 1 的 C# 能力声明只包含 `app`，模型/Agent 能力在后续阶段�
 - 隐藏桌宠后仍只能从 FatFish 设置或首页卡片恢复。
 - Agent 的 Harness 需要本机安装对应 CLI；Antigravity 桌面版不提供 `antigravity` CLI 时无法连接。
 - 代码签名证书未到位，本版本安装包仍未签名。
+
+### Phase 7 补充说明（2026-12-03）
+
+已完成：
+
+- **右键菜单对齐原版**：原版右键只有「设置、天气、吐字测试、隐藏桌宠」；补齐 `天气` 与 `吐字测试`，保留重置位置、打开对话、重启、退出。
+- **MCP Control 客户端**：新增 `pet/mcp.rs`，枚举 `\\.\pipe\BigBlueFish.Control.*`，完成 `initialize` / `notifications/initialized` 握手，支持 `get_settings`、`update_settings`、`request_local_speech`、`say`。
+- **吐字测试**：模型页/右键菜单均可触发本地模型立即说一句；`generated=false` 表示模型仍在加载，设置页的循环试说会自动重试。
+- **天气播报**：读取运行时 `data/cache/weather.json` 中对应 `WeatherRegionCode` 的上下文，压缩成短句后通过 `say` 显示，不额外请求网络。
+- **10–20 秒试说**：基础设置「主动说话间隔」下新增 10/15/20 秒测试模式，循环调用本地模型，便于快速验证模型是否生效。
+
+已知限制：
+
+- 天气与吐字测试依赖运行时 MCP Control 管道，即需要先启用 Agent；关闭 Agent 时菜单会给出提示。
+- `request_local_speech` 要求 `AgentDailySpeech=false`，且模型可用、桌宠未隐藏、未在电池暂停状态。
+- 天气数据来自运行时缓存；若已超过刷新周期，播报的仍是缓存中的最近一次资料。

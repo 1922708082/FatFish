@@ -103,7 +103,7 @@
           <h1>更新日志</h1>
           <p class="lead">版本号遵循语义化版本，发布说明自动同步自 GitHub Releases，并记录于 <code>MODIFICATIONS.md</code>。</p>
           <div class="docs-meta">
-            <span class="pill" data-latest-version>当前版本 v0.0.2</span>
+            <span class="pill" data-latest-version>当前版本 v0.0.3</span>
             <span class="pill">自动同步 GitHub Releases</span>
             <span class="pill">AGPL-3.0</span>
           </div>
@@ -114,6 +114,27 @@
         <div class="container">
           <div class="timeline" data-changelog>
             <article class="timeline-item reveal">
+              <span class="timeline-dot"></span>
+              <div class="timeline-card">
+                <div class="timeline-head">
+                  <h2>v0.0.3</h2>
+                  <span class="tag">桌宠完善</span>
+                  <span class="timeline-date">2026-12-03</span>
+                </div>
+                <p class="timeline-summary">桌宠右键菜单对齐原版并补齐天气、吐字测试，安装包内置完整运行时，更新检查加入 SHA-256 校验。</p>
+                <ul>
+                  <li>右键菜单补齐原版「天气」「吐字测试」，保留重置位置、打开对话、重启与退出。</li>
+                  <li>桌宠基础设置新增 10 / 15 / 20 秒快速试说与本地模型启用开关，便于确认模型是否生效。</li>
+                  <li>修复右键菜单黑屏闪烁、动作后菜单全灰、首次点击空白不隐藏、下拉框主题与控件圆角。</li>
+                  <li>桌宠运行时与 MCP 桥内置进安装包，安装后无需额外下载运行时。</li>
+                  <li>更新包下载完成后校验 SHA-256，校验失败自动删除并提示。</li>
+                  <li>安装器 Publisher 调整为 <code>nihao</code>，版本号统一为 <code>0.0.3</code>。</li>
+                  <li>赞助者名单更新，感谢 6 位赞助者的支持。</li>
+                </ul>
+              </div>
+            </article>
+
+            <article class="timeline-item reveal" data-delay="60">
               <span class="timeline-dot"></span>
               <div class="timeline-card">
                 <div class="timeline-head">

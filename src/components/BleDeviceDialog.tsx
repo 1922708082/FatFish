@@ -17,6 +17,7 @@ import {
 } from "@chakra-ui/react";
 import { useDynamicIsland } from "@/components/ui/dynamic-island";
 import { useState, useEffect, useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
 import { Bluetooth, Radio, Wifi, WifiOff } from "lucide-react";
 import { useThemeColor } from "@/contexts/theme-color-context";
@@ -41,6 +42,7 @@ interface BleDeviceDialogProps {
 }
 
 export function BleDeviceDialog({ isOpen, onClose }: BleDeviceDialogProps) {
+  const { t } = useTranslation();
   const [devices, setDevices] = useState<BleDeviceInfo[]>([]);
   const [isScanning, setIsScanning] = useState(false);
   const [connectingAddress, setConnectingAddress] = useState<number | null>(null);
@@ -80,8 +82,8 @@ export function BleDeviceDialog({ isOpen, onClose }: BleDeviceDialogProps) {
       setDevices(result);
       if (result.length === 0) {
         toast({
-          title: "未发现设备",
-          description: "请确保手环/手表已开启并在系统蓝牙中已配对",
+          title: t("bluetooth.noDeviceTitle"),
+          description: t("bluetooth.noDeviceDesc"),
           status: "warning",
           duration: 3000,
           isClosable: true,
@@ -89,7 +91,7 @@ export function BleDeviceDialog({ isOpen, onClose }: BleDeviceDialogProps) {
       }
     } catch (err) {
       toast({
-        title: "扫描失败",
+        title: t("bluetooth.scanFailed"),
         description: String(err),
         status: "error",
         duration: 3000,
@@ -116,7 +118,7 @@ export function BleDeviceDialog({ isOpen, onClose }: BleDeviceDialogProps) {
       }
 
       toast({
-        title: "连接成功",
+        title: t("bluetooth.connected"),
         status: "success",
         duration: 2000,
         isClosable: true,
@@ -124,7 +126,7 @@ export function BleDeviceDialog({ isOpen, onClose }: BleDeviceDialogProps) {
       await refreshStatus();
     } catch (err) {
       toast({
-        title: "连接失败",
+        title: t("bluetooth.connectFailed"),
         description: String(err),
         status: "error",
         duration: 3000,
@@ -144,14 +146,14 @@ export function BleDeviceDialog({ isOpen, onClose }: BleDeviceDialogProps) {
         connection_status: "Disconnected",
       });
       toast({
-        title: "已断开连接",
+        title: t("bluetooth.disconnected"),
         status: "info",
         duration: 2000,
         isClosable: true,
       });
     } catch (err) {
       toast({
-        title: "断开失败",
+        title: t("bluetooth.disconnectFailed"),
         description: String(err),
         status: "error",
         duration: 3000,
@@ -169,7 +171,7 @@ export function BleDeviceDialog({ isOpen, onClose }: BleDeviceDialogProps) {
         <ModalHeader color={textColor}>
           <HStack>
             <Icon as={Bluetooth} color={getActiveColor()} />
-            <Text>BLE 心率设备</Text>
+            <Text>{t("bluetooth.title")}</Text>
           </HStack>
         </ModalHeader>
         <ModalCloseButton color={subTextColor} />
@@ -190,10 +192,10 @@ export function BleDeviceDialog({ isOpen, onClose }: BleDeviceDialogProps) {
                   <HStack>
                     <Icon as={Wifi} color="green.400" />
                     <Text color={textColor} fontWeight="medium">
-                      {heartRateData.device_name || "已连接设备"}
+                      {heartRateData.device_name || t("bluetooth.connectedDevice")}
                     </Text>
                   </HStack>
-                  <Badge colorScheme="green">已连接</Badge>
+                  <Badge colorScheme="green">{t("bluetooth.statusConnected")}</Badge>
                 </HStack>
                 <Text color={getActiveColor()} fontSize="3xl" fontWeight="bold" textAlign="center">
                   {heartRateData.heart_rate !== null ? `${heartRateData.heart_rate} BPM` : "-- BPM"}
@@ -205,7 +207,7 @@ export function BleDeviceDialog({ isOpen, onClose }: BleDeviceDialogProps) {
                   leftIcon={<WifiOff size={14} />}
                   onClick={handleDisconnect}
                 >
-                  断开连接
+                  {t("bluetooth.disconnect")}
                 </Button>
               </VStack>
             ) : (
@@ -215,14 +217,14 @@ export function BleDeviceDialog({ isOpen, onClose }: BleDeviceDialogProps) {
                   colorScheme="blue"
                   onClick={handleScan}
                   isLoading={isScanning}
-                  loadingText="扫描中..."
+                  loadingText={t("bluetooth.scanning")}
                 >
-                  扫描设备
+                  {t("bluetooth.scan")}
                 </Button>
 
                 {isScanning && (
                   <Text fontSize="sm" color={subTextColor} textAlign="center">
-                    正在扫描附近的 BLE 设备... (5秒)
+                    {t("bluetooth.scanningHint")}
                   </Text>
                 )}
 
@@ -230,7 +232,7 @@ export function BleDeviceDialog({ isOpen, onClose }: BleDeviceDialogProps) {
                   <>
                     <Divider borderColor={borderColor} />
                     <Text fontSize="sm" fontWeight="medium" color={subTextColor}>
-                      发现 {devices.length} 个设备
+                      {t("bluetooth.found", { count: devices.length })}
                     </Text>
                     <VStack align="stretch" spacing={2} maxH="200px" overflowY="auto">
                       {devices.map((device) => (
@@ -258,7 +260,7 @@ export function BleDeviceDialog({ isOpen, onClose }: BleDeviceDialogProps) {
                             isLoading={connectingAddress === device.address}
                             onClick={() => handleConnect(device.address, device.name)}
                           >
-                            连接
+                            {t("bluetooth.connect")}
                           </Button>
                         </HStack>
                       ))}
@@ -268,7 +270,7 @@ export function BleDeviceDialog({ isOpen, onClose }: BleDeviceDialogProps) {
 
                 {!isScanning && devices.length === 0 && (
                   <Text fontSize="sm" color={subTextColor} textAlign="center">
-                    点击"扫描设备"查找附近的 BLE 心率设备
+                    {t("bluetooth.emptyHint")}
                   </Text>
                 )}
               </>

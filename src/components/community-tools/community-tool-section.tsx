@@ -67,17 +67,17 @@ async function openExternal(url: string) {
 }
 
 function formatTime(iso?: string | null): string {
-  if (!iso) return "未知";
+  if (!iso) return "-";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
   const p = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
-function downloadSourceText(tool: CommunityTool | null): string {
+function downloadSourceText(tool: CommunityTool | null, t: (key: string) => string): string {
   if (!tool) return "-";
-  if (tool.download_url) return "外部链接";
-  if (tool.file) return "仓库压缩包";
+  if (tool.download_url) return t("tools.community.externalLink");
+  if (tool.file) return t("tools.community.repoArchive");
   return "-";
 }
 
@@ -109,6 +109,7 @@ function CommunityToolCard({
   onAction: (tool: CommunityTool) => void;
   onDelete: (tool: CommunityTool) => void;
 }) {
+  const { t } = useTranslation();
   const cm = useColorValue();
   const iconColor = cm("gray.700", "#cccccc");
   const titleColor = cm("gray.800", "#ffffff");
@@ -121,7 +122,7 @@ function CommunityToolCard({
   return (
     <LiquidGlassToolCard size="md" cursor="pointer" onClick={() => onAction(tool)} position="relative" h="full">
       {isAuthorView && (
-        <Tooltip label="删除" placement="top">
+        <Tooltip label={t("tools.community.deleteTooltip")} placement="top">
           <IconButton
             aria-label="delete"
             icon={<Icon as={Trash2} boxSize={3} />}
@@ -173,7 +174,7 @@ function CommunityToolCard({
           )}
           <HStack spacing={1} mt={2} color={installed ? "green.500" : "blue.400"}>
             <Icon as={installed ? Play : Download} boxSize={3} />
-            <Text fontSize="xs">{installed ? "已下载" : "未下载"}</Text>
+            <Text fontSize="xs">{installed ? t("tools.community.installed") : t("tools.community.notInstalled")}</Text>
           </HStack>
         </Box>
       </VStack>
@@ -271,7 +272,7 @@ export function CommunityToolSection() {
     setConnecting(true);
     const ok = await login();
     setConnecting(false);
-    if (ok) toast({ title: "登录成功", status: "success", duration: 2000 });
+    if (ok) toast({ title: t("tools.community.loginSuccess"), status: "success", duration: 2000 });
     return ok;
   };
 
@@ -287,10 +288,10 @@ export function CommunityToolSection() {
     setInstallTool(null);
     try {
       await install(tool);
-      toast({ title: "下载完成", status: "success", duration: 2000 });
+      toast({ title: t("tools.community.downloadDone"), status: "success", duration: 2000 });
       await refresh();
     } catch (e) {
-      toast({ title: "下载失败", description: String(e), status: "error", duration: 3000 });
+      toast({ title: t("tools.community.downloadFailed"), description: String(e), status: "error", duration: 3000 });
     }
   };
 
@@ -306,7 +307,7 @@ export function CommunityToolSection() {
       const url = await remove(tool);
       setPrLink(url);
     } catch (e) {
-      toast({ title: "删除失败", description: String(e), status: "error", duration: 3000 });
+      toast({ title: t("tools.community.deleteFailed"), description: String(e), status: "error", duration: 3000 });
     }
   };
 
@@ -316,7 +317,7 @@ export function CommunityToolSection() {
       setSubmitOpen(false);
       setPrLink(url);
     } catch (e) {
-      toast({ title: "提交失败", description: String(e), status: "error", duration: 4000 });
+      toast({ title: t("tools.community.submitFailed"), description: String(e), status: "error", duration: 4000 });
     }
   };
 
@@ -388,7 +389,7 @@ export function CommunityToolSection() {
           <HStack spacing={3}>
             <Spinner color={getActiveColor()} />
             <Text fontSize="sm" color={cm("gray.600", "#cccccc")}>
-              正在获取社区工具...
+              {t("tools.community.loading")}
             </Text>
           </HStack>
         </Flex>
@@ -485,16 +486,16 @@ export function CommunityToolSection() {
               </Text>
             ) : null}
             <VStack align="stretch" spacing={1.5} fontSize="sm">
-              <DetailRow label="分类" value={detailLive?.category} />
-              <DetailRow label="版本" value={detailLive?.version ?? "未知"} />
-              <DetailRow label="发布者" value={detailLive?.publisher ?? "未知"} />
-              <DetailRow label="提交者" value={detailLive?.author ?? "未知"} />
-              <DetailRow label="提交时间" value={formatTime(detailLive?.submitted_at)} />
-              <DetailRow label="标签" value={detailLive?.tags?.join("  ") ?? "-"} />
-              <DetailRow label="下载源" value={downloadSourceText(detailLive)} />
+              <DetailRow label={t("tools.community.category")} value={detailLive?.category} />
+              <DetailRow label={t("tools.community.version")} value={detailLive?.version ?? t("tools.community.unknown")} />
+              <DetailRow label={t("tools.community.publisher")} value={detailLive?.publisher ?? t("tools.community.unknown")} />
+              <DetailRow label={t("tools.community.submitter")} value={detailLive?.author ?? t("tools.community.unknown")} />
+              <DetailRow label={t("tools.community.submittedAt")} value={formatTime(detailLive?.submitted_at)} />
+              <DetailRow label={t("tools.community.tags")} value={detailLive?.tags?.join("  ") ?? "-"} />
+              <DetailRow label={t("tools.community.downloadSource")} value={downloadSourceText(detailLive ?? null, t)} />
               <HStack align="start">
                 <Text w="64px" flexShrink={0} opacity={0.6}>
-                  官网
+                  {t("tools.community.homepage")}
                 </Text>
                 {detailLive?.homepage ? (
                   <Button
@@ -524,7 +525,7 @@ export function CommunityToolSection() {
                   sx={{ "& > div": { background: getActiveColor() } }}
                 />
                 <Text fontSize="xs" color={cm("gray.600", "#cccccc")}>
-                  {installMessage ?? "下载中..."}
+                  {installMessage ?? t("tools.community.downloading")}
                   {installPercent != null ? `  ${installPercent}%` : ""}
                 </Text>
               </VStack>
@@ -541,15 +542,15 @@ export function CommunityToolSection() {
                       try {
                         await openZip(detailLive);
                       } catch (e) {
-                        toast({ title: "打开失败", description: String(e), status: "error", duration: 3000 });
+                        toast({ title: t("tools.community.openFailed"), description: String(e), status: "error", duration: 3000 });
                       }
                     }}
                   >
-                    打开
+                    {t("tools.community.open")}
                   </Button>
                 ) : (
                   <Button {...themePrimaryBtn} leftIcon={<Download size={15} />} onClick={() => detailLive && setInstallTool(detailLive)}>
-                    下载
+                    {t("tools.community.download")}
                   </Button>
                 )}
               </HStack>
@@ -581,12 +582,12 @@ export function CommunityToolSection() {
       <Modal isOpen={removing} onClose={() => {}} isCentered size="sm" closeOnOverlayClick={false} closeOnEsc={false}>
         <ModalOverlay backdropFilter="blur(4px)" />
         <ModalContent bg={cm("white", "#000000")}>
-          <ModalHeader fontSize="md">正在提交 PR</ModalHeader>
+          <ModalHeader fontSize="md">{t("tools.community.submittingPr")}</ModalHeader>
           <ModalBody pb={4}>
             <HStack spacing={3}>
               <Spinner color={getActiveColor()} />
               <Text fontSize="sm" color={cm("gray.600", "#cccccc")}>
-                {removeProgress ?? "正在提交删除请求..."}
+                {removeProgress ?? t("tools.community.submittingDelete")}
               </Text>
             </HStack>
           </ModalBody>

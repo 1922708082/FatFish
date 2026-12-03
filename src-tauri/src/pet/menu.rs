@@ -13,9 +13,9 @@ use tauri::{Emitter, Manager, PhysicalPosition, WebviewUrl, WebviewWindowBuilder
 pub const MENU_LABEL: &str = "pet-menu";
 const MENU_TITLE: &str = "FatFish Pet Menu";
 
-/// 菜单窗口的逻辑尺寸（6 个菜单项 + 内边距）
+/// 菜单窗口的逻辑尺寸（8 个菜单项 + 内边距）
 const MENU_WIDTH: f64 = 212.0;
-const MENU_HEIGHT: f64 = 268.0;
+const MENU_HEIGHT: f64 = 336.0;
 
 /// 前端是否已完成首帧透明背景铺设。首次右键需要等它就绪再显示，
 /// 之后复用同一个窗口时直接显示，不再重建 WebView。
@@ -212,7 +212,11 @@ fn endpoint() -> Option<(String, String)> {
 
 /// 执行一条菜单动作。菜单窗口在动作开始前隐藏，避免遮挡主界面。
 #[tauri::command]
-pub async fn pet_menu_action(app: tauri::AppHandle, action: String) -> Result<(), String> {
+pub async fn pet_menu_action(
+    app: tauri::AppHandle,
+    action: String,
+    runtime_path: Option<String>,
+) -> Result<(), String> {
     hide(&app);
 
     match action.as_str() {
@@ -254,6 +258,17 @@ pub async fn pet_menu_action(app: tauri::AppHandle, action: String) -> Result<()
             } else {
                 Err("Agent 未启用，暂时不能打开对话输入框".to_string())
             }
+        }
+        "weather" => {
+            crate::pet::mcp::pet_speak_weather(app.clone(), runtime_path).await?;
+            Ok(())
+        }
+        "speech-test" => {
+            let result = crate::pet::mcp::pet_mcp_request_speech().await?;
+            if result.get("generated").and_then(Value::as_bool) == Some(false) {
+                return Err("模型正在加载或暂时忙碌，请稍后再试".to_string());
+            }
+            Ok(())
         }
         "restart" => {
             crate::pet::events::stop();

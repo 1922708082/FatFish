@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Box, HStack, Text, VStack, useColorModeValue } from "@chakra-ui/react";
-import { EyeOff, MessageSquare, Move, Power, RotateCw, Settings } from "lucide-react";
+import { CloudSun, EyeOff, MessageSquare, Move, Power, RotateCw, Settings, Volume2 } from "lucide-react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -20,8 +20,10 @@ interface PetMenuItem {
 }
 
 const ITEMS: PetMenuItem[] = [
-  { action: "hide-pet", labelKey: "desktopPet.menu.hidePet", icon: EyeOff },
   { action: "settings", labelKey: "desktopPet.menu.settings", icon: Settings },
+  { action: "weather", labelKey: "desktopPet.menu.weather", icon: CloudSun },
+  { action: "speech-test", labelKey: "desktopPet.menu.speechTest", icon: Volume2 },
+  { action: "hide-pet", labelKey: "desktopPet.menu.hidePet", icon: EyeOff },
   { action: "reset-position", labelKey: "desktopPet.menu.resetPosition", icon: Move },
   { action: "chat", labelKey: "desktopPet.menu.chat", icon: MessageSquare, needsAgent: true },
   { action: "restart", labelKey: "desktopPet.menu.restart", icon: RotateCw },
@@ -40,6 +42,7 @@ export function PetMenuPage() {
   const [busy, setBusy] = useState(false);
   const [chatAvailable, setChatAvailable] = useState(false);
   const [modelAvailable, setModelAvailable] = useState(false);
+  const [runtimePath, setRuntimePath] = useState("");
   const cardRef = useRef<HTMLDivElement | null>(null);
 
   // 「打开对话」依赖已连接的本机 Agent，未就绪时置灰而不是点了没反应
@@ -49,8 +52,10 @@ export function PetMenuPage() {
       if (!runtime.running) {
         setChatAvailable(false);
         setModelAvailable(false);
+        setRuntimePath("");
         return;
       }
+      setRuntimePath(runtime.runtimePath);
       const [agent, model] = await Promise.all([
         callPetManagement<{ enabled?: boolean; connected?: boolean }>(
           runtime.pipeName,
@@ -68,6 +73,7 @@ export function PetMenuPage() {
     } catch {
       setChatAvailable(false);
       setModelAvailable(false);
+      setRuntimePath("");
     }
   }, []);
 
@@ -146,7 +152,7 @@ export function PetMenuPage() {
         savePetHiddenPreference(true);
       }
       try {
-        await invoke("pet_menu_action", { action });
+        await invoke("pet_menu_action", { action, runtimePath: runtimePath || null });
       } catch (cause) {
         island({ title: String(cause), status: "error", duration: 4000 });
       } finally {
@@ -154,7 +160,7 @@ export function PetMenuPage() {
         setBusy(false);
       }
     },
-    [busy, island]
+    [busy, island, runtimePath]
   );
 
   // 窗口重新获得焦点/从隐藏恢复时兜底复位，避免任何异常路径留下 busy=true

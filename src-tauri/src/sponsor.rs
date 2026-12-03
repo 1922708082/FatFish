@@ -25,6 +25,9 @@ pub struct SponsorRoot {
 pub struct SponsorItem {
     pub name: String,
     pub amount: String,
+    /// 是否单独居中展示（赞助名单的 C 位）
+    #[serde(default)]
+    pub featured: bool,
 }
 
 /// 从 "10元"、"6.66元" 等字符串中解析出数值（元）
@@ -53,10 +56,39 @@ async fn fetch_sponsors() -> Result<SponsorRoot, reqwest::Error> {
         _ => {
             return Ok(SponsorRoot {
                 update_time: String::new(),
-                list: vec![SponsorItem {
-                    name: "大大大怪将军阁下".to_string(),
-                    amount: String::new(),
-                }],
+                // 未配置远程名单时使用内置名单；C 位单独居中展示
+                list: vec![
+                    SponsorItem {
+                        name: "沙漠听风".to_string(),
+                        amount: String::new(),
+                        featured: false,
+                    },
+                    SponsorItem {
+                        name: "王从天降".to_string(),
+                        amount: String::new(),
+                        featured: false,
+                    },
+                    SponsorItem {
+                        name: "飓风".to_string(),
+                        amount: String::new(),
+                        featured: false,
+                    },
+                    SponsorItem {
+                        name: "大大大怪将军阁下".to_string(),
+                        amount: String::new(),
+                        featured: true,
+                    },
+                    SponsorItem {
+                        name: "将将将将".to_string(),
+                        amount: String::new(),
+                        featured: false,
+                    },
+                    SponsorItem {
+                        name: "子诩诩诩诩".to_string(),
+                        amount: String::new(),
+                        featured: false,
+                    },
+                ],
                 total_amount: "0".to_string(),
             })
         }
@@ -78,6 +110,7 @@ async fn fetch_sponsors() -> Result<SponsorRoot, reqwest::Error> {
         .map(|item| SponsorItem {
             name: item.name,
             amount: item.amount,
+            featured: false,
         })
         .collect();
 

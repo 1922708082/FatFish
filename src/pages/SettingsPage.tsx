@@ -2873,6 +2873,7 @@ function NetworkSettings() {
 interface SponsorItem {
   name: string;
   amount: string;
+  featured?: boolean;
 }
 
 // memo：分批追加列表时只渲染新卡片，避免加载期间整列重渲染阻塞滚动
@@ -2880,12 +2881,15 @@ const SponsorNameCard = memo(function SponsorNameCard({
   name,
   labelColor,
   glass = false,
+  featured = false,
 }: {
   name: string;
   labelColor: string;
   glass?: boolean;
+  featured?: boolean;
 }) {
   const cm = useColorValue();
+  const { getActiveColor } = useThemeColor();
   // 名单可达数百条，若每张卡各自带 backdrop-filter，滚动时每帧都要重新模糊上百个
   // 渲染表面（外加一层遮罩辉光子树）→ 严重掉帧。这里小卡只保留半透明底色 + 细边框，
   // 背景模糊统一由外层单块玻璃面板承担。
@@ -2896,21 +2900,27 @@ const SponsorNameCard = memo(function SponsorNameCard({
 
   return (
     <Box
-      px={4}
-      py={3}
+      px={featured ? 8 : 4}
+      py={featured ? 4 : 3}
       textAlign="center"
-      minW="96px"
+      minW={featured ? "180px" : "96px"}
       flex="0 1 auto"
       borderRadius="3xl"
       border="1px solid"
-      bg={glass ? glassBg : solidBg}
-      borderColor={glass ? glassBorder : solidBorder}
+      bg={featured ? solidBg : glass ? glassBg : solidBg}
+      borderWidth={featured ? "2px" : "1px"}
+      borderColor={featured ? getActiveColor() : glass ? glassBorder : solidBorder}
+      boxShadow={featured ? `0 0 0 1px ${getActiveColor()}33, 0 8px 24px ${getActiveColor()}33` : undefined}
       transition="background 0.45s, border-color 0.45s"
       // content-visibility 跳过视口外卡片的渲染；auto 记住真实高度，
       // 避免卡片进入视口时占位尺寸突变引起滚动跳动
       sx={{ contentVisibility: "auto", containIntrinsicSize: "auto 47px" }}
     >
-      <Text fontSize="sm" fontWeight="medium" color={labelColor}>
+      <Text
+        fontSize={featured ? "md" : "sm"}
+        fontWeight={featured ? "bold" : "medium"}
+        color={labelColor}
+      >
         {name}
       </Text>
     </Box>
@@ -2942,6 +2952,8 @@ function SponsorSettings() {
   const [sponsors, setSponsors] = useState<SponsorItem[]>([]);
   const [sponsorsLoading, setSponsorsLoading] = useState(true);
   const [sponsorsError, setSponsorsError] = useState(false);
+  const featuredSponsor = sponsors.find((sponsor) => sponsor.featured);
+  const regularSponsors = sponsors.filter((sponsor) => !sponsor.featured);
 
   // 赞助者列表可能很长（远程 sponsors.json），一次性渲染上百张卡片会阻塞主线程并导致滚动卡顿。
   // 这里先渲染前一批，再按帧分批追加剩余条目。
@@ -3078,8 +3090,18 @@ function SponsorSettings() {
           </Text>
         ) : (
           <SponsorListPanel glass={liquidGlassEnabled}>
+            {featuredSponsor && (
+              <Flex justify="center" mb={4}>
+                <SponsorNameCard
+                  name={featuredSponsor.name}
+                  labelColor={labelColor}
+                  glass={liquidGlassEnabled}
+                  featured
+                />
+              </Flex>
+            )}
             <Flex flexWrap="wrap" gap={3} justify="center">
-              {sponsors.map((sponsor, index) => (
+              {regularSponsors.map((sponsor, index) => (
                 <SponsorNameCard
                   key={`${sponsor.name}-${sponsor.amount}-${index}`}
                   name={sponsor.name}

@@ -4,6 +4,8 @@
 
 pub mod events;
 pub mod management;
+pub mod mcp;
 pub mod menu;
 pub mod preferences;
 pub mod runtime;
+pub mod weather;

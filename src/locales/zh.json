@@ -1221,7 +1221,29 @@
       "homepage": "官方网站",
       "icon": "工具图标",
       "pickIcon": "选择图标",
-      "submitPr": "提交 (PR)"
+      "submitPr": "提交 (PR)",
+      "loading": "正在获取社区工具...",
+      "loginSuccess": "登录成功",
+      "downloadDone": "下载完成",
+      "downloadFailed": "下载失败",
+      "deleteFailed": "删除失败",
+      "submitFailed": "提交失败",
+      "submittingPr": "正在提交 PR",
+      "submittingDelete": "正在提交删除请求...",
+      "downloading": "下载中...",
+      "openFailed": "打开失败",
+      "open": "打开",
+      "download": "下载",
+      "installed": "已下载",
+      "notInstalled": "未下载",
+      "deleteTooltip": "删除",
+      "unknown": "未知",
+      "submitter": "提交者",
+      "submittedAt": "提交时间",
+      "downloadSource": "下载源",
+      "homepage": "官网",
+      "externalLink": "外部链接",
+      "repoArchive": "仓库压缩包"
     }
   },
   "displayFilter": {
@@ -4060,6 +4082,8 @@
     "menu": {
       "hidePet": "隐藏桌宠",
       "settings": "桌面宠物设置",
+      "weather": "天气",
+      "speechTest": "吐字测试",
       "chat": "打开对话",
       "restart": "重启桌宠",
       "quit": "退出桌宠",
@@ -4077,6 +4101,13 @@
       "animationIntervalHint": "30–300 秒，当前动作播放完后切换",
       "bubbleDuration": "气泡停留时长",
       "speechInterval": "主动说话间隔",
+      "testSpeech": "快速试说",
+      "testSpeechHint": "测试模式：每隔几秒让本地模型立即说一句，用来确认模型已生效。需启用本地模型与 Agent，并关闭「日常说话交给 Agent」。",
+      "testSpeechSeconds": "{{seconds}} 秒",
+      "startTestSpeech": "开始",
+      "stopTestSpeech": "停止",
+      "testSpeechStarted": "已开始每 {{seconds}} 秒试说",
+      "testSpeechLoading": "模型加载中，已安排每 {{seconds}} 秒重试",
       "meals": "三餐时间",
       "breakfast": "早餐",
       "lunch": "午餐",
@@ -4127,5 +4158,24 @@
       "agentClick": "点击时通知 Agent",
       "agentDrag": "拖动结束时通知 Agent"
     }
+  },
+  "bluetooth": {
+    "title": "BLE 心率设备",
+    "noDeviceTitle": "未发现设备",
+    "noDeviceDesc": "请确保手环/手表已开启并在系统蓝牙中已配对",
+    "scanFailed": "扫描失败",
+    "connected": "连接成功",
+    "connectFailed": "连接失败",
+    "disconnected": "已断开连接",
+    "disconnectFailed": "断开失败",
+    "connectedDevice": "已连接设备",
+    "statusConnected": "已连接",
+    "disconnect": "断开连接",
+    "scanning": "扫描中...",
+    "scan": "扫描设备",
+    "scanningHint": "正在扫描附近的 BLE 设备... (5秒)",
+    "found": "发现 {{count}} 个设备",
+    "connect": "连接",
+    "emptyHint": "点击\"扫描设备\"查找附近的 BLE 心率设备"
   }
 }
