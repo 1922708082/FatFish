@@ -864,6 +864,7 @@ pub async fn get_community_tools(app: tauri::AppHandle) -> Result<Vec<CommunityT
         return Ok(cached);
     }
     // 两个平台的公开仓库并发读取后合并；已登录的平台上带令牌可提升限额
+    // 返回值带成功标记：只有确实读成功才算数，超时/报错不能当成"工具被删光了"
     let loads = join_all(Platform::all().iter().map(|platform| {
         let app = app.clone();
         let platform = *platform;
@@ -873,18 +874,22 @@ pub async fn get_community_tools(app: tauri::AppHandle) -> Result<Vec<CommunityT
                 .ok()
                 .flatten()
                 .unwrap_or_default();
-            // 首次进入时某个平台网络不通会一直转圈，这里硬性超时后按空列表处理
+            // 首次进入时某个平台网络不通会一直转圈，这里硬性超时后按失败处理
             match tokio::time::timeout(PLATFORM_LOAD_TIMEOUT, load_tools_inner(platform, &token)).await {
-                Ok(Ok(tools)) => tools,
-                _ => Vec::new(),
+                Ok(Ok(tools)) => (true, tools),
+                _ => (false, Vec::new()),
             }
         }
     }))
     .await;
 
+    let mut any_failed = false;
     let mut merged: Vec<CommunityTool> = Vec::new();
-    let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
-    for tools in loads {
+    let mut seen = std::collections::HashSet::new();
+    for (ok, tools) in loads {
+        if !ok {
+            any_failed = true;
+        }
         for tool in tools {
             // 同一工具在两个仓库都收录时，按「分类/id」去重，先读到的平台优先
             if seen.insert(format!("{}/{}", tool.category, tool.id)) {
@@ -895,8 +900,13 @@ pub async fn get_community_tools(app: tauri::AppHandle) -> Result<Vec<CommunityT
 
     match merged.is_empty() {
         true => {
-            if let Some(cached) = read_disk_cache(&app) {
-                return Ok(cached);
+            // 有平台读取失败时才用磁盘缓存兜底；全部读成功却为空说明工具确实没了
+            if any_failed {
+                if let Some(cached) = read_disk_cache(&app) {
+                    return Ok(cached);
+                }
+            } else {
+                let _ = std::fs::remove_file(disk_cache_path(&app));
             }
             write_cache(Vec::new());
             Ok(Vec::new())
