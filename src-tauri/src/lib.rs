@@ -435,8 +435,11 @@ pub fn run() {
             // 远程接入网关（安卓控制）：注入 AppHandle 并载入历史配对设备；上次开启过则自动重开服务
             remote_access::init(app.handle());
 
-            // 桌宠新身体预览：FATFISH_PET_BODY_PREVIEW=1 时启动即打开身体窗口（便于调试皮肤）
-            if std::env::var("FATFISH_PET_BODY_PREVIEW").ok().as_deref() == Some("1") {
+            // 桌宠新身体预览：%TEMP%\fatfish-pet-body-preview.flag 存在时启动即打开身体窗口。
+            // 用文件标记而不是环境变量/启动参数：程序会自我 UAC 提权重启，
+            // 提权时环境变量与参数都不保证保留，文件标记一定读得到。
+            let preview_flag = std::env::temp_dir().join("fatfish-pet-body-preview.flag");
+            if preview_flag.is_file() {
                 let handle = app.handle().clone();
                 tauri::async_runtime::spawn(async move {
                     if let Err(error) = pet::body::pet_body_open(handle).await {
