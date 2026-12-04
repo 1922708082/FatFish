@@ -306,7 +306,19 @@ export function DesktopPetAgentTab({ connected, pipeName, token }: DesktopPetAge
   };
 
   const handleSavePersona = async () => {
-    await run(() => setPetAgentPersona(pipeName, token, persona), t("desktopPet.agent.personaSaved"));
+    const text = persona;
+    await run(async () => {
+      await setPetAgentPersona(pipeName, token, text);
+      // 回读校验：运行时若把人设重置回模板，这里会直接报错而不是"假成功"
+      const info = await getPetAgentPersona(pipeName, token);
+      setPersona(info.text);
+      setPersonaPath(info.path);
+      if (info.text.trim() !== text.trim()) {
+        throw new Error(t("desktopPet.agent.personaNotApplied"));
+      }
+      // 人设在会话创建时注入，保存后新开一段对话让设置立即生效
+      await newPetAgentConversation(pipeName, token);
+    }, t("desktopPet.agent.personaSaved"));
   };
 
   const handleConfig = async (optionId: string, value: string) => {

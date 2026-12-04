@@ -4104,7 +4104,8 @@
       "personaSaved": "ペルソナを保存しました",
       "configUpdated": "設定を更新しました",
       "permissionTitle": "Agent が権限を要求しています",
-      "deny": "拒否"
+      "deny": "拒否",
+      "personaNotApplied": "人設を保存しましたが、読み戻した内容が一致しません"
     },
     "menu": {
       "hidePet": "ペットを非表示",

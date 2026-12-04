@@ -4104,7 +4104,8 @@
       "personaSaved": "Persona gespeichert",
       "configUpdated": "Konfiguration aktualisiert",
       "permissionTitle": "Agent fordert eine Berechtigung an",
-      "deny": "Ablehnen"
+      "deny": "Ablehnen",
+      "personaNotApplied": "Persona wurde nicht gespeichert: Der zuruckgelesene Text weicht ab"
     },
     "menu": {
       "hidePet": "Desktop-Pet ausblenden",

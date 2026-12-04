@@ -4104,7 +4104,8 @@
       "personaSaved": "Persona saved",
       "configUpdated": "Configuration updated",
       "permissionTitle": "Agent requests permission",
-      "deny": "Deny"
+      "deny": "Deny",
+      "personaNotApplied": "Persona did not persist: the text read back after saving differs"
     },
     "menu": {
       "hidePet": "Hide pet",

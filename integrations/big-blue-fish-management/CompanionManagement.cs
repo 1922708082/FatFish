@@ -300,8 +300,13 @@ public partial class MainWindow : IManagementApp, IAgentController
     object IAgentController.GetPersona() => Dispatcher.Invoke(() =>
     {
         var skills = agent?.Skills ?? throw new InvalidOperationException("Agent 尚未连接。");
-        skills.Install();
         var path = skills.PersonaPath;
+        // 只在人设文件缺失时初始化模板：Install 会重写 skills 目录，
+        // 若每次打开面板都调用，会把人设重置回默认，表现为"保存了不生效"。
+        if (!File.Exists(path))
+        {
+            skills.Install();
+        }
         return (object)new
         {
             path,
@@ -313,6 +318,7 @@ public partial class MainWindow : IManagementApp, IAgentController
     {
         var skills = agent?.Skills ?? throw new InvalidOperationException("Agent 尚未连接。");
         skills.Install();
+        // 先安装技能，再写入用户文本，确保最终落盘的是用户内容
         AtomicText.Write(skills.PersonaPath, text);
     });
 

@@ -4104,7 +4104,8 @@
       "personaSaved": "Personnalité enregistrée",
       "configUpdated": "Configuration mise à jour",
       "permissionTitle": "L'Agent demande une autorisation",
-      "deny": "Refuser"
+      "deny": "Refuser",
+      "personaNotApplied": "La persona n'a pas ete enregistree : le texte relu differe"
     },
     "menu": {
       "hidePet": "Masquer la mascotte",

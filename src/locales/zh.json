@@ -4104,7 +4104,8 @@
       "personaSaved": "人设已保存",
       "configUpdated": "配置已更新",
       "permissionTitle": "Agent 请求权限",
-      "deny": "拒绝"
+      "deny": "拒绝",
+      "personaNotApplied": "人设写入后回读不一致，保存没有生效"
     },
     "menu": {
       "hidePet": "隐藏桌宠",
