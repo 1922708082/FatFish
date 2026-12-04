@@ -131,7 +131,7 @@ object UpdateManager {
         downloadJob = scope.launch {
             state = State.Downloading(info, 0)
             try {
-                val file = UpdateDownloader.download(NetworkModule.appContext, info.apkUrl) { pct ->
+                val file = UpdateDownloader.download(NetworkModule.appContext, info.apkUrls) { pct ->
                     val s = state
                     if (s is State.Downloading) state = s.copy(progress = pct)
                 }

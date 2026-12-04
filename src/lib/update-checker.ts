@@ -9,7 +9,36 @@ const GITHUB_API = "https://api.github.com";
 
 const GITHUB_READ_TOKEN = import.meta.env.VITE_UPDATE_TOKEN ?? "";
 
+// 国内镜像仓库：与 GitHub 同步同名 tag 与同名安装包，下载时三路并发测速
+export const GITEE_REPO = "muya0/FatFish";
+export const ATOMGIT_REPO = "m0_60328862/FatFish";
+const GITEE_API = "https://gitee.com/api/v5";
+const ATOMGIT_API = "https://api.atomgit.com/api/v5";
+
 const updateConfigured = () => Boolean(GITHUB_OWNER && GITHUB_REPO);
+
+/** 安装包文件名只由版本号决定，镜像清单不依赖各平台的 assets 字段 */
+export function installerAssetName(tagName: string): string {
+  return `FatFish_${tagName.replace(/^v/i, "")}_Windows_X86_64.exe`;
+}
+
+/**
+ * 组装三路下载地址：GitHub 原始地址 + Gitee + AtomGit。
+ * 具体走哪一路由下载器并发测速决定；未同步到镜像站的旧版本探测失败后自动跳过。
+ */
+export function buildDownloadUrls(
+  tagName: string,
+  assetName: string,
+  githubUrl?: string
+): string[] {
+  const path = `${encodeURIComponent(tagName)}/${encodeURIComponent(assetName)}`;
+  const urls = [
+    githubUrl,
+    `https://gitee.com/${GITEE_REPO}/releases/download/${path}`,
+    `https://atomgit.com/${ATOMGIT_REPO}/releases/download/${path}`,
+  ];
+  return urls.filter((url): url is string => Boolean(url));
+}
 
 export interface ReleaseInfo {
   tag_name: string;
@@ -77,8 +106,7 @@ const requestHeaders = () => {
   return headers;
 };
 
-export async function fetchLatestRelease(): Promise<ReleaseInfo | null> {
-  if (!updateConfigured()) return null;
+async function fetchGithubLatest(): Promise<ReleaseInfo | null> {
   try {
     const response = await fetch(releaseBaseUrl("/releases/latest"), {
       headers: requestHeaders(),
@@ -93,6 +121,110 @@ export async function fetchLatestRelease(): Promise<ReleaseInfo | null> {
   } catch {
     return null;
   }
+}
+
+interface MirrorRelease {
+  tag_name?: string;
+  name?: string;
+  body?: string;
+  created_at?: string;
+  published_at?: string;
+  assets?: Array<{
+    name?: string;
+    browser_download_url?: string;
+    size?: number;
+    digest?: string | null;
+  }>;
+}
+
+/** 版本号转可排序数组，用于从镜像站列表里挑最新 PC 版本 */
+function versionParts(tag: string): number[] {
+  return tag
+    .replace(/^v/i, "")
+    .split(".")
+    .map((part) => Number(part.replace(/\D.*$/, "")) || 0);
+}
+
+function compareTagDesc(a: string, b: string): number {
+  const left = versionParts(a);
+  const right = versionParts(b);
+  for (let i = 0; i < Math.max(left.length, right.length); i++) {
+    const diff = (right[i] || 0) - (left[i] || 0);
+    if (diff !== 0) return diff;
+  }
+  return 0;
+}
+
+/** 把 Gitee / AtomGit 的 release 列表项转成与 GitHub 一致的结构 */
+function mirrorReleaseToInfo(item: MirrorRelease, repoUrl: string): ReleaseInfo | null {
+  const tag = (item.tag_name ?? "").trim();
+  // 只认 PC 版本标签，跳过 android-v1.0.x
+  if (!/^v\d+\.\d+\.\d+$/.test(tag)) return null;
+  const name = installerAssetName(tag);
+  const matched = item.assets?.find((asset) => asset.name === name);
+  return {
+    tag_name: tag,
+    name: item.name || `小肥鱼 FatFish ${tag}`,
+    body: item.body ?? "",
+    assets: [
+      {
+        name,
+        browser_download_url:
+          matched?.browser_download_url ??
+          `https://atomgit.com/${ATOMGIT_REPO}/releases/download/${tag}/${name}`,
+        size: matched?.size ?? 0,
+        digest: matched?.digest ?? null,
+      },
+    ],
+    published_at: item.published_at ?? item.created_at ?? "",
+    html_url: repoUrl,
+  };
+}
+
+async function fetchMirrorLatest(
+  api: string,
+  repo: string,
+  repoUrl: string
+): Promise<ReleaseInfo | null> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 6000);
+  try {
+    const response = await fetch(`${api}/repos/${repo}/releases?per_page=30`, {
+      signal: controller.signal,
+    });
+    if (!response.ok) return null;
+    const list = (await response.json()) as MirrorRelease[];
+    const infos = list
+      .map((item) => mirrorReleaseToInfo(item, repoUrl))
+      .filter((info): info is ReleaseInfo => info !== null);
+    infos.sort((a, b) => compareTagDesc(a.tag_name, b.tag_name));
+    return infos[0] ?? null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * 拉取最新版本：GitHub 优先，2.5 秒内没结果就转投国内镜像，
+ * 国内网络无法直连 api.github.com 时也能正常检查更新。
+ */
+export async function fetchLatestRelease(): Promise<ReleaseInfo | null> {
+  if (!updateConfigured()) return null;
+  const github = await Promise.race([
+    fetchGithubLatest(),
+    new Promise<null>((resolve) => setTimeout(() => resolve(null), 2500)),
+  ]);
+  if (github) return github;
+  return (
+    (await fetchMirrorLatest(
+      ATOMGIT_API,
+      ATOMGIT_REPO,
+      `https://atomgit.com/${ATOMGIT_REPO}/releases`
+    )) ??
+    (await fetchMirrorLatest(GITEE_API, GITEE_REPO, `https://gitee.com/${GITEE_REPO}/releases`))
+  );
 }
 
 export async function fetchAllReleases(): Promise<ReleaseInfo[]> {

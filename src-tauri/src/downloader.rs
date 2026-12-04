@@ -271,9 +271,69 @@ pub async fn open_installer(file_path: String) -> Result<(), String> {
     Ok(())
 }
 
+/// 并发探测候选下载地址：每个地址先拉 256KB，按「首包速度」从快到慢排序。
+/// 探测失败的（旧版本没同步到镜像站、被 WAF 拦截、返回 HTML 错误页）直接剔除。
+async fn rank_mirrors(client: &Client, urls: &[String]) -> Vec<String> {
+    const PROBE_BYTES: usize = 256 * 1024;
+    const MIN_PROBE_BYTES: usize = 4 * 1024;
+
+    let probes = urls.iter().map(|url| {
+        let client = client.clone();
+        let url = url.clone();
+        async move {
+            let started = std::time::Instant::now();
+            let result = tokio::time::timeout(std::time::Duration::from_secs(8), async {
+                let response = client
+                    .get(&url)
+                    .header("Range", format!("bytes=0-{}", PROBE_BYTES - 1))
+                    .send()
+                    .await
+                    .ok()?;
+                if !response.status().is_success() {
+                    return None;
+                }
+                // 镜像站被拦截时会返回 HTML 提示页，绝不能把它当安装包候选
+                let content_type = response
+                    .headers()
+                    .get(reqwest::header::CONTENT_TYPE)
+                    .and_then(|v| v.to_str().ok())
+                    .unwrap_or("")
+                    .to_ascii_lowercase();
+                if content_type.starts_with("text/html") {
+                    return None;
+                }
+                let mut stream = response.bytes_stream();
+                let mut received = 0usize;
+                while received < PROBE_BYTES {
+                    let chunk = stream.next().await?.ok()?;
+                    received += chunk.len();
+                }
+                Some(received)
+            })
+            .await;
+
+            match result {
+                Ok(Some(bytes)) if bytes >= MIN_PROBE_BYTES => {
+                    let seconds = started.elapsed().as_secs_f64().max(0.001);
+                    Some((url, bytes as f64 / seconds))
+                }
+                _ => None,
+            }
+        }
+    });
+
+    let mut ranked: Vec<(String, f64)> = futures_util::future::join_all(probes)
+        .await
+        .into_iter()
+        .flatten()
+        .collect();
+    ranked.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
+    ranked.into_iter().map(|(url, _)| url).collect()
+}
+
 #[tauri::command]
 pub async fn download_update(
-    url: String,
+    urls: Vec<String>,
     file_name: String,
     silent: bool,
     window: Window,
@@ -282,7 +342,28 @@ pub async fn download_update(
     if silent && !auto_update_enabled() {
         return Err("Silent update disabled".to_string());
     }
-    download_file(url, file_name, window).await
+    if urls.is_empty() {
+        return Err("No download url".to_string());
+    }
+
+    // 测速排序后依次尝试：最快的先下，失败再退到下一路
+    let client = Client::new();
+    let mut candidates = rank_mirrors(&client, &urls).await;
+    if candidates.is_empty() {
+        candidates = urls;
+    }
+
+    let mut last_error = String::new();
+    for url in candidates {
+        if CANCEL_DOWNLOAD.load(Ordering::SeqCst) {
+            return Err("Download cancelled".to_string());
+        }
+        match download_file(url.clone(), file_name.clone(), window.clone()).await {
+            Ok(path) => return Ok(path),
+            Err(error) => last_error = error,
+        }
+    }
+    Err(last_error)
 }
 
 #[tauri::command]

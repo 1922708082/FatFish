@@ -30,6 +30,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
+# 安卓 APK 的三路下载源：GitHub / Gitee / AtomGit，客户端并发测速选最快
+ANDROID_APK_MIRRORS = (
+    "https://github.com/1922708082/FatFish/releases/download/{tag}/{name}",
+    "https://gitee.com/muya0/FatFish/releases/download/{tag}/{name}",
+    "https://atomgit.com/m0_60328862/FatFish/releases/download/{tag}/{name}",
+)
+
 MIME = {
     ".html": "text/html; charset=utf-8",
     ".css": "text/css; charset=utf-8",
@@ -444,6 +451,22 @@ class SiteHandler(BaseHTTPRequestHandler):
         self.serve_static(path, method)
 
     # ---------- 安卓版本 / 启动统计 ----------
+    @staticmethod
+    def android_apk_urls(payload: dict) -> list[str]:
+        """优先使用数据文件里的 apkUrls；否则按版本号拼出三路下载地址。"""
+        explicit = [url for url in (payload.get("apkUrls") or []) if isinstance(url, str) and url]
+        if explicit:
+            return explicit
+        base = str(payload.get("apkUrl") or "")
+        if not base:
+            return []
+        version = str(payload.get("version") or "").strip()
+        tag = str(payload.get("tag") or "").strip() or (f"android-v{version}" if version else "")
+        name = base.split("?", 1)[0].rstrip("/").rsplit("/", 1)[-1]
+        if not tag or not name:
+            return [base]
+        return [template.format(tag=tag, name=name) for template in ANDROID_APK_MIRRORS]
+
     def handle_android_latest(self) -> None:
         """返回 data/android-latest.json；发版时只改这个文件，不用重启服务。"""
         file = self.server.data_dir / "android-latest.json"
@@ -455,7 +478,9 @@ class SiteHandler(BaseHTTPRequestHandler):
         except (OSError, json.JSONDecodeError):
             self.send_api_error(500, "安卓版本信息读取失败")
             return
-        self.send_json(200, {"ok": True, "data": payload})
+        data = dict(payload)
+        data["apkUrls"] = self.android_apk_urls(payload)
+        self.send_json(200, {"ok": True, "data": data})
 
     def handle_statistics(self) -> None:
         payload = self.read_json_body(4096)

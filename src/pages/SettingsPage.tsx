@@ -41,6 +41,7 @@ import {
   LuRotateCcw,
   LuSlidersHorizontal,
   LuGithub,
+  LuGitFork,
 } from "react-icons/lu";
 import { RiBilibiliFill, RiGithubFill, RiGiteeFill } from "react-icons/ri";
 import { useState, useRef, useEffect, useMemo, useCallback, memo, type ReactNode } from "react";
@@ -99,7 +100,9 @@ import { useColorValue } from "@/hooks/use-color-value";
 
 // 项目仓库入口由构建期环境变量注入；留空则隐藏对应图标（避免指向上游项目）
 const PROJECT_REPO_URL = import.meta.env.VITE_PROJECT_REPO ?? "https://github.com/1922708082/FatFish";
-const PROJECT_MIRROR_URL = import.meta.env.VITE_PROJECT_MIRROR ?? "";
+const PROJECT_GITEE_URL = import.meta.env.VITE_PROJECT_GITEE ?? "https://gitee.com/muya0/FatFish";
+const PROJECT_ATOMGIT_URL =
+  import.meta.env.VITE_PROJECT_ATOMGIT ?? "https://atomgit.com/m0_60328862/FatFish";
 const PROJECT_FEEDBACK_URL = import.meta.env.VITE_PROJECT_FEEDBACK ?? "https://www.muyaa.top/feedback.html";
 
 /** 限制导航栏拖拽只能沿竖直方向移动，禁止左右（向右）拖动 */
@@ -3186,8 +3189,13 @@ function AboutSettings() {
   const changelogScrollColor = getActiveColor();
   // 卡片图标底色（浅色/深色适配）
   const iconBg = cm("#f1f2f4", "#262626");
-  // 作者头像实时跟随 QQ 头像（QQ 1922708082），下载失败时回退到内置图片
+  // 作者头像实时跟随 QQ 头像（QQ 1922708082）；本地有缓存时首帧直接显示，不再先白一下
   const authorAvatar = useQQAvatar("1922708082");
+  // 缓存文件被清理后资产协议会 404，此时回退到占位底色，等后台重新下载完成再显示
+  const [authorAvatarFailed, setAuthorAvatarFailed] = useState(false);
+  useEffect(() => {
+    setAuthorAvatarFailed(false);
+  }, [authorAvatar]);
 
   // 版本号运行时从 Tauri 读取，避免升级时漏改硬编码常量导致显示旧版本
   const [currentVersion, setCurrentVersion] = useState("");
@@ -3412,8 +3420,8 @@ function AboutSettings() {
                   </Box>
                 </Tooltip>
               )}
-              {PROJECT_MIRROR_URL && (
-                <Tooltip label="镜像仓库">
+              {PROJECT_GITEE_URL && (
+                <Tooltip label="Gitee">
                   <Box
                     w="30px"
                     h="30px"
@@ -3425,9 +3433,28 @@ function AboutSettings() {
                     cursor="pointer"
                     transition="all 0.2s"
                     _hover={{ bg: "rgba(199, 29, 35, 0.12)", transform: "scale(1.1)" }}
-                    onClick={() => handleOpenLink(PROJECT_MIRROR_URL)}
+                    onClick={() => handleOpenLink(PROJECT_GITEE_URL)}
                   >
                     <RiGiteeFill size={20} />
+                  </Box>
+                </Tooltip>
+              )}
+              {PROJECT_ATOMGIT_URL && (
+                <Tooltip label="AtomGit">
+                  <Box
+                    w="30px"
+                    h="30px"
+                    borderRadius="md"
+                    display="flex"
+                    alignItems="center"
+                    justifyContent="center"
+                    color="#4C6EF5"
+                    cursor="pointer"
+                    transition="all 0.2s"
+                    _hover={{ bg: "rgba(76, 110, 245, 0.14)", transform: "scale(1.1)" }}
+                    onClick={() => handleOpenLink(PROJECT_ATOMGIT_URL)}
+                  >
+                    <LuGitFork size={20} />
                   </Box>
                 </Tooltip>
               )}
@@ -3597,12 +3624,13 @@ function AboutSettings() {
               justifyContent="center"
               flexShrink={0}
             >
-              {/* 只显示实时 QQ 头像；下载完成前留空，避免先闪一下旧内置头像 */}
-              {authorAvatar ? (
+              {/* 只显示实时 QQ 头像；未取到或缓存失效时用底色占位，避免闪旧图 */}
+              {authorAvatar && !authorAvatarFailed ? (
                 <img
                   src={authorAvatar}
                   alt="小小小怪将军阁下"
                   style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                  onError={() => setAuthorAvatarFailed(true)}
                 />
               ) : (
                 <Box w="100%" h="100%" bg={iconBg} />

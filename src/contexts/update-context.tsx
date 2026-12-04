@@ -19,7 +19,12 @@ import { useDynamicIsland } from "@/components/ui/dynamic-island";
 import { useTranslation } from "react-i18next";
 import { store } from "@/lib/store";
 import { useAppStartup } from "@/contexts/app-startup-context";
-import { fetchLatestRelease, compareVersions, type ReleaseInfo } from "@/lib/update-checker";
+import {
+  fetchLatestRelease,
+  compareVersions,
+  buildDownloadUrls,
+  type ReleaseInfo,
+} from "@/lib/update-checker";
 import { IS_STORE_BUILD } from "@/lib/build-flags";
 
 /** 当前版本运行时从 Tauri 读取，避免升级时漏改硬编码常量导致误判更新 */
@@ -296,9 +301,14 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
           release.assets.find((a) => a.name.endsWith(".exe")) ||
           release.assets.find((a) => a.name.endsWith(".msi"));
         if (asset) {
-          const downloadUrl = asset.browser_download_url;
+          // 三路下载源（GitHub / Gitee / AtomGit）交给 Rust 并发测速，谁快用谁
+          const downloadUrls = buildDownloadUrls(
+            release.tag_name,
+            asset.name,
+            asset.browser_download_url
+          );
           const filePath = await invoke<string>("download_update", {
-            url: downloadUrl,
+            urls: downloadUrls,
             fileName: asset.name,
             silent: !manual,
           });

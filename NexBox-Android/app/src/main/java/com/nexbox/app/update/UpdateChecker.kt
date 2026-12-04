@@ -11,7 +11,7 @@ import java.io.IOException
 /**
  * 安卓端更新检查：走小肥鱼官网 `GET /api/android/latest`。
  *
- * 服务端返回 `{ok:true,data:{version,changelog,apkUrl,sha256}}`，
+ * 服务端返回 `{ok:true,data:{version,changelog,apkUrl,apkUrls,sha256}}`，
  * APK 放在官网静态目录，国内下载不依赖 GitHub。
  */
 object UpdateChecker {
@@ -29,13 +29,14 @@ object UpdateChecker {
         val version: String = "",
         val changelog: String = "",
         val apkUrl: String = "",
+        val apkUrls: List<String> = emptyList(),
     )
 
     /** 检查结果：只留 UI 需要的字段 */
     data class UpdateInfo(
         val version: String,
         val changelog: String,
-        val apkUrl: String,
+        val apkUrls: List<String>,
     )
 
     /**
@@ -51,11 +52,13 @@ object UpdateChecker {
                 .decodeFromString(LatestEnvelope.serializer(), payload)
                 .data
                 ?: return@withContext null
-            if (data.version.isBlank() || data.apkUrl.isBlank()) return@withContext null
+            // 三路下载源（GitHub / Gitee / AtomGit）由服务端下发，优先用 apkUrls
+            val urls = data.apkUrls.filter { it.isNotBlank() }.ifEmpty { listOf(data.apkUrl) }
+            if (data.version.isBlank() || urls.none { it.isNotBlank() }) return@withContext null
             UpdateInfo(
                 version = cleanVersion(data.version),
                 changelog = data.changelog.trim().ifEmpty { "暂无更新日志" },
-                apkUrl = data.apkUrl,
+                apkUrls = urls,
             )
         }
     }

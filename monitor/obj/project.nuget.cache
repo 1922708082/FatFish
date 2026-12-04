@@ -1,8 +1,8 @@
 {
   "version": 2,
-  "dgSpecHash": "A51o2uQl8uk=",
+  "dgSpecHash": "MSPzbQ+V7H4=",
   "success": true,
-  "projectFilePath": "f:\\NexBox\\monitor\\FatFishMonitor.csproj",
+  "projectFilePath": "D:\\NexBox\\monitor\\FatFishMonitor.csproj",
   "expectedPackageFiles": [
     "C:\\Users\\19227\\.nuget\\packages\\blacksharp.core\\1.0.7\\blacksharp.core.1.0.7.nupkg.sha512",
     "C:\\Users\\19227\\.nuget\\packages\\diskinfotoolkit\\1.1.2\\diskinfotoolkit.1.1.2.nupkg.sha512",
@@ -24,5 +24,32 @@
     "C:\\Users\\19227\\.nuget\\packages\\system.threading.tasks.extensions\\4.5.4\\system.threading.tasks.extensions.4.5.4.nupkg.sha512",
     "C:\\Users\\19227\\.nuget\\packages\\system.valuetuple\\4.5.0\\system.valuetuple.4.5.0.nupkg.sha512"
   ],
-  "logs": []
+  "logs": [
+    {
+      "code": "NU1903",
+      "level": "Warning",
+      "message": "包 \"System.Text.Json\" 8.0.0 具有已知的 高 严重性漏洞，https://github.com/advisories/GHSA-8g4q-xg66-9fp4",
+      "projectPath": "D:\\NexBox\\monitor\\FatFishMonitor.csproj",
+      "warningLevel": 1,
+      "filePath": "D:\\NexBox\\monitor\\FatFishMonitor.csproj",
+      "libraryId": "System.Text.Json",
+      "targetGraphs": [
+        "net48",
+        "net48/win-x64"
+      ]
+    },
+    {
+      "code": "NU1903",
+      "level": "Warning",
+      "message": "包 \"System.Text.Json\" 8.0.0 具有已知的 高 严重性漏洞，https://github.com/advisories/GHSA-hh2w-p6rv-4g7w",
+      "projectPath": "D:\\NexBox\\monitor\\FatFishMonitor.csproj",
+      "warningLevel": 1,
+      "filePath": "D:\\NexBox\\monitor\\FatFishMonitor.csproj",
+      "libraryId": "System.Text.Json",
+      "targetGraphs": [
+        "net48",
+        "net48/win-x64"
+      ]
+    }
+  ]
 }

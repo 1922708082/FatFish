@@ -61,16 +61,33 @@ export async function openExternal(url: string) {
  */
 /**
  * QQ 头像：由后端下载到应用缓存（文件名带内容哈希），并用 Tauri 资产协议显示。
- * 默认每次挂载都强制刷新，用户换了 QQ 头像后重新进入设置页即可看到新头像。
+ * 上次解析出的本地路径会镜像到 localStorage，首帧直接用缓存图渲染，
+ * 后台再强制刷新一次；这样每次打开关于页都不会先白一下再出图。
  */
 export function useQQAvatar(qq: string, force = true) {
-  const [src, setSrc] = useState<string | undefined>(undefined);
+  const storageKey = `qq_avatar_cache:${qq}`;
+  const [src, setSrc] = useState<string | undefined>(() => {
+    try {
+      const raw = localStorage.getItem(storageKey);
+      if (!raw) return undefined;
+      const cached = JSON.parse(raw) as { path?: string };
+      return cached.path ? convertFileSrc(cached.path) : undefined;
+    } catch {
+      return undefined;
+    }
+  });
 
   useEffect(() => {
     let alive = true;
     invoke<string>("get_qq_avatar", { qq, force })
       .then((path) => {
-        if (alive && path) setSrc(convertFileSrc(path));
+        if (!alive || !path) return;
+        setSrc(convertFileSrc(path));
+        try {
+          localStorage.setItem(storageKey, JSON.stringify({ path }));
+        } catch {
+          /* localStorage 不可用时仅本次生效 */
+        }
       })
       .catch((e) => {
         console.warn("[QQAvatar] get_qq_avatar failed:", e);
@@ -78,11 +95,16 @@ export function useQQAvatar(qq: string, force = true) {
     return () => {
       alive = false;
     };
-  }, [qq, force]);
+  }, [qq, force, storageKey]);
 
   return src;
 }
 
+/**
+ * 解析群图标 URL 为可显示地址：让后端从 gitee 下载到缓存，再用 convertFileSrc 走 Tauri 资产协议。
+ * （WebView 通常无法直接显示 gitee raw 图；走后端下载即可正常显示，来源仍是 gitee）
+ * 返回 { src, loading }：loading 为 true 表示图标还没下载好。
+ */
 export function useQQIcon(url?: string) {
   const [state, setState] = useState<{ src?: string; loading: boolean }>({ src: undefined, loading: false });
 

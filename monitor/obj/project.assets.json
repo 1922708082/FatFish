@@ -1343,11 +1343,11 @@
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "f:\\NexBox\\monitor\\FatFishMonitor.csproj",
+      "projectUniqueName": "D:\\NexBox\\monitor\\FatFishMonitor.csproj",
       "projectName": "FatFishMonitor",
-      "projectPath": "f:\\NexBox\\monitor\\FatFishMonitor.csproj",
+      "projectPath": "D:\\NexBox\\monitor\\FatFishMonitor.csproj",
       "packagesPath": "C:\\Users\\19227\\.nuget\\packages\\",
-      "outputPath": "f:\\NexBox\\monitor\\obj\\",
+      "outputPath": "D:\\NexBox\\monitor\\obj\\",
       "projectStyle": "PackageReference",
       "configFilePaths": [
         "C:\\Users\\19227\\AppData\\Roaming\\NuGet\\NuGet.Config",
@@ -1401,5 +1401,29 @@
         "#import": []
       }
     }
-  }
+  },
+  "logs": [
+    {
+      "code": "NU1903",
+      "level": "Warning",
+      "warningLevel": 1,
+      "message": "包 \"System.Text.Json\" 8.0.0 具有已知的 高 严重性漏洞，https://github.com/advisories/GHSA-8g4q-xg66-9fp4",
+      "libraryId": "System.Text.Json",
+      "targetGraphs": [
+        "net48",
+        "net48/win-x64"
+      ]
+    },
+    {
+      "code": "NU1903",
+      "level": "Warning",
+      "warningLevel": 1,
+      "message": "包 \"System.Text.Json\" 8.0.0 具有已知的 高 严重性漏洞，https://github.com/advisories/GHSA-hh2w-p6rv-4g7w",
+      "libraryId": "System.Text.Json",
+      "targetGraphs": [
+        "net48",
+        "net48/win-x64"
+      ]
+    }
+  ]
 }

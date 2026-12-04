@@ -1,7 +1,11 @@
 package com.nexbox.app.update
 
 import android.content.Context
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -38,6 +42,8 @@ object UpdateDownloader {
 
     private const val APK_NAME = "nexbox-update.apk"
     private const val PART_SUFFIX = ".part"
+    private const val PROBE_BYTES = 256 * 1024
+    private const val MIN_PROBE_BYTES = 4 * 1024
 
     /** 应用私有 Download 目录（file_paths.xml 的 app_downloads 已覆盖，可直接经 FileProvider 分享） */
     fun apkFile(context: Context): File {
@@ -46,11 +52,85 @@ object UpdateDownloader {
     }
 
     /**
+     * 三路下载源并发测速，按首包速度从快到慢排序；全部探测失败时保持服务端给的顺序。
+     * 与 PC 端 downloader.rs 的 rank_mirrors 保持同一策略。
+     */
+    private suspend fun rankMirrors(urls: List<String>): List<String> = coroutineScope {
+        val scored = urls.map { url ->
+            async(Dispatchers.IO) { url to probeSpeed(url) }
+        }.awaitAll()
+        scored
+            .filter { it.second > 0.0 }
+            .sortedByDescending { it.second }
+            .map { it.first }
+            .ifEmpty { urls }
+    }
+
+    /** 拉 256KB 测速；被 WAF 拦截返回 HTML 或非 2xx 一律视为不可用 */
+    private fun probeSpeed(url: String): Double {
+        val started = System.nanoTime()
+        return try {
+            val request = Request.Builder()
+                .url(url)
+                .header("Range", "bytes=0-${PROBE_BYTES - 1}")
+                .build()
+            client.newCall(request).execute().use { resp ->
+                if (!resp.isSuccessful) return 0.0
+                val contentType = resp.header("Content-Type")?.lowercase().orEmpty()
+                if (contentType.startsWith("text/html")) return 0.0
+                val input = resp.body?.byteStream() ?: return 0.0
+                val buffer = ByteArray(64 * 1024)
+                var received = 0
+                while (received < PROBE_BYTES) {
+                    val n = input.read(buffer)
+                    if (n < 0) break
+                    received += n
+                }
+                if (received < MIN_PROBE_BYTES) {
+                    0.0
+                } else {
+                    received.toDouble() / (System.nanoTime() - started).coerceAtLeast(1L) * 1e9
+                }
+            }
+        } catch (_: Exception) {
+            0.0
+        }
+    }
+
+    /**
+     * 从多个下载源里挑最快的一路下载 [onProgress] 回调整数百分比（0..100）；
+     * 最快那路失败时自动退到下一路。
+     */
+    suspend fun download(
+        context: Context,
+        urls: List<String>,
+        onProgress: (Int) -> Unit,
+    ): File {
+        val candidates = rankMirrors(urls.filter { it.isNotBlank() })
+        if (candidates.isEmpty()) throw IOException("没有可用的下载地址")
+        var lastError: Exception? = null
+        for (url in candidates) {
+            try {
+                return downloadFrom(context, url, onProgress)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                lastError = e
+            }
+        }
+        throw lastError ?: IOException("下载失败：所有下载源均不可用")
+    }
+
+    /**
      * 下载 [url] 到应用私有 Download 目录。[onProgress] 回调整数百分比（0..100）；
      * Content-Length 未知时不回调，UI 自行退回不确定态。完成后校验落盘字节数与
      * Content-Length 一致，不一致即抛错（PC 端 downloader.rs 同样的完整性策略）。
      */
-    suspend fun download(context: Context, url: String, onProgress: (Int) -> Unit): File =
+    private suspend fun downloadFrom(
+        context: Context,
+        url: String,
+        onProgress: (Int) -> Unit
+    ): File =
         withContext(Dispatchers.IO) {
             val dest = apkFile(context)
             dest.parentFile?.mkdirs()

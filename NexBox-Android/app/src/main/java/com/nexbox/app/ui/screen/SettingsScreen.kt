@@ -432,7 +432,7 @@ private fun UpdateCheckButton() {
     }
 }
 
-/** 「更多」链接卡：官网 / 本项目 / 液态玻璃效果来源 */
+/** 「更多」链接卡：官网 / 本项目（GitHub / Gitee / AtomGit） / 液态玻璃效果来源 */
 @Composable
 private fun AboutLinks() {
     Column {
@@ -441,6 +441,10 @@ private fun AboutLinks() {
                 LinkRow(Icons.Rounded.Language, "官网", "www.muyaa.top", "https://www.muyaa.top")
                 HorizontalDivider(color = Hairline)
                 LinkRow(Icons.Rounded.Code, "本项目", "github.com/1922708082/FatFish", "https://github.com/1922708082/FatFish")
+                HorizontalDivider(color = Hairline)
+                LinkRow(Icons.Rounded.Code, "Gitee", "gitee.com/muya0/FatFish", "https://gitee.com/muya0/FatFish")
+                HorizontalDivider(color = Hairline)
+                LinkRow(Icons.Rounded.Code, "AtomGit", "atomgit.com/m0_60328862/FatFish", "https://atomgit.com/m0_60328862/FatFish")
                 HorizontalDivider(color = Hairline)
                 LinkRow(
                     Icons.Rounded.BlurOn,
