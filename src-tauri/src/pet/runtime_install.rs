@@ -13,10 +13,13 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, Manager};
 
-/// 运行时版本清单：旧版软件也能通过它发现并单独更新运行时，
+/// 运行时版本清单：GitHub 为主，Gitee / AtomGit 为国内镜像（同一份文件同步在三个仓库）。
 /// 更新运行时只需改仓库根目录的 pet-runtime.json，无需重新发版。
-const MANIFEST_URL: &str =
-    "https://raw.githubusercontent.com/1922708082/FatFish/main/pet-runtime.json";
+const MANIFEST_URLS: [&str; 3] = [
+    "https://raw.githubusercontent.com/1922708082/FatFish/main/pet-runtime.json",
+    "https://gitee.com/muya0/FatFish/raw/main/pet-runtime.json",
+    "https://raw.atomgit.com/m0_60328862/FatFish/raw/main/pet-runtime.json",
+];
 
 /// 清单拉取失败时的兜底（与 v0.0.6 Release 的资产一致）
 const FALLBACK_RUNTIME_VERSION: &str = "1.1.6";
@@ -29,9 +32,21 @@ const FALLBACK_RUNTIME_ZIP_SIZE: u64 = 566_869_644;
 const MANIFEST_TIMEOUT: Duration = Duration::from_secs(10);
 
 #[derive(Debug, Clone, Deserialize)]
+struct RuntimePart {
+    size: u64,
+    urls: Vec<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
 struct RuntimeManifest {
     version: String,
     url: String,
+    /// 单文件镜像（AtomGit / GitHub）；缺省时只用 url
+    #[serde(default)]
+    urls: Vec<String>,
+    /// Gitee 单附件上限 100MB，运行时按分卷上传
+    #[serde(default)]
+    parts: Vec<RuntimePart>,
     sha256: String,
     size: u64,
 }
@@ -41,37 +56,54 @@ impl RuntimeManifest {
         Self {
             version: FALLBACK_RUNTIME_VERSION.to_string(),
             url: FALLBACK_RUNTIME_ZIP_URL.to_string(),
+            urls: Vec::new(),
+            parts: Vec::new(),
             sha256: FALLBACK_RUNTIME_ZIP_SHA256.to_string(),
             size: FALLBACK_RUNTIME_ZIP_SIZE,
         }
     }
 
+    /// 单文件候选地址（去重、去空）
+    fn download_urls(&self) -> Vec<String> {
+        let mut list: Vec<String> = Vec::new();
+        for url in std::iter::once(&self.url).chain(self.urls.iter()) {
+            let trimmed = url.trim();
+            if !trimmed.is_empty() && !list.iter().any(|item| item == trimmed) {
+                list.push(trimmed.to_string());
+            }
+        }
+        list
+    }
+
     fn is_valid(&self) -> bool {
         self.version.trim().len() >= 3
-            && self.url.starts_with("https://")
             && self.sha256.len() == 64
             && self.size > 0
+            && (!self.download_urls().is_empty()
+                || (!self.parts.is_empty() && self.parts.iter().all(|part| part.size > 0 && !part.urls.is_empty())))
     }
 }
 
-/// 拉取运行时清单；网络失败或格式异常时回退到内置版本，不阻塞界面。
+/// 拉取运行时清单：三个源并发请求，GitHub 优先，失败时用国内镜像。
 async fn fetch_manifest() -> RuntimeManifest {
     let fallback = RuntimeManifest::fallback();
     let client = match reqwest::Client::builder().timeout(MANIFEST_TIMEOUT).build() {
         Ok(client) => client,
         Err(_) => return fallback,
     };
-    let response = match client.get(MANIFEST_URL).send().await {
-        Ok(response) => response,
-        Err(_) => return fallback,
-    };
-    if !response.status().is_success() {
-        return fallback;
-    }
-    match response.json::<RuntimeManifest>().await {
-        Ok(manifest) if manifest.is_valid() => manifest,
-        _ => fallback,
-    }
+    let fetches = MANIFEST_URLS.iter().map(|url| {
+        let client = client.clone();
+        async move {
+            let response = client.get(*url).send().await.ok()?;
+            if !response.status().is_success() {
+                return None;
+            }
+            let manifest = response.json::<RuntimeManifest>().await.ok()?;
+            manifest.is_valid().then_some(manifest)
+        }
+    });
+    let results = futures_util::future::join_all(fetches).await;
+    results.into_iter().flatten().next().unwrap_or(fallback)
 }
 
 /// 比较运行时版本（按 x.y.z 数字段），latest 比 installed 新时返回 true
@@ -386,26 +418,23 @@ pub async fn pet_runtime_download(app: AppHandle) -> Result<(), String> {
     result
 }
 
-async fn download_and_install(app: &AppHandle) -> Result<(), String> {
-    let manifest = fetch_manifest().await;
-    let dir = data_dir();
-    fs::create_dir_all(&dir).map_err(|e| format!("无法创建数据目录: {}", e))?;
-    let zip_file = zip_path();
-
-    let mut existing = fs::metadata(&zip_file).map(|m| m.len()).unwrap_or(0);
-    if existing > manifest.size {
-        let _ = fs::remove_file(&zip_file);
+/// 带断点续传的单文件下载；`base`/`total` 用于把当前文件进度映射到整体进度。
+async fn download_to_file(
+    app: &AppHandle,
+    client: &reqwest::Client,
+    url: &str,
+    path: &Path,
+    expected: u64,
+    base: u64,
+    total: u64,
+) -> Result<(), String> {
+    let mut existing = fs::metadata(path).map(|m| m.len()).unwrap_or(0);
+    if existing > expected {
+        let _ = fs::remove_file(path);
         existing = 0;
     }
 
-    let client = reqwest::Client::builder()
-        .user_agent(format!("FatFish/{}", env!("CARGO_PKG_VERSION")))
-        .connect_timeout(Duration::from_secs(30))
-        .timeout(Duration::from_secs(600))
-        .build()
-        .map_err(|e| format!("无法创建下载客户端: {}", e))?;
-
-    let mut request = client.get(&manifest.url);
+    let mut request = client.get(url);
     if existing > 0 {
         request = request.header("Range", format!("bytes={}-", existing));
     }
@@ -417,9 +446,11 @@ async fn download_and_install(app: &AppHandle) -> Result<(), String> {
     if existing > 0 && response.status() != reqwest::StatusCode::PARTIAL_CONTENT {
         // 服务器不支持断点续传，从头开始
         existing = 0;
-        if let Ok(resp) = client.get(&manifest.url).send().await {
-            response = resp;
-        }
+        response = client
+            .get(url)
+            .send()
+            .await
+            .map_err(|e| format!("下载请求失败: {}", e))?;
     }
     if !response.status().is_success() {
         return Err(format!("下载失败，HTTP {}", response.status()));
@@ -429,7 +460,7 @@ async fn download_and_install(app: &AppHandle) -> Result<(), String> {
         .create(true)
         .write(true)
         .read(true)
-        .open(&zip_file)
+        .open(path)
         .map_err(|e| format!("无法写入下载文件: {}", e))?;
     if existing == 0 {
         file.set_len(0).map_err(|e| format!("无法重置下载文件: {}", e))?;
@@ -441,9 +472,8 @@ async fn download_and_install(app: &AppHandle) -> Result<(), String> {
     }
 
     let mut downloaded = existing;
-    let total = manifest.size;
     let mut last_emit = Instant::now() - Duration::from_secs(1);
-    emit_progress(app, "downloading", downloaded, total);
+    emit_progress(app, "downloading", base + downloaded, total);
 
     while let Some(chunk) = response
         .chunk()
@@ -457,21 +487,133 @@ async fn download_and_install(app: &AppHandle) -> Result<(), String> {
             .map_err(|e| format!("写入下载文件失败: {}", e))?;
         downloaded += chunk.len() as u64;
         if last_emit.elapsed() >= Duration::from_millis(400) {
-            emit_progress(app, "downloading", downloaded, total);
+            emit_progress(app, "downloading", base + downloaded, total);
             last_emit = Instant::now();
         }
     }
     file.sync_all().ok();
     drop(file);
 
-    if downloaded != total {
+    if downloaded != expected {
         return Err(format!(
             "下载不完整（{}/{} 字节），可重新点击下载从断点继续",
-            downloaded, total
+            downloaded, expected
         ));
     }
+    Ok(())
+}
 
-    emit_progress(app, "verifying", total, total);
+/// 按测速结果依次尝试单文件镜像，成功即返回
+async fn try_single_sources(
+    app: &AppHandle,
+    client: &reqwest::Client,
+    urls: &[String],
+    zip_file: &Path,
+    total: u64,
+) -> Result<(), String> {
+    if urls.is_empty() {
+        return Err("清单没有可用的下载地址".to_string());
+    }
+    let ranked = crate::downloader::rank_mirrors(client, urls).await;
+    let candidates = if ranked.is_empty() {
+        urls.to_vec()
+    } else {
+        ranked
+    };
+    let mut last_error = String::new();
+    for url in candidates {
+        if CANCEL.load(Ordering::SeqCst) {
+            return Err("已取消下载".to_string());
+        }
+        match download_to_file(app, client, &url, zip_file, total, 0, total).await {
+            Ok(()) => return Ok(()),
+            Err(error) => last_error = error,
+        }
+    }
+    Err(last_error)
+}
+
+/// Gitee 单附件上限 100MB，运行时按分卷下载后拼接为完整 zip
+async fn download_parts(
+    app: &AppHandle,
+    client: &reqwest::Client,
+    manifest: &RuntimeManifest,
+    zip_file: &Path,
+) -> Result<(), String> {
+    let _ = fs::remove_file(zip_file);
+    let mut assembled = fs::File::create(zip_file).map_err(|e| format!("无法创建下载文件: {}", e))?;
+    let mut base = 0u64;
+
+    for (index, part) in manifest.parts.iter().enumerate() {
+        if CANCEL.load(Ordering::SeqCst) {
+            return Err("已取消下载".to_string());
+        }
+        let part_path = data_dir().join(format!("pet-runtime-part-{:02}.bin", index + 1));
+        let ranked = crate::downloader::rank_mirrors(client, &part.urls).await;
+        let candidates = if ranked.is_empty() {
+            part.urls.clone()
+        } else {
+            ranked
+        };
+        let mut part_error = String::new();
+        let mut part_done = false;
+        for url in candidates {
+            match download_to_file(app, client, &url, &part_path, part.size, base, manifest.size).await {
+                Ok(()) => {
+                    part_done = true;
+                    break;
+                }
+                Err(error) => part_error = error,
+            }
+        }
+        if !part_done {
+            return Err(if part_error.is_empty() {
+                format!("第 {} 个分卷下载失败", index + 1)
+            } else {
+                part_error
+            });
+        }
+
+        let mut input = fs::File::open(&part_path).map_err(|e| format!("读取分卷失败: {}", e))?;
+        std::io::copy(&mut input, &mut assembled).map_err(|e| format!("拼接分卷失败: {}", e))?;
+        drop(input);
+        let _ = fs::remove_file(&part_path);
+        base += part.size;
+    }
+    assembled.sync_all().ok();
+    Ok(())
+}
+
+async fn download_and_install(app: &AppHandle) -> Result<(), String> {
+    let manifest = fetch_manifest().await;
+    let dir = data_dir();
+    fs::create_dir_all(&dir).map_err(|e| format!("无法创建数据目录: {}", e))?;
+    let zip_file = zip_path();
+
+    let client = reqwest::Client::builder()
+        .user_agent(format!("FatFish/{}", env!("CARGO_PKG_VERSION")))
+        .connect_timeout(Duration::from_secs(30))
+        .timeout(Duration::from_secs(600))
+        .build()
+        .map_err(|e| format!("无法创建下载客户端: {}", e))?;
+
+    // 先走单文件镜像（AtomGit / GitHub）测速下载，全失败再退回 Gitee 分卷
+    let single_error = try_single_sources(app, &client, &manifest.download_urls(), &zip_file, manifest.size)
+        .await
+        .err();
+    if single_error.is_some() {
+        if manifest.parts.is_empty() {
+            return Err(single_error.unwrap_or_else(|| "下载失败".to_string()));
+        }
+        download_parts(app, &client, &manifest, &zip_file).await?;
+    }
+
+    let size = fs::metadata(&zip_file).map(|m| m.len()).unwrap_or(0);
+    if size != manifest.size {
+        return Err(format!("下载文件大小异常（{}/{} 字节）", size, manifest.size));
+    }
+
+    emit_progress(app, "verifying", manifest.size, manifest.size);
     let digest = sha256_file(&zip_file)?;
     if !digest.eq_ignore_ascii_case(&manifest.sha256) {
         let _ = fs::remove_file(&zip_file);

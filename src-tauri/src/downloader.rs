@@ -273,7 +273,7 @@ pub async fn open_installer(file_path: String) -> Result<(), String> {
 
 /// 并发探测候选下载地址：每个地址先拉 256KB，按「首包速度」从快到慢排序。
 /// 探测失败的（旧版本没同步到镜像站、被 WAF 拦截、返回 HTML 错误页）直接剔除。
-async fn rank_mirrors(client: &Client, urls: &[String]) -> Vec<String> {
+pub(crate) async fn rank_mirrors(client: &Client, urls: &[String]) -> Vec<String> {
     const PROBE_BYTES: usize = 256 * 1024;
     const MIN_PROBE_BYTES: usize = 4 * 1024;
 
