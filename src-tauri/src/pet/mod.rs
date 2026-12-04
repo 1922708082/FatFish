@@ -7,6 +7,7 @@ pub mod management;
 pub mod mcp;
 pub mod menu;
 pub mod preferences;
+pub mod body;
 pub mod runtime;
 pub mod runtime_install;
 pub mod weather;
