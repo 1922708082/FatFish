@@ -12,7 +12,9 @@ import hashlib
 import io
 import json
 import os
+import subprocess
 import re
+import shlex
 import sqlite3
 import sys
 import threading
@@ -102,10 +104,10 @@ def china_today() -> str:
 
 
 def load_site_config() -> dict:
-    """反馈通知配置：飞书群机器人 Webhook / Server酱微信推送，配置了哪个就走哪个。"""
+    """反馈通知配置：微信 ClawBot（推荐）/ 飞书群机器人 Webhook，配置了哪个就走哪个。"""
     return {
+        "clawbot_cmd": os.environ.get("FATFISH_CLAWBOT_CMD", "").strip(),
         "feishu_webhook": os.environ.get("FATFISH_FEISHU_WEBHOOK", "").strip(),
-        "serverchan_key": os.environ.get("FATFISH_SERVERCHAN_KEY", "").strip(),
     }
 
 
@@ -193,23 +195,8 @@ def post_json(url: str, payload: dict, timeout: float = 6.0) -> None:
         response.read()
 
 
-def post_form(url: str, payload: dict, timeout: float = 8.0) -> None:
-    data = urllib.parse.urlencode(payload).encode("utf-8")
-    request = urllib.request.Request(
-        url,
-        data=data,
-        headers={
-            "Content-Type": "application/x-www-form-urlencoded; charset=utf-8",
-            "User-Agent": "FatFishSite/1.0",
-        },
-        method="POST",
-    )
-    with urllib.request.urlopen(request, timeout=timeout) as response:
-        response.read()
-
-
 def notify_new_feedback(config: dict, record: dict) -> None:
-    """新反馈通知：Server酱微信推送 / 飞书群机器人，配置了哪个就走哪个。"""
+    """新反馈通知：微信 ClawBot / 飞书群机器人，配置了哪个就走哪个。"""
     summary = (
         f"新反馈 {record['id']}（{record['type']}）\n"
         f"标题：{record['title']}\n"
@@ -219,19 +206,19 @@ def notify_new_feedback(config: dict, record: dict) -> None:
     )
     delivered = False
 
-    if config["serverchan_key"]:
+    if config["clawbot_cmd"]:
         try:
-            post_form(
-                f"https://sctapi.ftqq.com/{config['serverchan_key']}.send",
-                {
-                    "title": f"小肥鱼反馈：{record['title']}",
-                    "desp": summary.replace("\n", "\n\n"),
-                },
+            subprocess.run(
+                [*shlex.split(config["clawbot_cmd"]), f"小肥鱼反馈：{record['title']}", summary],
+                timeout=25,
+                check=True,
+                capture_output=True,
+                env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
             )
             delivered = True
-            print(f"反馈 {record['id']} 微信推送已发送", flush=True)
+            print(f"反馈 {record['id']} 微信通知已发送", flush=True)
         except Exception as exc:  # noqa: BLE001
-            print(f"反馈 {record['id']} 微信推送失败: {exc}", flush=True)
+            print(f"反馈 {record['id']} 微信通知失败: {exc}", flush=True)
 
     if config["feishu_webhook"]:
         try:
@@ -827,8 +814,8 @@ def main() -> None:
     print(f"static root: {site_root.resolve()}", flush=True)
     print(f"feedback database: {server.db_path}", flush=True)
     channels = []
-    if site_config["serverchan_key"]:
-        channels.append("微信推送")
+    if site_config["clawbot_cmd"]:
+        channels.append("微信 ClawBot")
     if site_config["feishu_webhook"]:
         channels.append("飞书")
     print(f"反馈通知渠道: {' / '.join(channels) or '未配置'}", flush=True)
