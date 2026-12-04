@@ -1169,7 +1169,8 @@
       "submittedAt": "投稿日時",
       "downloadSource": "ダウンロード元",
       "externalLink": "外部リンク",
-      "repoArchive": "リポジトリのアーカイブ"
+      "repoArchive": "リポジトリのアーカイブ",
+      "singleAccountHint": "同時にログインできるのは 1 アカウントのみで、投稿はこのアカウントで行われます。"
     },
     "hardwareModel": {
       "loading": "ハードウェア情報を読み込み中...",

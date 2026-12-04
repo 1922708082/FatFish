@@ -1169,7 +1169,8 @@
       "submittedAt": "提交時間",
       "downloadSource": "下載來源",
       "externalLink": "外部連結",
-      "repoArchive": "倉庫壓縮包"
+      "repoArchive": "倉庫壓縮包",
+      "singleAccountHint": "同一時間只保留一個帳號登入，提交工具會使用該帳號。"
     },
     "hardwareModel": {
       "loading": "載入硬體資訊...",

@@ -1239,7 +1239,8 @@
       "submittedAt": "Submitted at",
       "downloadSource": "Download source",
       "externalLink": "External link",
-      "repoArchive": "Repository archive"
+      "repoArchive": "Repository archive",
+      "singleAccountHint": "Only one account stays signed in at a time; submissions use this account."
     },
     "hardwareModel": {
       "loading": "Loading hardware info...",

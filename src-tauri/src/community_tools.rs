@@ -1012,6 +1012,12 @@ async fn oauth_callback(
                                 chrono::Utc::now().timestamp() + expires_in,
                             );
                             set_active_platform(&shared.app, platform);
+                            // 单账号机制：新账号登录后立刻清掉另一个平台的令牌，避免同时在线
+                            for other in Platform::all() {
+                                if other != platform {
+                                    clear_token(&shared.app, other);
+                                }
+                            }
                             avatar_cache_lock().lock().unwrap().take();
                             invalidate_community_cache();
                             html.push_str(

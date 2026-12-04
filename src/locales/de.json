@@ -1169,7 +1169,8 @@
       "submittedAt": "Eingereicht am",
       "downloadSource": "Download-Quelle",
       "externalLink": "Externer Link",
-      "repoArchive": "Repository-Archiv"
+      "repoArchive": "Repository-Archiv",
+      "singleAccountHint": "Es bleibt immer nur ein Konto angemeldet; Einreichungen nutzen dieses Konto."
     },
     "hardwareModel": {
       "loading": "Hardware-Informationen werden geladen...",

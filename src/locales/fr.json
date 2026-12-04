@@ -1169,7 +1169,8 @@
       "submittedAt": "Soumis le",
       "downloadSource": "Source de téléchargement",
       "externalLink": "Lien externe",
-      "repoArchive": "Archive du dépôt"
+      "repoArchive": "Archive du dépôt",
+      "singleAccountHint": "Un seul compte reste connecte a la fois ; les soumissions utilisent ce compte."
     },
     "hardwareModel": {
       "loading": "Chargement des informations matérielles...",

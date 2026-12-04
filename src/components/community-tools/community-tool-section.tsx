@@ -207,6 +207,7 @@ export function CommunityToolSection() {
     installMessage,
     refresh,
     statuses,
+    activePlatform,
     oauthLogin,
     logout,
     isAuthor,
@@ -437,6 +438,7 @@ export function CommunityToolSection() {
         isOpen={loginOpen}
         onClose={() => setLoginOpen(false)}
         statuses={statuses}
+        activePlatform={activePlatform}
         onLogin={doOAuthLogin}
         onLogout={doLogout}
       />

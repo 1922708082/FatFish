@@ -1243,7 +1243,8 @@
       "submittedAt": "提交时间",
       "downloadSource": "下载源",
       "externalLink": "外部链接",
-      "repoArchive": "仓库压缩包"
+      "repoArchive": "仓库压缩包",
+      "singleAccountHint": "同一时间只保持一个账号登录，提交工具会使用该账号。"
     }
   },
   "displayFilter": {

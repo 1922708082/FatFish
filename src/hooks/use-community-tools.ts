@@ -125,7 +125,7 @@ export function useCommunityTools() {
     }
   }, []);
 
-  /** 刷新两个平台的登录态；任一平台已登录时把它设为活动平台 */
+  /** 刷新两个平台的登录态；单账号机制下只保留一个活动账号 */
   const refreshLogin = useCallback(async () => {
     const results = await Promise.all(
       (["gitee", "gitcode"] as CommunityPlatform[]).map(async (platform) => {
@@ -138,16 +138,22 @@ export function useCommunityTools() {
     );
     const next: Record<CommunityPlatform, CommunityLoginStatus> = { gitee: EMPTY_STATUS, gitcode: EMPTY_STATUS };
     for (const [platform, status] of results) next[platform] = status;
-    setStatuses(next);
     const loggedIn = (["gitee", "gitcode"] as CommunityPlatform[]).filter((p) => next[p].logged_in);
-    if (loggedIn.length > 0) {
-      setActivePlatform((prev) => (next[prev].logged_in ? prev : loggedIn[0]));
-    }
+    // 历史版本可能留下两个平台同时登录的状态，这里只保留一个，其余直接退出
+    const keep = loggedIn.includes(activePlatform) ? activePlatform : loggedIn[0];
     for (const platform of loggedIn) {
-      const user = next[platform].user;
-      if (user) await loadAvatarData(platform, user.login);
+      if (platform === keep) continue;
+      try {
+        await invoke("community_logout", { platform });
+      } catch {
+        /* ignore */
+      }
+      next[platform] = EMPTY_STATUS;
     }
-  }, [loadAvatarData]);
+    setStatuses(next);
+    if (keep) setActivePlatform(keep);
+    if (keep && next[keep].user) await loadAvatarData(keep, next[keep].user!.login);
+  }, [loadAvatarData, activePlatform]);
 
   useEffect(() => {
     refresh();
@@ -177,7 +183,14 @@ export function useCommunityTools() {
             if (status.logged_in) {
               clearInterval(timer);
               pollTimer.current = null;
-              setStatuses((prev) => ({ ...prev, [platform]: status }));
+              // 单账号：登录成功后把另一个平台的状态清空（后端同时已清除其令牌）
+              setStatuses((prev) => {
+                const next: Record<CommunityPlatform, CommunityLoginStatus> = { ...prev, [platform]: status };
+                for (const p of ["gitee", "gitcode"] as CommunityPlatform[]) {
+                  if (p !== platform) next[p] = EMPTY_STATUS;
+                }
+                return next;
+              });
               setActivePlatform(platform);
               if (status.user) await loadAvatarData(platform, status.user.login);
               await refresh();
