@@ -2,7 +2,6 @@
 """小肥鱼官网服务：静态站点 + 反馈 API + 管理后台 API（仅使用 Python 标准库）。
 
 生产环境仅反代 /api/*，静态文件由 OpenResty/Nginx 直接托管。
-管理后台页面为站点根目录下的 admin.html，数据接口统一位于 /api/admin/*。
 """
 
 from __future__ import annotations
@@ -10,13 +9,10 @@ from __future__ import annotations
 import argparse
 import csv
 import hashlib
-import hmac
 import io
 import json
 import os
 import re
-import secrets
-import smtplib
 import sqlite3
 import sys
 import threading
@@ -25,8 +21,6 @@ import urllib.request
 import uuid
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
-from email.message import EmailMessage
-from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
@@ -86,24 +80,12 @@ RATE_WINDOW_SECONDS = 10 * 60
 RATE_MAX_REQUESTS = 5
 MAX_BODY_BYTES = 32 * 1024
 
-LOGIN_WINDOW_SECONDS = 10 * 60
-LOGIN_MAX_FAILURES = 5
-ADMIN_MAX_BODY_BYTES = 16 * 1024
-SESSION_COOKIE = "fft_admin"
-
 FEEDBACK_TYPES = {"bug", "feature", "performance", "other"}
-FEEDBACK_STATUSES = {"pending", "processing", "resolved"}
 
 rate_buckets: dict[str, list[float]] = {}
 rate_lock = threading.Lock()
 
 popularity_lock = threading.Lock()
-
-admin_sessions: dict[str, dict] = {}
-session_lock = threading.Lock()
-
-login_failures: dict[str, list[float]] = {}
-login_lock = threading.Lock()
 
 
 def json_bytes(payload: dict) -> bytes:
@@ -119,39 +101,9 @@ def china_today() -> str:
     return (datetime.now(timezone.utc) + timedelta(hours=8)).strftime("%Y-%m-%d")
 
 
-def load_admin_config() -> dict:
-    smtp_port = os.environ.get("FATFISH_SMTP_PORT", "465").strip() or "465"
-    try:
-        smtp_port_value = int(smtp_port)
-    except ValueError:
-        smtp_port_value = 465
-
-    return {
-        "password": os.environ.get("FATFISH_ADMIN_PASSWORD", ""),
-        "password_hash": os.environ.get("FATFISH_ADMIN_PASSWORD_SHA256", "").strip().lower(),
-        "session_hours": max(1, int(os.environ.get("FATFISH_ADMIN_SESSION_HOURS", "12") or 12)),
-        "feishu_webhook": os.environ.get("FATFISH_FEISHU_WEBHOOK", "").strip(),
-        "webhook_url": os.environ.get("FATFISH_WEBHOOK_URL", "").strip(),
-        "smtp_host": os.environ.get("FATFISH_SMTP_HOST", "").strip(),
-        "smtp_port": smtp_port_value,
-        "smtp_user": os.environ.get("FATFISH_SMTP_USER", "").strip(),
-        "smtp_password": os.environ.get("FATFISH_SMTP_PASSWORD", ""),
-        "smtp_from": os.environ.get("FATFISH_SMTP_FROM", "").strip(),
-        "smtp_to": os.environ.get("FATFISH_SMTP_TO", "").strip(),
-    }
-
-
-def admin_enabled(config: dict) -> bool:
-    return bool(config["password"] or config["password_hash"])
-
-
-def verify_admin_password(config: dict, candidate: str) -> bool:
-    if config["password_hash"]:
-        digest = hashlib.sha256(candidate.encode("utf-8")).hexdigest()
-        return hmac.compare_digest(digest, config["password_hash"])
-    if config["password"]:
-        return hmac.compare_digest(candidate.encode("utf-8"), config["password"].encode("utf-8"))
-    return False
+def load_site_config() -> dict:
+    """反馈通知配置：只保留飞书群机器人 Webhook。"""
+    return {"feishu_webhook": os.environ.get("FATFISH_FEISHU_WEBHOOK", "").strip()}
 
 
 def init_db(db_path: Path, legacy_ndjson: Path) -> None:
@@ -223,22 +175,6 @@ def init_db(db_path: Path, legacy_ndjson: Path) -> None:
         conn.close()
 
 
-def row_to_dict(row: sqlite3.Row) -> dict:
-    return {
-        "id": row["id"],
-        "type": row["type"],
-        "title": row["title"],
-        "content": row["content"],
-        "contact": row["contact"],
-        "systemInfo": row["system_info"],
-        "ip": row["ip"],
-        "createdAt": row["created_at"],
-        "status": row["status"],
-        "updatedAt": row["updated_at"],
-        "note": row["note"],
-    }
-
-
 def post_json(url: str, payload: dict, timeout: float = 6.0) -> None:
     data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
     request = urllib.request.Request(
@@ -254,36 +190,8 @@ def post_json(url: str, payload: dict, timeout: float = 6.0) -> None:
         response.read()
 
 
-def send_email(config: dict, subject: str, text: str) -> None:
-    host = config["smtp_host"]
-    port = config["smtp_port"]
-    sender = config["smtp_from"] or config["smtp_user"]
-
-    message = EmailMessage()
-    message["Subject"] = subject
-    message["From"] = sender
-    message["To"] = config["smtp_to"]
-    message.set_content(text)
-
-    if port == 465:
-        client = smtplib.SMTP_SSL(host, port, timeout=8)
-    else:
-        client = smtplib.SMTP(host, port, timeout=8)
-        client.starttls()
-
-    try:
-        if config["smtp_user"]:
-            client.login(config["smtp_user"], config["smtp_password"])
-        client.send_message(message)
-    finally:
-        try:
-            client.quit()
-        except Exception:  # noqa: BLE001
-            pass
-
-
 def notify_new_feedback(config: dict, record: dict) -> None:
-    """新反馈通知：飞书机器人 / 通用 Webhook / SMTP 邮件，均未配置时仅记录日志。"""
+    """新反馈通知：只走飞书群机器人 Webhook；未配置时仅记录日志。"""
     summary = (
         f"新反馈 {record['id']}（{record['type']}）\n"
         f"标题：{record['title']}\n"
@@ -292,41 +200,18 @@ def notify_new_feedback(config: dict, record: dict) -> None:
         f"内容：{record['content'][:300]}"
     )
 
-    delivered = False
+    if not config["feishu_webhook"]:
+        print(f"反馈 {record['id']} 未配置飞书 Webhook，跳过通知", flush=True)
+        return
 
-    if config["feishu_webhook"]:
-        try:
-            post_json(
-                config["feishu_webhook"],
-                {"msg_type": "text", "content": {"text": f"{summary}\n\n管理后台：https://www.muyaa.top/admin.html"}},
-            )
-            delivered = True
-            print(f"反馈 {record['id']} 飞书通知已发送", flush=True)
-        except Exception as exc:  # noqa: BLE001
-            print(f"反馈 {record['id']} 飞书通知失败: {exc}", flush=True)
-
-    if config["webhook_url"]:
-        try:
-            post_json(config["webhook_url"], {"event": "feedback.created", "feedback": record})
-            delivered = True
-            print(f"反馈 {record['id']} Webhook 通知已发送", flush=True)
-        except Exception as exc:  # noqa: BLE001
-            print(f"反馈 {record['id']} Webhook 通知失败: {exc}", flush=True)
-
-    if config["smtp_host"] and config["smtp_to"]:
-        try:
-            send_email(
-                config,
-                f"[小肥鱼反馈] {record['type']} · {record['title']}",
-                f"{summary}\n\n管理后台：https://www.muyaa.top/admin.html",
-            )
-            delivered = True
-            print(f"反馈 {record['id']} 邮件通知已发送", flush=True)
-        except Exception as exc:  # noqa: BLE001
-            print(f"反馈 {record['id']} 邮件通知失败: {exc}", flush=True)
-
-    if not delivered:
-        print(f"反馈 {record['id']} 未配置通知渠道，跳过通知", flush=True)
+    try:
+        post_json(
+            config["feishu_webhook"],
+            {"msg_type": "text", "content": {"text": summary}},
+        )
+        print(f"反馈 {record['id']} 飞书通知已发送", flush=True)
+    except Exception as exc:  # noqa: BLE001
+        print(f"反馈 {record['id']} 飞书通知失败: {exc}", flush=True)
 
 
 class SiteHandler(BaseHTTPRequestHandler):
@@ -470,10 +355,6 @@ class SiteHandler(BaseHTTPRequestHandler):
                 self.send_api_error(405, "仅支持 POST")
                 return
             self.handle_popularity_visit()
-            return
-
-        if path == "/api/admin" or path.startswith("/api/admin/"):
-            self.handle_admin(method, path)
             return
 
         if method not in ("GET", "HEAD"):
@@ -736,7 +617,7 @@ class SiteHandler(BaseHTTPRequestHandler):
         print(f"收到反馈 {feedback_id} ({data['type']})", flush=True)
         threading.Thread(
             target=notify_new_feedback,
-            args=(self.server.admin_config, record),
+            args=(self.server.site_config, record),
             daemon=True,
         ).start()
         self.send_json(200, {"ok": True, "id": feedback_id})
@@ -785,184 +666,6 @@ class SiteHandler(BaseHTTPRequestHandler):
             return False
 
     # ---------- 管理后台 ----------
-    def handle_admin(self, method: str, path: str) -> None:
-        config = self.server.admin_config
-        if not admin_enabled(config):
-            self.send_api_error(503, "管理后台未启用，请先配置管理员密码")
-            return
-
-        if path == "/api/admin/login":
-            if method != "POST":
-                self.send_api_error(405, "仅支持 POST")
-                return
-            self.admin_login(config)
-            return
-
-        if path == "/api/admin/logout":
-            if method != "POST":
-                self.send_api_error(405, "仅支持 POST")
-                return
-            session = self.current_session()
-            if not session:
-                self.send_api_error(401, "未登录")
-                return
-            if not self.require_csrf(session):
-                return
-            self.destroy_session(session["token"])
-            self.send_json(
-                200,
-                {"ok": True},
-                {"Set-Cookie": f"{SESSION_COOKIE}=; Path=/api/admin; HttpOnly; Secure; SameSite=Strict; Max-Age=0"},
-            )
-            return
-
-        if path == "/api/admin/session":
-            if method not in ("GET", "HEAD"):
-                self.send_api_error(405, "仅支持 GET")
-                return
-            session = self.current_session()
-            self.send_json(
-                200,
-                {
-                    "ok": True,
-                    "authenticated": bool(session),
-                    "csrf": session["csrf"] if session else "",
-                    "expiresAt": session["expires"] if session else 0,
-                },
-            )
-            return
-
-        session = self.current_session()
-        if not session:
-            self.send_api_error(401, "未登录或登录已过期")
-            return
-
-        if method not in ("GET", "HEAD") and not self.require_csrf(session):
-            return
-
-        if path == "/api/admin/feedback":
-            if method in ("GET", "HEAD"):
-                self.admin_list()
-            else:
-                self.send_api_error(405, "仅支持 GET")
-            return
-
-        if path.startswith("/api/admin/feedback/"):
-            feedback_id = unquote(path.rsplit("/", 1)[-1]).strip()
-            if not feedback_id:
-                self.send_api_error(400, "缺少反馈编号")
-                return
-            if method == "PATCH":
-                self.admin_update(feedback_id)
-            elif method == "DELETE":
-                self.admin_delete(feedback_id)
-            else:
-                self.send_api_error(405, "仅支持 PATCH 或 DELETE")
-            return
-
-        if path == "/api/admin/export.csv":
-            if method in ("GET", "HEAD"):
-                self.admin_export()
-            else:
-                self.send_api_error(405, "仅支持 GET")
-            return
-
-        self.send_api_error(404, "接口不存在")
-
-    def admin_login(self, config: dict) -> None:
-        ip = self.client_ip()
-        if self.login_blocked(ip):
-            self.send_api_error(429, "尝试次数过多，请 10 分钟后再试")
-            return
-
-        payload = self.read_json_body(ADMIN_MAX_BODY_BYTES)
-        if payload is None:
-            return
-
-        password = str(payload.get("password", "")) if isinstance(payload, dict) else ""
-        if not password or not verify_admin_password(config, password):
-            self.record_login_failure(ip)
-            self.send_api_error(401, "密码错误")
-            return
-
-        self.clear_login_failures(ip)
-        token = secrets.token_urlsafe(32)
-        csrf = secrets.token_urlsafe(24)
-        max_age = config["session_hours"] * 3600
-        expires = time.time() + max_age
-
-        with session_lock:
-            admin_sessions[token] = {"token": token, "csrf": csrf, "expires": expires}
-
-        self.send_json(
-            200,
-            {"ok": True, "csrf": csrf, "expiresAt": expires},
-            {
-                "Set-Cookie": (
-                    f"{SESSION_COOKIE}={token}; Path=/api/admin; HttpOnly; Secure; "
-                    f"SameSite=Strict; Max-Age={max_age}"
-                )
-            },
-        )
-
-    def current_session(self) -> dict | None:
-        cookie_header = self.headers.get("Cookie", "")
-        if not cookie_header:
-            return None
-
-        cookie = SimpleCookie()
-        try:
-            cookie.load(cookie_header)
-        except Exception:  # noqa: BLE001
-            return None
-
-        morsel = cookie.get(SESSION_COOKIE)
-        token = morsel.value if morsel else ""
-        if not token:
-            return None
-
-        with session_lock:
-            session = admin_sessions.get(token)
-            if not session:
-                return None
-            if session["expires"] < time.time():
-                admin_sessions.pop(token, None)
-                return None
-            return dict(session)
-
-    def destroy_session(self, token: str) -> None:
-        with session_lock:
-            admin_sessions.pop(token, None)
-
-    def require_csrf(self, session: dict) -> bool:
-        provided = self.headers.get("X-CSRF-Token", "").strip()
-        if provided and hmac.compare_digest(provided, session["csrf"]):
-            return True
-        self.send_api_error(403, "CSRF 校验失败，请刷新页面后重试")
-        return False
-
-    def login_blocked(self, ip: str) -> bool:
-        now = time.time()
-        with login_lock:
-            bucket = [
-                item for item in login_failures.get(ip, []) if now - item < LOGIN_WINDOW_SECONDS
-            ]
-            login_failures[ip] = bucket
-            return len(bucket) >= LOGIN_MAX_FAILURES
-
-    def record_login_failure(self, ip: str) -> None:
-        now = time.time()
-        with login_lock:
-            bucket = [
-                item for item in login_failures.get(ip, []) if now - item < LOGIN_WINDOW_SECONDS
-            ]
-            bucket.append(now)
-            login_failures[ip] = bucket
-
-    def clear_login_failures(self, ip: str) -> None:
-        with login_lock:
-            login_failures.pop(ip, None)
-
     def read_json_body(self, limit: int) -> dict | None:
         try:
             length = int(self.headers.get("Content-Length", "0"))
@@ -988,196 +691,6 @@ class SiteHandler(BaseHTTPRequestHandler):
             return None
         return payload
 
-    def build_filters(self) -> tuple[str, list]:
-        query = parse_qs(urlparse(self.path).query)
-        clauses: list[str] = []
-        params: list = []
-
-        status = (query.get("status", ["all"])[0] or "all").strip()
-        if status in FEEDBACK_STATUSES:
-            clauses.append("status = ?")
-            params.append(status)
-
-        feedback_type = (query.get("type", ["all"])[0] or "all").strip()
-        if feedback_type in FEEDBACK_TYPES:
-            clauses.append("type = ?")
-            params.append(feedback_type)
-
-        keyword = (query.get("q", [""])[0] or "").strip()[:100]
-        if keyword:
-            like = f"%{keyword}%"
-            clauses.append("(title LIKE ? OR content LIKE ? OR contact LIKE ? OR id LIKE ?)")
-            params.extend([like, like, like, like])
-
-        date_from = (query.get("from", [""])[0] or "").strip()
-        if date_from:
-            clauses.append("date(created_at) >= date(?)")
-            params.append(date_from)
-
-        date_to = (query.get("to", [""])[0] or "").strip()
-        if date_to:
-            clauses.append("date(created_at) <= date(?)")
-            params.append(date_to)
-
-        where = f" WHERE {' AND '.join(clauses)}" if clauses else ""
-        return where, params
-
-    def admin_list(self) -> None:
-        query = parse_qs(urlparse(self.path).query)
-        where, params = self.build_filters()
-
-        try:
-            page = max(1, int((query.get("page", ["1"])[0] or "1")))
-        except ValueError:
-            page = 1
-        try:
-            page_size = int((query.get("pageSize", ["20"])[0] or "20"))
-        except ValueError:
-            page_size = 20
-        page_size = min(100, max(5, page_size))
-
-        sort = (query.get("sort", ["createdAt"])[0] or "createdAt").strip()
-        sort_column = "updated_at" if sort == "updatedAt" else "created_at"
-        order = "ASC" if (query.get("order", ["desc"])[0] or "desc").lower() == "asc" else "DESC"
-
-        offset = (page - 1) * page_size
-
-        with closing(sqlite3.connect(str(self.server.db_path), timeout=10)) as conn:
-            conn.row_factory = sqlite3.Row
-            total = conn.execute(f"SELECT COUNT(*) FROM feedback{where}", params).fetchone()[0]
-            rows = conn.execute(
-                f"SELECT * FROM feedback{where} ORDER BY {sort_column} {order} LIMIT ? OFFSET ?",
-                [*params, page_size, offset],
-            ).fetchall()
-            counts = {"pending": 0, "processing": 0, "resolved": 0, "total": 0}
-            for status_row in conn.execute(
-                "SELECT status, COUNT(*) AS amount FROM feedback GROUP BY status"
-            ):
-                if status_row["status"] in counts:
-                    counts[status_row["status"]] = status_row["amount"]
-                counts["total"] += status_row["amount"]
-
-        self.send_json(
-            200,
-            {
-                "ok": True,
-                "page": page,
-                "pageSize": page_size,
-                "total": total,
-                "counts": counts,
-                "items": [row_to_dict(row) for row in rows],
-            },
-        )
-
-    def admin_update(self, feedback_id: str) -> None:
-        payload = self.read_json_body(ADMIN_MAX_BODY_BYTES)
-        if payload is None:
-            return
-
-        updates: list[str] = []
-        params: list = []
-
-        if "status" in payload:
-            status = str(payload.get("status", "")).strip()
-            if status not in FEEDBACK_STATUSES:
-                self.send_api_error(400, "状态无效")
-                return
-            updates.append("status = ?")
-            params.append(status)
-
-        if "note" in payload:
-            note = str(payload.get("note", "")).strip()
-            if len(note) > 1000:
-                self.send_api_error(400, "备注不能超过 1000 个字符")
-                return
-            updates.append("note = ?")
-            params.append(note)
-
-        if not updates:
-            self.send_api_error(400, "没有需要更新的字段")
-            return
-
-        updates.append("updated_at = ?")
-        params.append(utc_now_iso())
-        params.append(feedback_id)
-
-        with closing(sqlite3.connect(str(self.server.db_path), timeout=10)) as conn:
-            conn.row_factory = sqlite3.Row
-            cursor = conn.execute(
-                f"UPDATE feedback SET {', '.join(updates)} WHERE id = ?", params
-            )
-            conn.commit()
-            if cursor.rowcount == 0:
-                self.send_api_error(404, "反馈不存在")
-                return
-            row = conn.execute("SELECT * FROM feedback WHERE id = ?", (feedback_id,)).fetchone()
-
-        self.send_json(200, {"ok": True, "item": row_to_dict(row)})
-
-    def admin_delete(self, feedback_id: str) -> None:
-        with closing(sqlite3.connect(str(self.server.db_path), timeout=10)) as conn:
-            cursor = conn.execute("DELETE FROM feedback WHERE id = ?", (feedback_id,))
-            conn.commit()
-
-        if cursor.rowcount == 0:
-            self.send_api_error(404, "反馈不存在")
-            return
-        self.send_json(200, {"ok": True})
-
-    def admin_export(self) -> None:
-        where, params = self.build_filters()
-        with closing(sqlite3.connect(str(self.server.db_path), timeout=10)) as conn:
-            conn.row_factory = sqlite3.Row
-            rows = conn.execute(
-                f"SELECT * FROM feedback{where} ORDER BY created_at DESC", params
-            ).fetchall()
-
-        buffer = io.StringIO()
-        writer = csv.writer(buffer)
-        writer.writerow(
-            [
-                "编号",
-                "提交时间",
-                "类型",
-                "标题",
-                "详细描述",
-                "联系方式",
-                "环境信息",
-                "IP",
-                "状态",
-                "更新时间",
-                "处理备注",
-            ]
-        )
-        status_labels = {"pending": "待处理", "processing": "处理中", "resolved": "已解决"}
-        type_labels = {"bug": "Bug", "feature": "功能建议", "performance": "性能", "other": "其他"}
-        for row in rows:
-            writer.writerow(
-                [
-                    row["id"],
-                    row["created_at"],
-                    type_labels.get(row["type"], row["type"]),
-                    row["title"],
-                    row["content"],
-                    row["contact"],
-                    row["system_info"],
-                    row["ip"],
-                    status_labels.get(row["status"], row["status"]),
-                    row["updated_at"],
-                    row["note"],
-                ]
-            )
-
-        body = ("\ufeff" + buffer.getvalue()).encode("utf-8")
-        filename = f"fatfish-feedback-{datetime.now().strftime('%Y%m%d-%H%M')}.csv"
-        self.send_bytes(
-            200,
-            body,
-            "text/csv; charset=utf-8",
-            {"Content-Disposition": f'attachment; filename="{filename}"'},
-        )
-
-    # ---------- 静态文件 ----------
     def resolve_file(self, url_path: str) -> Path | None:
         relative = unquote(url_path).lstrip("/")
         root = self.server.site_root
@@ -1234,13 +747,13 @@ class SiteServer(ThreadingHTTPServer):
         handler,
         site_root: Path,
         data_dir: Path,
-        admin_config: dict,
+        site_config: dict,
     ):
         super().__init__(address, handler)
         self.site_root = site_root.resolve()
         self.data_dir = data_dir.resolve()
         self.db_path = self.data_dir / "feedback.db"
-        self.admin_config = admin_config
+        self.site_config = site_config
 
     def handle_error(self, request, client_address) -> None:
         error = sys.exc_info()[1]
@@ -1267,29 +780,19 @@ def main() -> None:
     db_path = data_dir / "feedback.db"
     init_db(db_path, legacy_ndjson)
 
-    admin_config = load_admin_config()
+    site_config = load_site_config()
     server = SiteServer(
         (args.host, args.port),
         SiteHandler,
         site_root=site_root,
         data_dir=data_dir,
-        admin_config=admin_config,
+        site_config=site_config,
     )
 
     print(f"FatFishTank site running at http://{args.host}:{args.port}", flush=True)
     print(f"static root: {site_root.resolve()}", flush=True)
     print(f"feedback database: {server.db_path}", flush=True)
-    print(f"admin enabled: {admin_enabled(admin_config)}", flush=True)
-    notify_channels = [
-        name
-        for name, value in (
-            ("feishu", admin_config["feishu_webhook"]),
-            ("webhook", admin_config["webhook_url"]),
-            ("email", admin_config["smtp_host"] and admin_config["smtp_to"]),
-        )
-        if value
-    ]
-    print(f"notify channels: {', '.join(notify_channels) or 'none'}", flush=True)
+    print(f"飞书反馈通知: {'已配置' if site_config['feishu_webhook'] else '未配置'}", flush=True)
 
     try:
         server.serve_forever()
