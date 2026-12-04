@@ -822,6 +822,49 @@ const ExpandedPlayer = memo(function ExpandedPlayer({ onClose }: ExpandedPlayerP
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [handleCloseWithAnimation]);
 
+  // 键盘控制播放器：空格播放/暂停，左右切歌，上下调音量
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (isOverlayOpen()) return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName.toLowerCase();
+      // 输入框、文本域、可编辑区域内不拦截按键，避免影响输入
+      if (tag === "input" || tag === "textarea" || target?.isContentEditable) return;
+      const music = useMusicStore.getState();
+      switch (e.code) {
+        case "Space":
+          e.preventDefault();
+          music.togglePlay();
+          break;
+        case "ArrowLeft":
+          e.preventDefault();
+          music.prevTrack();
+          break;
+        case "ArrowRight":
+          e.preventDefault();
+          music.nextTrack();
+          break;
+        case "ArrowUp":
+          e.preventDefault();
+          music.setVolume(Math.min(1, Math.round((music.volume + 0.05) * 100) / 100));
+          break;
+        case "ArrowDown":
+          e.preventDefault();
+          music.setVolume(Math.max(0, Math.round((music.volume - 0.05) * 100) / 100));
+          break;
+        case "KeyM":
+          e.preventDefault();
+          music.setVolume(music.volume > 0 ? 0 : music.prevVolume || 0.7);
+          break;
+        default:
+          break;
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
   // 音乐控制热键（用于按钮 tooltip 展示）
   const { musicPrevHotkey, musicNextHotkey, musicPlayPauseHotkey } = useAppStartup();
 

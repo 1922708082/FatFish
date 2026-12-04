@@ -26,6 +26,19 @@ export function TitleBar() {
   const [isMaximized, setIsMaximized] = useState(false);
   // 音乐沉浸页面级全屏状态：全屏时淡出搜索框/游戏模式，左上角显示"缩小"按钮
   const [pageFs, setPageFs] = useState(false);
+  // 沉浸全屏时窗口按钮默认收起，鼠标滑到右上角再冒出来
+  const [controlsPeek, setControlsPeek] = useState(false);
+  const controlsHideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (!pageFs) setControlsPeek(false);
+  }, [pageFs]);
+
+  useEffect(() => {
+    return () => {
+      if (controlsHideTimer.current) clearTimeout(controlsHideTimer.current);
+    };
+  }, []);
 
   useEffect(() => {
     const handler = (e: Event) => {
@@ -222,6 +235,21 @@ export function TitleBar() {
         zIndex={999}
         onMouseDown={handleMouseDown}
       >
+        {/* 沉浸全屏时窗口按钮收起，鼠标滑到右上角热区再冒出 */}
+        {pageFs && (
+          <Box
+            position="absolute"
+            top={0}
+            right={0}
+            w="200px"
+            h="16px"
+            zIndex={1000}
+            onMouseEnter={() => {
+              if (controlsHideTimer.current) clearTimeout(controlsHideTimer.current);
+              setControlsPeek(true);
+            }}
+          />
+        )}
         <Flex justify="space-between" align="center" h="full" pl={4} pr={4}>
           <Flex
             align="center"
@@ -242,7 +270,26 @@ export function TitleBar() {
               </Box>
             )}
           </Flex>
-          <HStack id="window-controls" spacing={1} h="40px" align="center">
+          <HStack
+            id="window-controls"
+            spacing={1}
+            h="40px"
+            align="center"
+            transform={pageFs && !controlsPeek ? "translateY(-64px)" : "translateY(0)"}
+            opacity={pageFs && !controlsPeek ? 0 : 1}
+            pointerEvents={pageFs && !controlsPeek ? "none" : "auto"}
+            transition="transform 0.35s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.25s ease"
+            onMouseEnter={() => {
+              if (!pageFs) return;
+              if (controlsHideTimer.current) clearTimeout(controlsHideTimer.current);
+              setControlsPeek(true);
+            }}
+            onMouseLeave={() => {
+              if (!pageFs) return;
+              if (controlsHideTimer.current) clearTimeout(controlsHideTimer.current);
+              controlsHideTimer.current = setTimeout(() => setControlsPeek(false), 600);
+            }}
+          >
             {/* 沉浸页面全屏时游戏模式切换淡出，保留最小化/最大化/关闭 */}
             <Box
               transform="translateX(-12px)"
