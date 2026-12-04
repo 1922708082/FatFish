@@ -91,6 +91,12 @@ import { CSS } from "@dnd-kit/utilities";
 import { GripVertical } from "lucide-react";
 import AdvancedPage from "@/pages/AdvancedPage";
 import { store } from "@/lib/store";
+import {
+  GLOBAL_IMMERSIVE_KEY,
+  PLAYER_IMMERSIVE_KEY,
+  readImmersiveSettings,
+  saveImmersiveSetting,
+} from "@/lib/immersive-settings";
 import { STARTUP_PAGES, STARTUP_PAGE_STORE_KEY } from "@/config/startup-pages";
 import { getLanguagePreference, setLanguagePreference } from "@/lib/i18n";
 import { APP_TOP_FADE_PX } from "@/config/ui-metrics";
@@ -1621,6 +1627,12 @@ function AppearanceSettings() {
     backgroundSaturation !== DEFAULT_BACKGROUND_ADJUSTMENTS.saturation ||
     backgroundBlur !== 0;
   const [carouselIntervalInput, setCarouselIntervalInput] = useState(String(carouselInterval));
+  // 全局沉浸：全屏时隐藏任务栏（真正的窗口全屏）
+  const [globalImmersive, setGlobalImmersive] = useState(true);
+
+  useEffect(() => {
+    readImmersiveSettings().then((s) => setGlobalImmersive(s.global));
+  }, []);
 
   useEffect(() => {
     setCarouselIntervalInput(String(carouselInterval));
@@ -2020,6 +2032,27 @@ function AppearanceSettings() {
               size="md"
               isChecked={jellyBounceEnabled}
               onChange={() => setJellyBounceEnabled(!jellyBounceEnabled)}
+            />
+          </HStack>
+        </LiquidGlassCard>
+        <LiquidGlassCard px={4} py={3} boxShadow="sm" mt={3}>
+          <HStack justify="space-between">
+            <Box flex={1}>
+              <Text fontSize="sm" color={labelColor} fontWeight="medium">
+                {t("settings.appearanceSettings.globalImmersiveLabel")}
+              </Text>
+              <Text fontSize="xs" color={subLabelColor} mt={0.5}>
+                {t("settings.appearanceSettings.globalImmersiveDesc")}
+              </Text>
+            </Box>
+            <ThemeSwitch
+              size="md"
+              isChecked={globalImmersive}
+              onChange={() => {
+                const next = !globalImmersive;
+                setGlobalImmersive(next);
+                void saveImmersiveSetting(GLOBAL_IMMERSIVE_KEY, next);
+              }}
             />
           </HStack>
         </LiquidGlassCard>
@@ -3792,6 +3825,12 @@ function HotkeySettings() {
   const titleColor = cm("gray.800", "#ffffff");
   const labelColor = cm("gray.700", "#ffffff");
   const subLabelColor = cm("gray.500", "#ffffff");
+  // 播放器沉浸：音乐页全屏时是否隐藏标题栏元素与窗口按钮
+  const [playerImmersive, setPlayerImmersive] = useState(true);
+
+  useEffect(() => {
+    readImmersiveSettings().then((s) => setPlayerImmersive(s.player));
+  }, []);
   const { getHoverColor, getBorderColor } = useThemeColor();
   // 悬停主题色：背景为主题色半透明，边框为主题色
   const hotkeyHoverBg = getHoverColor();
@@ -4120,6 +4159,26 @@ function HotkeySettings() {
                 }}
               />
             </HStack>
+          </HStack>
+          <HStack justify="space-between">
+            <Box flex={1}>
+              <Text fontSize="sm" color={labelColor} fontWeight="medium">
+                {t("hotkeySettings.playerImmersiveLabel") || "播放器沉浸"}
+              </Text>
+              <Text fontSize="xs" color={subLabelColor} mt={0.5}>
+                {t("hotkeySettings.playerImmersiveDesc") ||
+                  "音乐页进入全屏时隐藏标题栏与窗口按钮，鼠标移到右上角再显示"}
+              </Text>
+            </Box>
+            <ThemeSwitch
+              size="md"
+              isChecked={playerImmersive}
+              onChange={() => {
+                const next = !playerImmersive;
+                setPlayerImmersive(next);
+                void saveImmersiveSetting(PLAYER_IMMERSIVE_KEY, next);
+              }}
+            />
           </HStack>
         </LiquidGlassCard>
       </Box>

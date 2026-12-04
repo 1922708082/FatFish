@@ -2261,7 +2261,9 @@
         "green": "Grün",
         "red": "Rot",
         "yellow": "Gelb"
-      }
+      },
+      "globalImmersiveLabel": "Globale Immersion",
+      "globalImmersiveDesc": "Taskleiste im Vollbild ausblenden, damit das Bild den ganzen Bildschirm fullt"
     },
     "sponsorSettings": {
       "title": "Entwickler unterstützen",
@@ -2441,7 +2443,9 @@
     "masterToggleDesc": "Wenn ausgeschaltet, funktionieren keine globalen Hotkeys",
     "autoclicker": "Auto-Klicker",
     "autoclickerToggle": "Tastenkürzel für Auto-Klicker",
-    "autoclickerToggleDesc": "Per Tastenkürzel Auto-Klicken starten oder stoppen (unterstützt mittlere und Seitentasten)"
+    "autoclickerToggleDesc": "Per Tastenkürzel Auto-Klicken starten oder stoppen (unterstützt mittlere und Seitentasten)",
+    "playerImmersiveLabel": "Player-Immersion",
+    "playerImmersiveDesc": "Titelleiste und Fensterknopfe im Musik-Vollbild ausblenden; Maus oben rechts zeigt sie wieder"
   },
   "diskHealth": {
     "speedTest": {

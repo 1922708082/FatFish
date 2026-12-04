@@ -2496,7 +2496,9 @@
         "green": "Green",
         "red": "Red",
         "yellow": "Yellow"
-      }
+      },
+      "globalImmersiveLabel": "Global immersive",
+      "globalImmersiveDesc": "Hide the Windows taskbar in fullscreen so the picture fills the whole screen"
     },
     "networkSettings": {
       "title": "Network Latency Test",
@@ -3341,7 +3343,9 @@
     "saved": "Hotkey saved",
     "saveFailed": "Hotkey save failed",
     "masterToggle": "Master Hotkey Switch",
-    "masterToggleDesc": "When off, all global hotkeys will not work"
+    "masterToggleDesc": "When off, all global hotkeys will not work",
+    "playerImmersiveLabel": "Player immersive",
+    "playerImmersiveDesc": "Hide the title bar and window buttons in music fullscreen; move the mouse to the top-right to reveal them"
   },
   "diskHealth": {
     "speedTest": {

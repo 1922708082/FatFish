@@ -2,6 +2,12 @@ import { useEffect, useRef, useState, useCallback, useMemo, memo } from "react";
 import { createPortal } from "react-dom";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import {
+  DEFAULT_IMMERSIVE_SETTINGS,
+  IMMERSIVE_SETTINGS_EVENT,
+  readImmersiveSettings,
+  type ImmersiveSettings,
+} from "@/lib/immersive-settings";
 import { open } from "@tauri-apps/plugin-dialog";
 import { useLocation } from "react-router-dom";
 import { useAppStartup } from "@/contexts/app-startup-context";
@@ -777,19 +783,43 @@ const ExpandedPlayer = memo(function ExpandedPlayer({ onClose }: ExpandedPlayerP
   }, [scheduleUiHide]);
 
   // 用 ref 持有最新全屏状态，连点也能基于最新值翻转（避免闭包陈旧值）
+  // 沉浸开关（设置页可实时修改）：player 控制标题栏隐藏，global 控制真全屏
+  const immersiveSettingsRef = useRef<ImmersiveSettings>(DEFAULT_IMMERSIVE_SETTINGS);
+  useEffect(() => {
+    const reload = () => {
+      readImmersiveSettings().then((s) => {
+        immersiveSettingsRef.current = s;
+      });
+    };
+    reload();
+    window.addEventListener(IMMERSIVE_SETTINGS_EVENT, reload);
+    return () => window.removeEventListener(IMMERSIVE_SETTINGS_EVENT, reload);
+  }, []);
+
   const pageFullscreenRef = useRef(pageFullscreen);
   pageFullscreenRef.current = pageFullscreen;
 
   const handleToggleFullscreen = useCallback(() => {
     const next = !pageFullscreenRef.current;
+    const settings = immersiveSettingsRef.current;
     pageFullscreenRef.current = next;
     setPageFullscreen(next);
-    // 广播给标题栏：全屏时淡出搜索框/游戏模式、左上角显示"缩小"按钮
-    window.dispatchEvent(new CustomEvent("immersive-page-fullscreen", { detail: next }));
-    // 同时切到真正的窗口全屏，否则任务栏还在，只是页面级"伪全屏"
-    getCurrentWindow()
-      .setFullscreen(next)
-      .catch(() => {});
+    if (next) {
+      // 播放器沉浸开启时才隐藏标题栏元素；全局沉浸开启时才切真全屏（隐藏任务栏）
+      if (settings.player) {
+        window.dispatchEvent(new CustomEvent("immersive-page-fullscreen", { detail: true }));
+      }
+      if (settings.global) {
+        getCurrentWindow()
+          .setFullscreen(true)
+          .catch(() => {});
+      }
+    } else {
+      window.dispatchEvent(new CustomEvent("immersive-page-fullscreen", { detail: false }));
+      getCurrentWindow()
+        .setFullscreen(false)
+        .catch(() => {});
+    }
   }, []);
 
   // 监听标题栏"缩小"按钮等外部触发，双向同步页面全屏状态

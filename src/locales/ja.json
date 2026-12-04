@@ -2814,7 +2814,9 @@
         "green": "グリーン",
         "red": "レッド",
         "yellow": "イエロー"
-      }
+      },
+      "globalImmersiveLabel": "グローバル没入",
+      "globalImmersiveDesc": "全画面時に Windows タスクバーを隠して画面全体に表示します"
     },
     "sponsorSettings": {
       "title": "開発者を支援",
@@ -2994,7 +2996,9 @@
     "masterToggleDesc": "オフにするとすべてのグローバルホットキーが無効になります",
     "autoclicker": "自動クリック",
     "autoclickerToggle": "自動クリックのホットキー切替",
-    "autoclickerToggleDesc": "ショートカットで自動クリックを開始/停止（中ボタンとサイドボタンに対応）"
+    "autoclickerToggleDesc": "ショートカットで自動クリックを開始/停止（中ボタンとサイドボタンに対応）",
+    "playerImmersiveLabel": "プレーヤー没入",
+    "playerImmersiveDesc": "音楽の全画面時にタイトルバーとウィンドウボタンを隠し、右上にマウスを移動すると表示します"
   },
   "diskHealth": {
     "speedTest": {
