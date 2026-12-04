@@ -1,10 +1,10 @@
-//! 社区工具板块：从 GitCode 仓库读取社区工具、GitCode OAuth 授权码登录、通过 PR 提交/删除社区工具、下载/安装/启动。
+//! 社区工具板块：从 Gitee 仓库读取社区工具、私人令牌登录、通过 PR 提交/删除社区工具、下载/安装/启动。
 //!
-//! 仓库：https://gitcode.com/MuLiuSaMa/NexBox-Tools （独立仓库，本地根目录为 D:\NexBox\NexBox-Tools，主工程 .gitignore 已排除）
+//! 仓库：https://gitee.com/muya0/FatFish-Tools
 //! 目录约定：plugins/{分类}/{工具id}/{plugin.json|*.zip|icon}
 
 use serde::{Deserialize, Serialize};
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex as StdMutex, OnceLock};
@@ -14,60 +14,44 @@ use tokio::sync::Semaphore;
 use tauri::{Emitter, Manager};
 use tauri_plugin_store::StoreExt;
 
-/// 读取社区工具列表时的最大并发请求数（GitCode 有 50/min 限流，宁可稍慢也不要触发 429）
-const MAX_CONCURRENT: usize = 12;
+/// 读取社区工具列表时的最大并发请求数（避免触发 Gitee 接口限流）
+const MAX_CONCURRENT: usize = 8;
 
 // ============================== 配置常量 ==============================
 //
-// 社区仓库地址与 GitCode OAuth 凭据均为**构建期可配置**项，通过环境变量注入；
-// 默认留空即视为「未配置」：不发起任何网络请求，也不在产物中携带任何第三方凭据。
+// 社区插件仓库地址可以在构建期用环境变量覆盖；默认值指向公开仓库，产物中不含任何凭据。
+// 提交/删除需要用户自己的 Gitee 私人访问令牌，运行时输入，只保存在本机 settings.json。
 //
-//   FFT_COMMUNITY_OWNER / FFT_COMMUNITY_REPO       社区插件仓库的 owner / repo
-//   FFT_GITCODE_CLIENT_ID / _CLIENT_SECRET         GitCode OAuth 应用凭据
-//   FFT_GITCODE_PAT                                只读 PAT（可选，留空走匿名请求）
+//   FFT_COMMUNITY_OWNER / FFT_COMMUNITY_REPO       覆盖社区插件仓库的 owner / repo
+
+const DEFAULT_OWNER: &str = "muya0";
+const DEFAULT_REPO: &str = "FatFish-Tools";
 
 const OWNER: &str = match option_env!("FFT_COMMUNITY_OWNER") {
     Some(v) => v,
-    None => "",
+    None => DEFAULT_OWNER,
 };
 const REPO: &str = match option_env!("FFT_COMMUNITY_REPO") {
     Some(v) => v,
-    None => "",
+    None => DEFAULT_REPO,
 };
 const PLUGINS_PATH: &str = "plugins";
-const API_BASE: &str = "https://api.gitcode.com/api/v5";
-const OAUTH_AUTHORIZE: &str = "https://gitcode.com/oauth/authorize";
-const OAUTH_TOKEN: &str = "https://gitcode.com/oauth/token";
-const REDIRECT_PORT: u16 = 38991;
-const CLIENT_ID: &str = match option_env!("FFT_GITCODE_CLIENT_ID") {
-    Some(v) => v,
-    None => "",
-};
-const CLIENT_SECRET: &str = match option_env!("FFT_GITCODE_CLIENT_SECRET") {
-    Some(v) => v,
-    None => "",
-};
-const OAUTH_SCOPE: &str = "all_projects all_repository all_pr all_user";
+const API_BASE: &str = "https://gitee.com/api/v5";
+/// Gitee 新建仓库的默认分支
+const MAIN_BRANCH: &str = "master";
 
 /// 社区功能是否已配置（未配置时所有入口直接降级，不联网）
 fn community_configured() -> bool {
     !OWNER.is_empty() && !REPO.is_empty()
 }
 
-/// 仓库 raw 直链前缀（随 OWNER/REPO 变化，故不能用 const 拼接）
+/// 仓库 raw 直链前缀（Gitee 的 raw 分支直链，公开仓库可匿名访问）
 fn raw_base() -> String {
-    format!("https://gitcode.com/{OWNER}/{REPO}/-/raw/main")
+    format!("https://gitee.com/{OWNER}/{REPO}/raw/{MAIN_BRANCH}")
 }
 
-/// 走仓库 API 直传的压缩包大小上限（GitCode contents API 单文件限制，较大包请改用 download_url 外链）
+/// 走仓库 API 直传的压缩包大小上限（Gitee contents API 单文件限制，较大包请改用 download_url 外链）
 const MAX_CONTENTS_UPLOAD: u64 = 1024 * 1024;
-
-/// 社区插件仓库只读下载用的 GitCode 个人访问令牌(PAT)，仅用于提升接口限额。
-/// 由构建期环境变量提供，留空则退化为匿名请求。
-const TOOL_API_PAT: &str = match option_env!("FFT_GITCODE_PAT") {
-    Some(v) => v,
-    None => "",
-};
 
 // ============================== 数据模型 ==============================
 
@@ -95,16 +79,16 @@ pub struct CommunityTool {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct GitCodeUser {
+pub struct CommunityUser {
     pub login: String,
     pub avatar_url: Option<String>,
     pub name: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct GitCodeLoginStatus {
+pub struct CommunityLoginStatus {
     pub logged_in: bool,
-    pub user: Option<GitCodeUser>,
+    pub user: Option<CommunityUser>,
 }
 
 // ============================== 缓存 ==============================
@@ -218,31 +202,28 @@ fn api_url(path: &str, token: &str, query: &[(&str, &str)]) -> String {
 fn authed_client(_token: &str) -> reqwest::Client {
     reqwest::Client::builder()
         .timeout(Duration::from_secs(120))
-        .user_agent("NexBox-Community")
+        .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) FatFish-Community")
         .build()
         .unwrap_or_else(|_| reqwest::Client::new())
-    // 调用方使用 get().header("Authorization", ...) 附加 Bearer，见 api_get 等
+    // Gitee 的认证统一走 access_token 查询参数（见 api_url），无需附加请求头
 }
 
 /// 429 限流重试上限
 const RATE_LIMIT_MAX_RETRY: u32 = 3;
 
-/// 统一发送 GitCode 请求：遇 429 按 Retry-After / X-RateLimit-Reset 等待后重试
+/// 统一发送 Gitee 请求：遇 429 按 Retry-After / X-RateLimit-Reset 等待后重试
 async fn send_with_retry(
     token: &str,
     build: impl Fn(&reqwest::Client) -> reqwest::RequestBuilder,
 ) -> Result<reqwest::Response, String> {
     for attempt in 0..RATE_LIMIT_MAX_RETRY {
         let client = authed_client(token);
-        let mut req = build(&client);
-        if !token.is_empty() {
-            req = req.header("Authorization", format!("Bearer {token}"));
-        }
-        let resp = req.send().await.map_err(|e| format!("请求 GitCode 失败: {e}"))?;
+        let req = build(&client);
+        let resp = req.send().await.map_err(|e| format!("请求 Gitee 失败: {e}"))?;
         if resp.status().as_u16() == 429 {
             let wait = resp_retry_seconds(&resp);
             if attempt == RATE_LIMIT_MAX_RETRY - 1 {
-                return Err("GitCode 接口限流(429)，请稍后再试".to_string());
+                return Err("Gitee 接口限流(429)，请稍后再试".to_string());
             }
             // 加入随机抖动（±20%），避免并发线程同时醒来集中重试再次触发 429
             use rand::Rng;
@@ -285,9 +266,9 @@ async fn api_get(token: &str, path: &str, query: &[(&str, &str)]) -> Result<serd
         serde_json::from_str(&text).map_err(|_| text)
     } else {
         if text.len() > 300 {
-            Err(format!("GitCode HTTP {} : {}...", status.as_u16(), &text[..300]))
+            Err(format!("Gitee HTTP {} : {}...", status.as_u16(), &text[..300]))
         } else {
-            Err(format!("GitCode HTTP {} : {}", status.as_u16(), text))
+            Err(format!("Gitee HTTP {} : {}", status.as_u16(), text))
         }
     }
 }
@@ -307,9 +288,9 @@ async fn api_post(
         serde_json::from_str(&text).map_err(|_| text)
     } else {
         if text.len() > 300 {
-            Err(format!("GitCode HTTP {} : {}...", status.as_u16(), &text[..300]))
+            Err(format!("Gitee HTTP {} : {}...", status.as_u16(), &text[..300]))
         } else {
-            Err(format!("GitCode HTTP {} : {}", status.as_u16(), text))
+            Err(format!("Gitee HTTP {} : {}", status.as_u16(), text))
         }
     }
 }
@@ -373,7 +354,6 @@ struct ContentEntry {
     kind: String,
     name: String,
     path: String,
-    sha: Option<String>,
 }
 
 fn parse_content_entries(v: &serde_json::Value) -> Vec<ContentEntry> {
@@ -383,8 +363,7 @@ fn parse_content_entries(v: &serde_json::Value) -> Vec<ContentEntry> {
             let kind = item.get("type").and_then(|x| x.as_str()).unwrap_or("").to_string();
             let name = item.get("name").and_then(|x| x.as_str()).unwrap_or("").to_string();
             let path = item.get("path").and_then(|x| x.as_str()).unwrap_or("").to_string();
-            let sha = item.get("sha").and_then(|x| x.as_str()).map(str::to_string);
-            out.push(ContentEntry { kind, name, path, sha });
+            out.push(ContentEntry { kind, name, path });
         }
     }
     out
@@ -406,7 +385,7 @@ async fn fetch_plugin_json(encoded_path: &str, token: &str) -> Option<String> {
     String::from_utf8(bytes).ok()
 }
 
-/// 读取单个工具目录：列目录拿 sha 映射（图标 blob 直链用）+ 下载 plugin.json → 解析
+/// 读取单个工具目录：确认存在 plugin.json 后解析（contents 回退路径）
 async fn fetch_one_tool(
     token: &str,
     cat_name: &str,
@@ -416,32 +395,23 @@ async fn fetch_one_tool(
 ) -> Option<CommunityTool> {
     let _permit = sem.acquire().await.ok()?;
     let tool_seg = encode_path_segments(tool_path);
-    // 列工具目录拿 full path -> sha 映射（含图标），并确认存在 plugin.json
     let tool_list = api_get(token, &format!("repos/{OWNER}/{REPO}/contents/{tool_seg}"), &[]).await.ok()?;
     let entries = parse_content_entries(&tool_list);
     if !entries.iter().any(|e| e.name.eq_ignore_ascii_case("plugin.json")) {
         return None;
     }
-    let sha_map: HashMap<String, String> = entries
-        .iter()
-        .filter_map(|e| e.sha.clone().map(|s| (e.path.clone(), s)))
-        .collect();
     let plugin_path = format!("{}/plugin.json", tool_seg);
     let json = fetch_plugin_json(&plugin_path, token).await?;
     // cat.name 是纯分类目录名（不含 plugins/ 前缀），避免 repo_path 重复
-    parse_plugin_json(&json, cat_name, tool_name, &sha_map)
+    parse_plugin_json(&json, cat_name, tool_name)
 }
 
-/// 通过 raw blob 直链拉取文件文本（raw 域不占 GitCode API 限流配额）
-async fn fetch_raw_blob(sha: &str, file_name: &str) -> Option<String> {
-    let url = format!(
-        "https://raw.gitcode.com/{OWNER}/{REPO}/blobs/{}/{}",
-        sha,
-        urlencoding::encode(file_name)
-    );
+/// 通过 raw 分支直链拉取文件文本（不占 API 限流配额，公开仓库可匿名读取）
+async fn fetch_raw_file(relative_path: &str) -> Option<String> {
+    let url = format!("{}/{}", raw_base(), encode_path_segments(relative_path));
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(30))
-        .user_agent("NexBox-Community")
+        .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) FatFish-Community")
         .build()
         .ok()?;
     let resp = client.get(&url).send().await.ok()?;
@@ -451,38 +421,29 @@ async fn fetch_raw_blob(sha: &str, file_name: &str) -> Option<String> {
     resp.text().await.ok()
 }
 
-/// 拉取整棵 plugins 目录树（带分页），返回 (path, type, sha)。
-/// GitCode 树接口默认每页 20，此前「截断约 20 条」正是因此；设 per_page=100 并翻页拿全量。
+/// 拉取整棵 plugins 目录树，返回 (path, type, sha)。
+/// Gitee 的 trees 接口一次返回全量递归结果，无需翻页。
 async fn fetch_tree_entries(token: &str) -> Result<Vec<(String, String, String)>, String> {
-    let mut entries: Vec<(String, String, String)> = Vec::new();
     let prefix = format!("{PLUGINS_PATH}/");
-    for page in 1..=10u32 {
-        let v = api_get(
-            token,
-            &format!("repos/{OWNER}/{REPO}/git/trees/main"),
-            &[("recursive", "1"), ("per_page", "100"), ("page", &page.to_string())],
-        )
-        .await?;
-        let tree = v.get("tree").and_then(|x| x.as_array()).cloned().unwrap_or_default();
-        let cur: Vec<(String, String, String)> = tree
-            .into_iter()
-            .filter_map(|item| {
-                let p = item.get("path").and_then(|x| x.as_str())?;
-                if !p.starts_with(&prefix) {
-                    return None;
-                }
-                let t = item.get("type").and_then(|x| x.as_str()).unwrap_or("");
-                let s = item.get("sha").and_then(|x| x.as_str()).unwrap_or("");
-                Some((p.to_string(), t.to_string(), s.to_string()))
-            })
-            .collect();
-        let n = cur.len();
-        entries.extend(cur);
-        // 未取满一页说明没有更多内容，停止翻页
-        if n < 100 {
-            break;
-        }
-    }
+    let v = api_get(
+        token,
+        &format!("repos/{OWNER}/{REPO}/git/trees/{MAIN_BRANCH}"),
+        &[("recursive", "1")],
+    )
+    .await?;
+    let tree = v.get("tree").and_then(|x| x.as_array()).cloned().unwrap_or_default();
+    let entries: Vec<(String, String, String)> = tree
+        .into_iter()
+        .filter_map(|item| {
+            let p = item.get("path").and_then(|x| x.as_str())?;
+            if !p.starts_with(&prefix) {
+                return None;
+            }
+            let t = item.get("type").and_then(|x| x.as_str()).unwrap_or("");
+            let s = item.get("sha").and_then(|x| x.as_str()).unwrap_or("");
+            Some((p.to_string(), t.to_string(), s.to_string()))
+        })
+        .collect();
     Ok(entries)
 }
 
@@ -495,50 +456,33 @@ async fn build_tools_from_tree(
     let entries = fetch_tree_entries(token).await?;
     let prefix = format!("{PLUGINS_PATH}/");
 
-    struct ToolCtx {
-        plugin_sha: String,
-        icon_sha_map: HashMap<String, String>,
-    }
-    let mut tool_map: std::collections::BTreeMap<String, (String, String, ToolCtx)> =
+    // key = 分类/工具目录，value = 该目录下是否存在 plugin.json
+    let mut tool_map: std::collections::BTreeMap<String, (String, String)> =
         std::collections::BTreeMap::new();
 
-    for (path, kind, sha) in &entries {
+    for (path, kind, _sha) in &entries {
         let rel = path.strip_prefix(&prefix).unwrap_or("");
         let mut segs = rel.split('/');
         let (cat, tool) = match (segs.next(), segs.next()) {
             (Some(c), Some(t)) if !c.is_empty() && !t.is_empty() => (c.to_string(), t.to_string()),
             _ => continue, // 根、分类目录
         };
-        let key = format!("{cat}/{tool}");
-        let ctx_entry = tool_map
-            .entry(key)
-            .or_insert_with(|| (cat.clone(), tool.clone(), ToolCtx { plugin_sha: String::new(), icon_sha_map: HashMap::new() }));
-        let ctx = &mut ctx_entry.2;
-        if *kind == "blob" {
-            if rel.ends_with("/plugin.json") {
-                ctx.plugin_sha = sha.clone();
-            } else if !sha.is_empty() {
-                ctx.icon_sha_map.insert(path.clone(), sha.clone());
-            }
+        if *kind == "blob" && rel.ends_with("/plugin.json") {
+            tool_map.insert(format!("{cat}/{tool}"), (cat, tool));
         }
     }
 
-    let plan: Vec<(String, String, String, HashMap<String, String>)> = tool_map
-        .into_iter()
-        .filter(|(_, (_, _, c))| !c.plugin_sha.is_empty())
-        .map(|(_, (cat, tool, c))| (cat, tool, c.plugin_sha, c.icon_sha_map))
-        .collect();
-
-    if plan.is_empty() {
-        return Err("树请求未解析到任何工具".to_string());
+    if tool_map.is_empty() {
+        // 仓库里暂时没有工具是正常状态，交给前端展示"还没有社区工具"
+        return Ok(Vec::new());
     }
 
-    let results = join_all(plan.into_iter().map(|(cat, tool, plugin_sha, sha_map)| {
+    let results = join_all(tool_map.into_values().map(|(cat, tool)| {
         let sem = sem.clone();
         async move {
             let _permit = sem.acquire().await.ok()?;
-            let json = fetch_raw_blob(&plugin_sha, "plugin.json").await?;
-            parse_plugin_json(&json, &cat, &tool, &sha_map)
+            let json = fetch_raw_file(&format!("{PLUGINS_PATH}/{cat}/{tool}/plugin.json")).await?;
+            parse_plugin_json(&json, &cat, &tool)
         }
     }))
     .await;
@@ -547,14 +491,12 @@ async fn build_tools_from_tree(
 }
 
 /// 加载社区工具：优先「单次树请求 + raw 直链读 plugin.json」，失败时回退到 contents 逐层遍历。
-async fn load_tools_inner() -> Result<Vec<CommunityTool>, String> {
-    let token = TOOL_API_PAT;
+async fn load_tools_inner(token: &str) -> Result<Vec<CommunityTool>, String> {
     let sem = Arc::new(Semaphore::new(MAX_CONCURRENT));
 
+    // 树请求成功即视为读取完成（空列表也是有效结果）；失败才回退 contents 逐层遍历
     if let Ok(tools) = build_tools_from_tree(token, &sem).await {
-        if !tools.is_empty() {
-            return Ok(tools);
-        }
+        return Ok(tools);
     }
 
     // 回退：contents 逐层遍历（保留旧路径作为安全网）
@@ -609,7 +551,6 @@ fn parse_plugin_json(
     json: &str,
     category: &str,
     fallback_name: &str,
-    sha_map: &HashMap<String, String>,
 ) -> Option<CommunityTool> {
     let v: serde_json::Value = serde_json::from_str(json).ok()?;
     let id = v.get("id").and_then(|x| x.as_str()).map(str::to_string).unwrap_or_else(|| fallback_name.to_string());
@@ -628,17 +569,10 @@ fn parse_plugin_json(
     let icon = v.get("icon").and_then(|x| x.as_str()).map(str::to_string);
 
     let repo_path = format!("{PLUGINS_PATH}/{category}/{}", fallback_name);
-    // 图标优先用 GitCode blob 直链（需文件 sha），无 sha 时回退到 raw 分支链接
+    // 图标走 raw 分支直链（Gitee 公开仓库可匿名访问）
     let icon_url = icon.as_ref().map(|ic| {
         let full = format!("{repo_path}/{ic}");
-        match sha_map.get(&full) {
-            Some(sha) => format!(
-                "https://raw.gitcode.com/{OWNER}/{REPO}/blobs/{}/{}",
-                sha,
-                urlencoding::encode(ic)
-            ),
-            None => format!("{}/{}", raw_base(), encode_path_segments(&full)),
-        }
+        format!("{}/{}", raw_base(), encode_path_segments(&full))
     });
 
     let install_status = if tool_archive_path(&cat, &id).is_some() {
@@ -677,7 +611,9 @@ pub async fn get_community_tools(app: tauri::AppHandle) -> Result<Vec<CommunityT
     if let Some(cached) = read_cache() {
         return Ok(cached);
     }
-    match load_tools_inner().await {
+    // 已登录时带上令牌读取，可提升 Gitee 接口限额；未登录则匿名读取公开仓库
+    let token = read_token(&app).unwrap_or_default();
+    match load_tools_inner(&token).await {
         Ok(tools) => {
             write_cache(tools.clone());
             write_disk_cache(&app, &tools);
@@ -726,121 +662,42 @@ pub fn get_community_install_status(category: String, id: String) -> bool {
     tool_archive_path(&category, &id).is_some()
 }
 
-// ============================== GitCode OAuth 授权码登录（localhost 回调） ==============================
+// ============================== Gitee 私人令牌登录 ==============================
 
-struct LoginShared {
-    app: tauri::AppHandle,
-    expected_state: String,
-    shutdown: StdMutex<Option<tokio::sync::oneshot::Sender<()>>>,
-}
-
-async fn callback_handler(
-    shared: Arc<LoginShared>,
-    params: HashMap<String, String>,
-) -> impl axum::response::IntoResponse {
-    let mut html = String::from("<h3>GitCode 登录</h3>");
-    let state = params.get("state").cloned().unwrap_or_default();
-    let code = params.get("code").cloned().unwrap_or_default();
-    if state != shared.expected_state {
-        html.push_str("<p style='color:red'>state 不匹配，请重试。</p>");
-    } else if code.is_empty() {
-        html.push_str("<p style='color:red'>未收到授权码，可能已取消授权。</p>");
-    } else {
-        // 交换 token
-        let url = format!(
-            "{OAUTH_TOKEN}?grant_type=authorization_code&code={}&client_id={}&client_secret={}",
-            urlencoding::encode(&code),
-            urlencoding::encode(CLIENT_ID),
-            urlencoding::encode(CLIENT_SECRET)
-        );
-        match reqwest::Client::new().post(&url).send().await {
-            Ok(resp) => match resp.error_for_status() {
-                Ok(resp) => match resp.json::<serde_json::Value>().await {
-                    Ok(value) => {
-                        let access = value.get("access_token").and_then(|x| x.as_str()).unwrap_or("");
-                        let refresh = value.get("refresh_token").and_then(|x| x.as_str()).unwrap_or("");
-                        if !access.is_empty() {
-                            save_token(&shared.app, access, refresh);
-                            html.push_str("<p style='color:green'>登录成功！可以关闭此页面并回到应用。</p>");
-                        } else {
-                            html.push_str("<p style='color:red'>未获取到 access_token。</p>");
-                        }
-                    }
-                    Err(_) => html.push_str("<p style='color:red'>令牌交换响应解析失败，请重试。</p>"),
-                },
-                Err(_) => html.push_str("<p style='color:red'>令牌交换失败，请重试。</p>"),
-            },
-            Err(_) => html.push_str("<p style='color:red'>令牌交换请求失败，请重试。</p>"),
-        }
-    }
-    // 触发服务关闭
-    if let Some(tx) = shared.shutdown.lock().unwrap().take() {
-        let _ = tx.send(());
-    }
-    (axum::http::StatusCode::OK, axum::response::Html(html))
-}
-
-/// 启动授权码回调服务，返回需要让前端在浏览器打开的授权 URL
-async fn start_oauth_server(app: tauri::AppHandle, state_val: String) -> Result<String, String> {
-    let addr = std::net::SocketAddr::from(([127, 0, 0, 1], REDIRECT_PORT));
-    let listener = tokio::net::TcpListener::bind(addr)
-        .await
-        .map_err(|e| format!("无法启动本地回调端口 {}：{e}", REDIRECT_PORT))?;
-
-    let (shutdown_tx, shutdown_rx) = tokio::sync::oneshot::channel::<()>();
-    let shared = Arc::new(LoginShared {
-        app,
-        expected_state: state_val.clone(),
-        shutdown: StdMutex::new(Some(shutdown_tx)),
-    });
-
-    let shared_route = shared.clone();
-    let router = axum::Router::new().route(
-        "/callback",
-        axum::routing::get(move |params: axum::extract::Query<HashMap<String, String>>| {
-            callback_handler(shared_route.clone(), params.0)
-        }),
-    );
-
-    tauri::async_runtime::spawn(async move {
-        let _ = axum::serve(listener, router)
-            .with_graceful_shutdown(async {
-                let _ = shutdown_rx.await;
-            })
-            .await;
-    });
-
-    let redirect_uri = format!("http://127.0.0.1:{REDIRECT_PORT}/callback");
-    let authorize = format!(
-        "{OAUTH_AUTHORIZE}?client_id={}&redirect_uri={}&response_type=code&scope={}&state={}",
-        urlencoding::encode(CLIENT_ID),
-        urlencoding::encode(&redirect_uri),
-        urlencoding::encode(OAUTH_SCOPE),
-        urlencoding::encode(&state_val),
-    );
-    Ok(authorize)
-}
-
+/// 用用户自己的 Gitee 私人访问令牌登录：先校验 /user，通过后只保存在本机 settings.json。
 #[tauri::command]
-pub async fn gitcode_login_start(app: tauri::AppHandle) -> Result<String, String> {
+pub async fn community_login(app: tauri::AppHandle, token: String) -> Result<CommunityUser, String> {
     if !community_configured() {
         return Err("社区服务未配置：请设置 FFT_COMMUNITY_OWNER / FFT_COMMUNITY_REPO 后重新构建".to_string());
     }
-    if CLIENT_ID.is_empty() || CLIENT_SECRET.is_empty() {
-        return Err("未配置 GitCode OAuth 应用：请设置 FFT_GITCODE_CLIENT_ID / FFT_GITCODE_CLIENT_SECRET 后重新构建".to_string());
+    let token = token.trim().to_string();
+    if token.is_empty() {
+        return Err("请输入 Gitee 私人访问令牌".to_string());
     }
-    let state_val = uuid::Uuid::new_v4().simple().to_string();
-    let authorize = start_oauth_server(app, state_val).await?;
-    Ok(authorize)
+    let v = api_get(&token, "user", &[])
+        .await
+        .map_err(|e| format!("令牌校验失败：{e}"))?;
+    let login = v.get("login").and_then(|x| x.as_str()).unwrap_or("").to_string();
+    if login.is_empty() {
+        return Err("令牌无效或没有 user 权限".to_string());
+    }
+    save_token(&app, &token, "");
+    avatar_cache_lock().lock().unwrap().take();
+    invalidate_community_cache();
+    Ok(CommunityUser {
+        login,
+        avatar_url: extract_avatar(&v),
+        name: v.get("name").and_then(|x| x.as_str()).map(str::to_string),
+    })
 }
 
 #[tauri::command]
-pub async fn gitcode_logout(app: tauri::AppHandle) {
+pub async fn community_logout(app: tauri::AppHandle) {
     clear_token(&app);
     avatar_cache_lock().lock().unwrap().take();
 }
 
-/// 从 /user 响应提取头像 URL（GitCode 账号类型不同，头像在 avatar_url 或 photo 字段）
+/// 从 /user 响应提取头像 URL（不同账号类型头像字段可能是 avatar_url 或 photo）
 fn extract_avatar(v: &serde_json::Value) -> Option<String> {
     v.get("avatar_url")
         .and_then(|x| x.as_str())
@@ -857,9 +714,9 @@ fn avatar_cache_lock() -> &'static StdMutex<Option<(Instant, String)>> {
     AVATAR_CACHE.get_or_init(|| StdMutex::new(None))
 }
 
-/// 后端抓取头像并转 base64 data URI（避免 WebView 加载 GitCode CDN 图片失败）
+/// 后端抓取头像并转 base64 data URI（避免 WebView 加载 Gitee CDN 图片失败）
 #[tauri::command]
-pub async fn get_gitcode_avatar_data(app: tauri::AppHandle) -> Option<String> {
+pub async fn get_community_avatar_data(app: tauri::AppHandle) -> Option<String> {
     let token = read_token(&app)?;
     let v = api_get(&token, "user", &[]).await.ok()?;
     let url = extract_avatar(&v)?;
@@ -871,7 +728,7 @@ pub async fn get_gitcode_avatar_data(app: tauri::AppHandle) -> Option<String> {
     }
 
     let client = reqwest::Client::builder()
-        .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) NexBox")
+        .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) FatFish")
         .timeout(Duration::from_secs(15))
         .build()
         .ok()?;
@@ -886,27 +743,27 @@ pub async fn get_gitcode_avatar_data(app: tauri::AppHandle) -> Option<String> {
 }
 
 #[tauri::command]
-pub async fn get_gitcode_login_status(app: tauri::AppHandle) -> GitCodeLoginStatus {
+pub async fn get_community_login_status(app: tauri::AppHandle) -> CommunityLoginStatus {
     let Some(token) = read_token(&app) else {
-        return GitCodeLoginStatus { logged_in: false, user: None };
+        return CommunityLoginStatus { logged_in: false, user: None };
     };
     match api_get(&token, "user", &[]).await {
         Ok(v) => {
             let login = v.get("login").and_then(|x| x.as_str()).unwrap_or("").to_string();
             if login.is_empty() {
                 clear_token(&app);
-                return GitCodeLoginStatus { logged_in: false, user: None };
+                return CommunityLoginStatus { logged_in: false, user: None };
             }
-            GitCodeLoginStatus {
+            CommunityLoginStatus {
                 logged_in: true,
-                user: Some(GitCodeUser {
+                user: Some(CommunityUser {
                     login,
                     avatar_url: extract_avatar(&v),
                     name: v.get("name").and_then(|x| x.as_str()).map(str::to_string),
                 }),
             }
         }
-        Err(_) => GitCodeLoginStatus { logged_in: false, user: None },
+        Err(_) => CommunityLoginStatus { logged_in: false, user: None },
     }
 }
 
@@ -914,7 +771,7 @@ pub async fn get_gitcode_login_status(app: tauri::AppHandle) -> GitCodeLoginStat
 
 async fn ensure_token(app: &tauri::AppHandle) -> Result<String, String> {
     let Some(token) = read_token(app) else {
-        return Err("请先在社区工具页登录 GitCode".to_string());
+        return Err("请先在社区工具页填写 Gitee 私人访问令牌".to_string());
     };
     Ok(token)
 }
@@ -924,24 +781,27 @@ async fn current_login(token: &str) -> Result<String, String> {
     v.get("login")
         .and_then(|x| x.as_str())
         .map(str::to_string)
-        .ok_or_else(|| "无法解析 GitCode 用户名".to_string())
+        .ok_or_else(|| "无法解析 Gitee 用户名".to_string())
 }
 
 /// 确保用户已 fork 上游仓库，返回 fork 的 owner（即用户 login）
 async fn ensure_fork(token: &str) -> Result<String, String> {
     let user = current_login(token).await?;
     // 检查 fork 是否已存在
-    match api_get(token, &format!("repos/{user}/{REPO}"), &[]).await {
-        Ok(_) => Ok(user.clone()),
-        Err(_) => {
-            // 创建 fork
-            api_post(token, &format!("repos/{OWNER}/{REPO}/forks"), &[], &[]).await
-                .map_err(|e| format!("Fork 社区仓库失败：{e}"))?;
-            // 等待 fork 就绪
-            tokio::time::sleep(Duration::from_secs(5)).await;
-            Ok(user)
+    if api_get(token, &format!("repos/{user}/{REPO}"), &[]).await.is_ok() {
+        return Ok(user);
+    }
+    // 创建 fork，并轮询等待 Gitee 完成（fork 是异步任务）
+    api_post(token, &format!("repos/{OWNER}/{REPO}/forks"), &[], &[])
+        .await
+        .map_err(|e| format!("Fork 社区仓库失败：{e}"))?;
+    for _ in 0..15 {
+        tokio::time::sleep(Duration::from_secs(2)).await;
+        if api_get(token, &format!("repos/{user}/{REPO}"), &[]).await.is_ok() {
+            return Ok(user);
         }
     }
+    Err("Fork 已创建，但 Gitee 尚未完成同步，请稍后重试".to_string())
 }
 
 /// 删除用户自己的 fork 仓库（忽略失败——仓库可能不存在）
@@ -950,18 +810,14 @@ async fn delete_repo_quiet(token: &str, owner: &str) {
         return;
     }
     let url = api_url(&format!("repos/{owner}/{REPO}"), token, &[]);
-    let _ = authed_client(token)
-        .delete(&url)
-        .header("Authorization", format!("Bearer {token}"))
-        .send()
-        .await;
+    let _ = authed_client(token).delete(&url).send().await;
 }
 
 /// 重建 fork：删除旧的过时 fork 再重新 fork。
-/// GitCode 不支持 REST 同步 fork（web 按钮 / git 命令才可），而第三方 fork 不会自动获得上游已合并内容，
-/// 删除前重建 fork 即可让新的 main = 上游最新，保证要删除的目录存在。
+/// Gitee 不支持 REST 同步 fork，第三方 fork 不会自动获得上游已合并内容，
+/// 删除后重建即可让新的 master = 上游最新，保证要删除的目录存在。
 ///
-/// 会话内对同一账号只重建一次（cached），避免反复 DELETE+POST forks 触发 GitCode 限流(429)。
+/// 会话内对同一账号只重建一次（cached），避免反复 DELETE+POST forks 触发限流。
 async fn refresh_fork(token: &str, fork_owner: &str) -> Result<(), String> {
     if fork_owner.eq_ignore_ascii_case(OWNER) {
         return Ok(()); // 自己就是上游，无需重建
@@ -970,7 +826,8 @@ async fn refresh_fork(token: &str, fork_owner: &str) -> Result<(), String> {
         return Ok(()); // 本会话已重建过，直接复用
     }
     delete_repo_quiet(token, fork_owner).await;
-    api_post(token, &format!("repos/{OWNER}/{REPO}/forks"), &[], &[]).await
+    api_post(token, &format!("repos/{OWNER}/{REPO}/forks"), &[], &[])
+        .await
         .map_err(|e| format!("重新 Fork 社区仓库失败：{e}"))?;
     tokio::time::sleep(Duration::from_secs(5)).await;
     mark_fork_refreshed(fork_owner);
@@ -996,7 +853,7 @@ fn mark_fork_refreshed(fork_owner: &str) {
         .insert(fork_owner.to_string());
 }
 
-/// 创建分支（refs 为起点分支名，branch_name 为新分支）——GitCode 用 form-urlencoded 请求体
+/// 创建分支（refs 为起点分支名，branch_name 为新分支）——Gitee 用 form-urlencoded 请求体
 async fn create_branch(token: &str, owner: &str, refs: &str, branch_name: &str) -> Result<(), String> {
     let body = vec![
         ("refs".to_string(), refs.to_string()),
@@ -1007,17 +864,14 @@ async fn create_branch(token: &str, owner: &str, refs: &str, branch_name: &str) 
     Ok(())
 }
 
-/// 最佳努力删除分支（用于失败时清理残留临时分支，失败静默忽略）
+/// 最佳努力删除分支：Gitee 未开放删除分支的 REST 接口（405），失败时忽略。
+/// 分支名带时间戳，残留不会影响下一次提交。
 async fn delete_branch_quiet(token: &str, owner: &str, branch: &str) {
     if token.is_empty() {
         return;
     }
     let url = api_url(&format!("repos/{owner}/{REPO}/branches/{branch}"), token, &[]);
-    let _ = authed_client(token)
-        .delete(&url)
-        .header("Authorization", format!("Bearer {token}"))
-        .send()
-        .await;
+    let _ = authed_client(token).delete(&url).send().await;
 }
 
 /// 上传文件到指定分支（content 为 base64）
@@ -1041,7 +895,7 @@ async fn upload_file(
 }
 
 /// 创建 PR（上游仓库）。
-/// 同仓库 PR：head 只传分支名、不带 fork_path；跨仓库（真正 fork）PR：head 用 owner:branch 且必填 fork_path。
+/// 同仓库 PR：head 只传分支名；跨仓库（真正 fork）PR：head 用 owner:branch。
 async fn create_pr(
     token: &str,
     owner_head: &str,
@@ -1052,22 +906,21 @@ async fn create_pr(
     let same_repo = owner_head.eq_ignore_ascii_case(OWNER);
     let mut pr_body: Vec<(String, String)> = vec![
         ("title".to_string(), title.to_string()),
-        ("base".to_string(), "main".to_string()),
+        ("base".to_string(), MAIN_BRANCH.to_string()),
         ("body".to_string(), body.to_string()),
     ];
     if same_repo {
         pr_body.push(("head".to_string(), branch.to_string()));
     } else {
         pr_body.push(("head".to_string(), format!("{owner_head}:{branch}")));
-        pr_body.push(("fork_path".to_string(), format!("{owner_head}/{REPO}")));
     }
     let v = api_post(token, &format!("repos/{OWNER}/{REPO}/pulls"), &[], &pr_body).await
         .map_err(|e| format!("创建 PR 失败：{e}"))?;
-    // 解析 PR 链接：html_url → web_url → 用 number 拼链接
+    // 解析 PR 链接：html_url → url → 用 number 拼链接
     if let Some(u) = v
         .get("html_url")
         .and_then(|x| x.as_str())
-        .or_else(|| v.get("web_url").and_then(|x| x.as_str()))
+        .or_else(|| v.get("url").and_then(|x| x.as_str()))
     {
         return Ok(u.to_string());
     }
@@ -1076,7 +929,7 @@ async fn create_pr(
             .and_then(|x| x.as_str())
             .and_then(|s| s.parse::<i64>().ok())
     }) {
-        return Ok(format!("https://gitcode.com/{OWNER}/{REPO}/pulls/{n}"));
+        return Ok(format!("https://gitee.com/{OWNER}/{REPO}/pulls/{n}"));
     }
     // 依旧拿不到链接时返回整个响应体，便于排查
     Err(format!("无法解析 PR 链接，原始响应：{}", v))
@@ -1171,7 +1024,7 @@ fn emit_install_progress(app: &tauri::AppHandle, message: &str, percent: Option<
 }
 
 /// 读取图标，并按需压缩后编码为 PNG，返回（字节内容, 文件名）。
-/// GitCode contents API 对 base64 载荷有约 1MB 限制，940K 原图 base64 后会超限导致 400；
+/// Gitee contents API 对 base64 载荷有约 1MB 限制，940K 原图 base64 后会超限导致 400；
 /// 这里统一缩放到 256px 以内、重编码为 PNG，体积显著减小且不损失展示效果。
 fn prepare_icon_bytes(path: &str) -> Result<(Vec<u8>, String), String> {
     let p = std::path::Path::new(path);
@@ -1248,7 +1101,7 @@ pub async fn submit_community_tool(
     // 分支名固定 plugin/{tool_id}-<时间戳>，保证唯一，彻底避免"分支已存在"导致的创建失败(400 UN_KNOW)
     let branch = format!("plugin/{tool_id}-{}", chrono::Utc::now().timestamp());
     emit_progress(&app, "正在创建分支...");
-    create_branch(&token, &fork_owner, "main", &branch).await?;
+    create_branch(&token, &fork_owner, MAIN_BRANCH, &branch).await?;
 
     let repo_sub = format!("{PLUGINS_PATH}/{category_final}/{tool_id}");
 
@@ -1379,7 +1232,7 @@ pub async fn delete_community_tool(
                 .unwrap_or_else(|| format!("{PLUGINS_PATH}/{category_h}/{id}"));
 
             emit_progress(&app, "正在创建分支...");
-            create_branch(&token, &owner_h, "main", &branch_h).await?;
+            create_branch(&token, &owner_h, MAIN_BRANCH, &branch_h).await?;
 
             emit_progress(&app, "正在删除文件...");
             let files = list_dir_recursive(&token, &owner_h, &repo_sub, &branch_h).await?;
@@ -1442,7 +1295,7 @@ async fn list_dir_recursive(
             Ok(v) => v,
             Err(e) if e.contains("404") => {
                 return Err(format!(
-                    "工具目录在 main 分支上不存在（{dir}）——该工具可能尚未合并，请先合并其提交 PR 后再删除。\n详情：{e}"
+                    "工具目录在上游仓库中不存在（{dir}）——该工具可能尚未合并，请先合并其提交 PR 后再删除。\n详情：{e}"
                 ));
             }
             Err(e) => return Err(format!("读取目录失败：{e}")),
@@ -1580,39 +1433,18 @@ fn reveal_in_explorer(path: &std::path::Path) {
     });
 }
 
-/// 对仓库内相对路径，优先通过 contents 单文件接口拿到 blob sha，返回 blob 直链
-/// （https://raw.gitcode.com/{owner}/{repo}/blobs/{sha}/{filename}）。
-/// git pull 等工具官方使用 blob 直链下载，可绕过分支 raw 对二进制返回 HTML/404 的问题。
-/// 查不到 sha 时回退到 API v5 raw 端点。
-async fn resolve_gitcode_file_url(token: &str, relative_path: &str) -> String {
-    let encoded = encode_path_segments(relative_path);
-    let fname = relative_path.rsplit('/').next().unwrap_or("download");
-    // 1) 单文件 contents 接口拿 sha
-    if let Ok(v) = api_get(token, &format!("repos/{OWNER}/{REPO}/contents/{encoded}"), &[]).await {
-        if let Some(sha) = v.get("sha").and_then(|x| x.as_str()) {
-            if !sha.trim().is_empty() {
-                return format!(
-                    "https://raw.gitcode.com/{OWNER}/{REPO}/blobs/{}/{}",
-                    sha,
-                    urlencoding::encode(fname)
-                );
-            }
-        }
-    }
-    // 2) 回退：API v5 raw 端点
-    format!(
-        "{}repos/{}/{}/raw/{}?ref=main",
-        API_BASE,
-        OWNER,
-        REPO,
-        encode_path_segments(relative_path)
-    )
+/// 仓库内相对路径 → Gitee raw 分支直链（公开仓库可匿名下载）
+fn resolve_community_file_url(relative_path: &str) -> String {
+    format!("{}/{}", raw_base(), encode_path_segments(relative_path))
 }
 
-/// 用可下载直链（blob 优先）下载仓库文件，并按需上报下载进度
+/// 用 raw 直链下载仓库文件，并上报下载进度
 async fn download_from_raw(app: &tauri::AppHandle, relative_path: &str, dest: &PathBuf) -> Result<(), String> {
-    let url = resolve_gitcode_file_url("", relative_path).await;
-    let client = reqwest::Client::new();
+    let url = resolve_community_file_url(relative_path);
+    let client = reqwest::Client::builder()
+        .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) FatFish-Community")
+        .build()
+        .unwrap_or_else(|_| reqwest::Client::new());
     let resp = client
         .get(&url)
         .send()
@@ -1719,9 +1551,9 @@ pub async fn install_community_tool(
     // 2) 外部下载链接
     if let Some(orig) = download_url.filter(|s| !s.trim().is_empty()) {
         let root = ensure_download_tools_dir()?;
-        // 指向本项目仓库的网页 raw 链接 -> 解析相对路径，走 blob 直链下载
-        let url = if let Some(rel) = parse_own_gitcode_raw(&orig) {
-            resolve_gitcode_file_url("", &rel).await
+        // 指向本项目仓库的网页 raw 链接 -> 解析相对路径，走 raw 分支直链下载
+        let url = if let Some(rel) = parse_own_raw_url(&orig) {
+            resolve_community_file_url(&rel)
         } else if let Some(rest) = orig.strip_prefix("gh:") {
             // gh:owner/repo 简化为 release 下载（此处最小实现：直接用该路径作为相对说明，实际解析留给前端或直接提示）
             format!("https://github.com/{rest}/releases/latest/download/tool.zip")
@@ -1768,10 +1600,10 @@ pub async fn install_community_tool(
     Err("该工具没有提供下载源".to_string())
 }
 
-/// 将 GitCode 网页版 raw 链接（https://gitcode.com/{owner}/{repo}/-/raw/{branch}/{path}）解析为仓库相对路径。
+/// 将 Gitee 网页版 raw 链接（https://gitee.com/{owner}/{repo}/raw/{branch}/{path}）解析为仓库相对路径。
 /// 仅对指向本项目 OWNER/REPO 的链接生效；非本项目 raw 链接返回 None。
-fn parse_own_gitcode_raw(url: &str) -> Option<String> {
-    let prefix = format!("https://gitcode.com/{OWNER}/{REPO}/-/raw/");
+fn parse_own_raw_url(url: &str) -> Option<String> {
+    let prefix = format!("https://gitee.com/{OWNER}/{REPO}/raw/");
     let path = url.strip_prefix(&prefix)?.split_once('/')?.1;
     Some(path.to_string())
 }

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   Modal,
   ModalOverlay,
@@ -12,15 +13,17 @@ import {
   Text,
   Spinner,
   Avatar,
+  Input,
+  Link,
   useColorModeValue,
   Icon,
 } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import { LogIn, LogOut } from "lucide-react";
 import { useThemeColor } from "@/contexts/theme-color-context";
-import type { GitCodeLoginStatus } from "@/hooks/use-community-tools";
+import type { CommunityLoginStatus } from "@/hooks/use-community-tools";
 
-export function GitCodeLoginDialog({
+export function CommunityLoginDialog({
   isOpen,
   onClose,
   loginStatus,
@@ -30,8 +33,8 @@ export function GitCodeLoginDialog({
 }: {
   isOpen: boolean;
   onClose: () => void;
-  loginStatus: GitCodeLoginStatus;
-  onLogin: () => Promise<boolean>;
+  loginStatus: CommunityLoginStatus;
+  onLogin: (token: string) => Promise<boolean>;
   onLogout: () => Promise<void>;
   connecting: boolean;
 }) {
@@ -39,6 +42,9 @@ export function GitCodeLoginDialog({
   const { getActiveColor, getHoverColor, getContrastTextColor } = useThemeColor();
   const titleColor = useColorModeValue("gray.800", "#ffffff");
   const descColor = useColorModeValue("gray.500", "#ffffff");
+  const inputBg = useColorModeValue("white", "#111111");
+  const inputBorder = useColorModeValue("gray.200", "#333333");
+  const [token, setToken] = useState("");
   const already = loginStatus.logged_in && loginStatus.user;
 
   const themePrimaryBtn = {
@@ -55,9 +61,6 @@ export function GitCodeLoginDialog({
         <ModalCloseButton />
         <ModalBody>
           <VStack spacing={4} align="stretch">
-            <Text fontSize="sm" color={descColor}>
-              {t("tools.community.loginDesc")}
-            </Text>
             {already ? (
               <HStack spacing={3}>
                 <Avatar
@@ -76,12 +79,28 @@ export function GitCodeLoginDialog({
                 </VStack>
               </HStack>
             ) : (
-              <HStack spacing={3}>
-                <Icon as={LogIn} boxSize={6} />
+              <>
                 <Text fontSize="sm" color={descColor}>
-                  {connecting ? t("tools.community.connecting") : t("tools.community.notLoggedIn")}
+                  {t("tools.community.loginDesc")}
                 </Text>
-              </HStack>
+                <Input
+                  type="password"
+                  value={token}
+                  onChange={(event) => setToken(event.target.value)}
+                  placeholder={t("tools.community.tokenPlaceholder")}
+                  bg={inputBg}
+                  borderColor={inputBorder}
+                  autoComplete="off"
+                />
+                <Link
+                  href="https://gitee.com/profile/personal_access_tokens"
+                  isExternal
+                  fontSize="xs"
+                  color={getActiveColor()}
+                >
+                  {t("tools.community.tokenLink")}
+                </Link>
+              </>
             )}
           </VStack>
         </ModalBody>
@@ -101,11 +120,14 @@ export function GitCodeLoginDialog({
           ) : (
             <Button
               {...themePrimaryBtn}
-              isDisabled={connecting}
+              isDisabled={connecting || !token.trim()}
               leftIcon={connecting ? <Spinner size="sm" /> : <Icon as={LogIn} boxSize={4} />}
               onClick={async () => {
-                await onLogin();
-                onClose();
+                const ok = await onLogin(token.trim());
+                if (ok) {
+                  setToken("");
+                  onClose();
+                }
               }}
             >
               {t("tools.community.authorize")}

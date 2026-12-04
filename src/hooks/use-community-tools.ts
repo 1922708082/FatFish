@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 
 export interface CommunityTool {
@@ -22,16 +22,16 @@ export interface CommunityTool {
   icon_url: string | null;
 }
 
-export interface GitCodeUser {
+export interface CommunityUser {
   login: string;
   avatar_url: string | null;
   avatar_data?: string | null;
   name: string | null;
 }
 
-export interface GitCodeLoginStatus {
+export interface CommunityLoginStatus {
   logged_in: boolean;
-  user: GitCodeUser | null;
+  user: CommunityUser | null;
 }
 
 export interface SubmitCommunityToolParams {
@@ -51,22 +51,12 @@ export interface SubmitCommunityToolParams {
 
 
 
-/** 打开外部链接：优先 tauri shell，失败回退 window.open */
-async function openExternal(url: string) {
-  try {
-    const { open } = await import("@tauri-apps/plugin-shell");
-    await open(url);
-  } catch {
-    window.open(url, "_blank");
-  }
-}
-
 export function useCommunityTools() {
   const [tools, setTools] = useState<CommunityTool[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [loginStatus, setLoginStatus] = useState<GitCodeLoginStatus>({
+  const [loginStatus, setLoginStatus] = useState<CommunityLoginStatus>({
     logged_in: false,
     user: null,
   });
@@ -78,7 +68,6 @@ export function useCommunityTools() {
   const [installPercent, setInstallPercent] = useState<number | null>(null);
   const [installMessage, setInstallMessage] = useState<string | null>(null);
   const [downloadDir, setDownloadDirState] = useState<string>("");
-  const pollTimer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
     invoke<string>("get_community_download_dir")
@@ -101,10 +90,10 @@ export function useCommunityTools() {
     }
   }, []);
 
-  /** 后端抓头像转 data URI（WebView 直接加载 GitCode CDN 图不可靠） */
+  /** 后端抓头像转 data URI（WebView 直接加载 Gitee CDN 图不可靠） */
   const loadAvatarData = useCallback(async (login: string) => {
     try {
-      const data = await invoke<string | null>("get_gitcode_avatar_data");
+      const data = await invoke<string | null>("get_community_avatar_data");
       if (data) {
         setLoginStatus((prev) =>
           prev.user?.login === login ? { ...prev, user: { ...prev.user, avatar_data: data } } : prev
@@ -117,7 +106,7 @@ export function useCommunityTools() {
 
   const refreshLogin = useCallback(async () => {
     try {
-      const status = await invoke<GitCodeLoginStatus>("get_gitcode_login_status");
+      const status = await invoke<CommunityLoginStatus>("get_community_login_status");
       setLoginStatus(status);
       if (status.logged_in && status.user) {
         await loadAvatarData(status.user.login);
@@ -130,51 +119,28 @@ export function useCommunityTools() {
   useEffect(() => {
     refresh();
     refreshLogin();
-    return () => {
-      if (pollTimer.current) clearInterval(pollTimer.current);
-    };
   }, [refresh, refreshLogin]);
 
-  /** 发起授权码登录：打开浏览器授权并轮询登录状态，成功返回 true */
-  const login = useCallback(async (): Promise<boolean> => {
-    try {
-      const authorizeUrl = await invoke<string>("gitcode_login_start");
-      await openExternal(authorizeUrl);
-    } catch (e) {
-      setError(String(e));
-      return false;
-    }
-    return new Promise((resolve) => {
-      if (pollTimer.current) clearInterval(pollTimer.current);
-      let tries = 0;
-      const timer = setInterval(async () => {
-        tries += 1;
-        try {
-          const status = await invoke<GitCodeLoginStatus>("get_gitcode_login_status");
-          setLoginStatus(status);
-          if (status.logged_in) {
-            clearInterval(timer);
-            pollTimer.current = null;
-            if (status.user) await loadAvatarData(status.user.login);
-            resolve(true);
-            return;
-          }
-        } catch {
-          /* retry */
-        }
-        if (tries >= 200) {
-          clearInterval(timer);
-          pollTimer.current = null;
-          resolve(false);
-        }
-      }, 1500);
-      pollTimer.current = timer;
-    });
-  }, [loadAvatarData]);
+  /** 用 Gitee 私人访问令牌登录：令牌只保存在本机 settings.json */
+  const login = useCallback(
+    async (token: string): Promise<boolean> => {
+      try {
+        const user = await invoke<CommunityUser>("community_login", { token });
+        setLoginStatus({ logged_in: true, user });
+        if (user.login) await loadAvatarData(user.login);
+        await refresh();
+        return true;
+      } catch (e) {
+        setError(String(e));
+        return false;
+      }
+    },
+    [loadAvatarData, refresh]
+  );
 
   const logout = useCallback(async () => {
     try {
-      await invoke("gitcode_logout");
+      await invoke("community_logout");
     } catch {
       /* ignore */
     }

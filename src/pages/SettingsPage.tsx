@@ -2638,6 +2638,12 @@ function NetworkSettings() {
     [customServers],
   );
 
+  // 预设节点的图标：GitHub 官方 favicon 域名（githubassets）国内经常加载失败，
+  // 且 dark 版图标在深色主题下不可见，这里改用跟随主题色的本地矢量图标。
+  const presetIcons: Record<string, React.ReactNode> = {
+    github: <RiGithubFill size={20} color={cm("#181717", "#ffffff")} />,
+  };
+
   const [latencies, setLatencies] = useState<Record<string, number | null>>({});
   const [testing, setTesting] = useState<Record<string, boolean>>({});
   const [testingAll, setTestingAll] = useState(false);
@@ -2811,6 +2817,8 @@ function NetworkSettings() {
                         <Text fontSize="sm" fontWeight="bold" color={subLabelColor}>
                           {(server.hostname || "?").charAt(0).toUpperCase()}
                         </Text>
+                      ) : presetIcons[server.id] ? (
+                        presetIcons[server.id]
                       ) : !imgErrors[server.id] ? (
                         <img
                           src={server.url}

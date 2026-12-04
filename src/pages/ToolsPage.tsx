@@ -1731,7 +1731,7 @@ export default function ToolsPage() {
   const [activeSection, setActiveSection] = useState<"community" | "official" | "thirdparty" | "peripherals">("official");
 
   // 商店版隐藏工具箱的全部栏目：四个栏目均为第三方软件获取入口
-  // （官方推荐外链下载站、社区工具 GitCode 下载、第三方工具安装包、外设驱动跳转）
+  // （官方推荐外链下载站、社区工具 Gitee 下载、第三方工具安装包、外设驱动跳转）
   const menuItems = IS_STORE_BUILD
     ? []
     : [

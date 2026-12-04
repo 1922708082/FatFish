@@ -25,7 +25,7 @@ import { CustomSelect } from "@/components/special/custom-select";
 import { useThemeColor } from "@/contexts/theme-color-context";
 import { useDynamicIsland } from "@/components/ui/dynamic-island";
 import { useCommunityTools, type CommunityTool, type SubmitCommunityToolParams } from "@/hooks/use-community-tools";
-import { GitCodeLoginDialog } from "./gitcode-login-dialog";
+import { CommunityLoginDialog } from "./community-login-dialog";
 import { CommunityToolSubmitDialog } from "./community-tool-submit-dialog";
 
 import { useColorValue } from "@/hooks/use-color-value";
@@ -268,9 +268,9 @@ export function CommunityToolSection() {
     }
   };
 
-  const doLogin = async (): Promise<boolean> => {
+  const doLogin = async (token: string): Promise<boolean> => {
     setConnecting(true);
-    const ok = await login();
+    const ok = await login(token);
     setConnecting(false);
     if (ok) toast({ title: t("tools.community.loginSuccess"), status: "success", duration: 2000 });
     return ok;
@@ -426,7 +426,7 @@ export function CommunityToolSection() {
         </Grid>
       )}
 
-      <GitCodeLoginDialog
+      <CommunityLoginDialog
         isOpen={loginOpen}
         onClose={() => setLoginOpen(false)}
         loginStatus={loginStatus}
