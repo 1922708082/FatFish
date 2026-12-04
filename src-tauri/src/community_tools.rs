@@ -40,6 +40,15 @@ const API_BASE: &str = "https://gitee.com/api/v5";
 /// Gitee 新建仓库的默认分支
 const MAIN_BRANCH: &str = "master";
 
+// Gitee OAuth 授权码登录：client_id 是公开信息，client_secret 只保存在官网服务端，
+// 客户端拿到的 code 交给官网代理换取 access_token（有效期 1 天，自动 refresh）。
+const OAUTH_AUTHORIZE: &str = "https://gitee.com/oauth/authorize";
+const OAUTH_EXCHANGE_URL: &str = "https://www.muyaa.top/api/oauth/gitee";
+const OAUTH_REFRESH_URL: &str = "https://www.muyaa.top/api/oauth/gitee/refresh";
+const OAUTH_REDIRECT_PORT: u16 = 38991;
+const OAUTH_CLIENT_ID: &str = "40a1540eb8f6c812a356e0bb90f524d815d5c748f21413ee31314d81e6db65f5";
+const OAUTH_SCOPE: &str = "user_info projects pull_requests";
+
 /// 社区功能是否已配置（未配置时所有入口直接降级，不联网）
 fn community_configured() -> bool {
     !OWNER.is_empty() && !REPO.is_empty()
@@ -328,21 +337,87 @@ fn read_settings_value(app: &tauri::AppHandle, key: &str) -> Option<serde_json::
     json.get(key).cloned()
 }
 
-fn save_token(app: &tauri::AppHandle, access: &str, refresh: &str) {
-    save_settings_value(app, "gitcode_access_token", serde_json::json!(access));
-    save_settings_value(app, "gitcode_refresh_token", serde_json::json!(refresh));
+const TOKEN_KEY_ACCESS: &str = "gitee_access_token";
+const TOKEN_KEY_REFRESH: &str = "gitee_refresh_token";
+const TOKEN_KEY_EXPIRES_AT: &str = "gitee_token_expires_at";
+
+/// 保存令牌；expires_at 为 0 表示不过期（私人令牌）
+fn save_token(app: &tauri::AppHandle, access: &str, refresh: &str, expires_at: i64) {
+    save_settings_value(app, TOKEN_KEY_ACCESS, serde_json::json!(access));
+    save_settings_value(app, TOKEN_KEY_REFRESH, serde_json::json!(refresh));
+    save_settings_value(app, TOKEN_KEY_EXPIRES_AT, serde_json::json!(expires_at));
 }
 
 fn read_token(app: &tauri::AppHandle) -> Option<String> {
-    match read_settings_value(app, "gitcode_access_token") {
+    match read_settings_value(app, TOKEN_KEY_ACCESS) {
         Some(serde_json::Value::String(s)) if !s.trim().is_empty() => Some(s),
         _ => None,
     }
 }
 
+fn read_refresh_token(app: &tauri::AppHandle) -> Option<String> {
+    match read_settings_value(app, TOKEN_KEY_REFRESH) {
+        Some(serde_json::Value::String(s)) if !s.trim().is_empty() => Some(s),
+        _ => None,
+    }
+}
+
+fn read_token_expires_at(app: &tauri::AppHandle) -> i64 {
+    match read_settings_value(app, TOKEN_KEY_EXPIRES_AT) {
+        Some(serde_json::Value::Number(n)) => n.as_i64().unwrap_or(0),
+        _ => 0,
+    }
+}
+
 fn clear_token(app: &tauri::AppHandle) {
-    save_settings_value(app, "gitcode_access_token", serde_json::Value::Null);
-    save_settings_value(app, "gitcode_refresh_token", serde_json::Value::Null);
+    save_settings_value(app, TOKEN_KEY_ACCESS, serde_json::Value::Null);
+    save_settings_value(app, TOKEN_KEY_REFRESH, serde_json::Value::Null);
+    save_settings_value(app, TOKEN_KEY_EXPIRES_AT, serde_json::Value::Null);
+}
+
+/// 读取可用令牌：OAuth 令牌过期时用 refresh_token 自动续期（走官网代理，secret 不落客户端）
+async fn token_or_refresh(app: &tauri::AppHandle) -> Option<String> {
+    let access = read_token(app)?;
+    let expires_at = read_token_expires_at(app);
+    if expires_at == 0 || chrono::Utc::now().timestamp() < expires_at - 120 {
+        return Some(access);
+    }
+    let refresh = read_refresh_token(app)?;
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(20))
+        .user_agent("FatFish-Community")
+        .build()
+        .ok()?;
+    let resp = client
+        .post(OAUTH_REFRESH_URL)
+        .json(&serde_json::json!({ "refresh_token": refresh }))
+        .send()
+        .await
+        .ok()?;
+    if !resp.status().is_success() {
+        clear_token(app);
+        return None;
+    }
+    let v: serde_json::Value = resp.json().await.ok()?;
+    let data = v.get("data")?;
+    let new_access = data.get("accessToken").and_then(|x| x.as_str()).unwrap_or("");
+    if new_access.is_empty() {
+        clear_token(app);
+        return None;
+    }
+    let new_refresh = data
+        .get("refreshToken")
+        .and_then(|x| x.as_str())
+        .filter(|s| !s.is_empty())
+        .unwrap_or(&refresh);
+    let expires_in = data.get("expiresIn").and_then(|x| x.as_i64()).unwrap_or(86400);
+    save_token(
+        app,
+        new_access,
+        new_refresh,
+        chrono::Utc::now().timestamp() + expires_in,
+    );
+    Some(new_access.to_string())
 }
 
 // ============================== 读取社区工具列表 ==============================
@@ -612,7 +687,7 @@ pub async fn get_community_tools(app: tauri::AppHandle) -> Result<Vec<CommunityT
         return Ok(cached);
     }
     // 已登录时带上令牌读取，可提升 Gitee 接口限额；未登录则匿名读取公开仓库
-    let token = read_token(&app).unwrap_or_default();
+    let token = token_or_refresh(&app).await.unwrap_or_default();
     match load_tools_inner(&token).await {
         Ok(tools) => {
             write_cache(tools.clone());
@@ -662,6 +737,134 @@ pub fn get_community_install_status(category: String, id: String) -> bool {
     tool_archive_path(&category, &id).is_some()
 }
 
+// ============================== Gitee OAuth 授权码登录（浏览器 + 本地回调） ==============================
+
+struct OAuthShared {
+    app: tauri::AppHandle,
+    expected_state: String,
+    shutdown: StdMutex<Option<tokio::sync::oneshot::Sender<()>>>,
+}
+
+async fn oauth_callback(
+    shared: Arc<OAuthShared>,
+    params: std::collections::HashMap<String, String>,
+) -> impl axum::response::IntoResponse {
+    let mut html = String::from("<h3>小肥鱼 · Gitee 登录</h3>");
+    let state = params.get("state").cloned().unwrap_or_default();
+    let code = params.get("code").cloned().unwrap_or_default();
+    if state != shared.expected_state {
+        html.push_str("<p style='color:#c53030'>state 不匹配，请回到客户端重试。</p>");
+    } else if code.is_empty() {
+        html.push_str("<p style='color:#c53030'>未收到授权码，可能取消了授权。</p>");
+    } else {
+        let redirect_uri = format!("http://127.0.0.1:{OAUTH_REDIRECT_PORT}/callback");
+        let client = reqwest::Client::builder()
+            .timeout(Duration::from_secs(20))
+            .user_agent("FatFish-Community")
+            .build();
+        let result = match client {
+            Ok(c) => c
+                .post(OAUTH_EXCHANGE_URL)
+                .json(&serde_json::json!({ "code": code, "redirect_uri": redirect_uri }))
+                .send()
+                .await,
+            Err(e) => {
+                html.push_str(&format!("<p style='color:#c53030'>请求失败：{e}</p>"));
+                if let Some(tx) = shared.shutdown.lock().unwrap().take() {
+                    let _ = tx.send(());
+                }
+                return (axum::http::StatusCode::OK, axum::response::Html(html));
+            }
+        };
+        match result {
+            Ok(resp) if resp.status().is_success() => {
+                match resp.json::<serde_json::Value>().await {
+                    Ok(v) => {
+                        let data = v.get("data").cloned().unwrap_or_default();
+                        let access = data.get("accessToken").and_then(|x| x.as_str()).unwrap_or("");
+                        let refresh = data.get("refreshToken").and_then(|x| x.as_str()).unwrap_or("");
+                        if access.is_empty() {
+                            html.push_str("<p style='color:#c53030'>未获取到 access_token。</p>");
+                        } else {
+                            let expires_in = data.get("expiresIn").and_then(|x| x.as_i64()).unwrap_or(86400);
+                            save_token(
+                                &shared.app,
+                                access,
+                                refresh,
+                                chrono::Utc::now().timestamp() + expires_in,
+                            );
+                            avatar_cache_lock().lock().unwrap().take();
+                            invalidate_community_cache();
+                            html.push_str(
+                                "<p style='color:#2f855a'>登录成功，可以关闭此页面并回到小肥鱼。</p>",
+                            );
+                        }
+                    }
+                    Err(_) => html.push_str("<p style='color:#c53030'>响应解析失败，请重试。</p>"),
+                }
+            }
+            Ok(resp) => {
+                html.push_str(&format!(
+                    "<p style='color:#c53030'>令牌换取失败（HTTP {}），请重试。</p>",
+                    resp.status().as_u16()
+                ));
+            }
+            Err(e) => html.push_str(&format!("<p style='color:#c53030'>令牌换取失败：{e}</p>")),
+        }
+    }
+    if let Some(tx) = shared.shutdown.lock().unwrap().take() {
+        let _ = tx.send(());
+    }
+    (axum::http::StatusCode::OK, axum::response::Html(html))
+}
+
+/// 启动本地回调服务并返回授权页 URL；前端在浏览器打开后轮询登录状态即可
+#[tauri::command]
+pub async fn community_login_oauth_start(app: tauri::AppHandle) -> Result<String, String> {
+    if !community_configured() {
+        return Err("社区服务未配置：请设置 FFT_COMMUNITY_OWNER / FFT_COMMUNITY_REPO 后重新构建".to_string());
+    }
+    let addr = std::net::SocketAddr::from(([127, 0, 0, 1], OAUTH_REDIRECT_PORT));
+    let listener = tokio::net::TcpListener::bind(addr)
+        .await
+        .map_err(|e| format!("无法启动本地回调端口 {OAUTH_REDIRECT_PORT}：{e}"))?;
+
+    let (shutdown_tx, shutdown_rx) = tokio::sync::oneshot::channel::<()>();
+    let state_val = uuid::Uuid::new_v4().simple().to_string();
+    let shared = Arc::new(OAuthShared {
+        app,
+        expected_state: state_val.clone(),
+        shutdown: StdMutex::new(Some(shutdown_tx)),
+    });
+
+    let router = axum::Router::new().route(
+        "/callback",
+        axum::routing::get(
+            move |params: axum::extract::Query<std::collections::HashMap<String, String>>| {
+                let shared = shared.clone();
+                async move { oauth_callback(shared, params.0).await }
+            },
+        ),
+    );
+
+    tauri::async_runtime::spawn(async move {
+        let _ = axum::serve(listener, router)
+            .with_graceful_shutdown(async {
+                let _ = shutdown_rx.await;
+            })
+            .await;
+    });
+
+    let redirect_uri = format!("http://127.0.0.1:{OAUTH_REDIRECT_PORT}/callback");
+    Ok(format!(
+        "{OAUTH_AUTHORIZE}?client_id={}&redirect_uri={}&response_type=code&scope={}&state={}",
+        urlencoding::encode(OAUTH_CLIENT_ID),
+        urlencoding::encode(&redirect_uri),
+        urlencoding::encode(OAUTH_SCOPE),
+        urlencoding::encode(&state_val),
+    ))
+}
+
 // ============================== Gitee 私人令牌登录 ==============================
 
 /// 用用户自己的 Gitee 私人访问令牌登录：先校验 /user，通过后只保存在本机 settings.json。
@@ -681,7 +884,7 @@ pub async fn community_login(app: tauri::AppHandle, token: String) -> Result<Com
     if login.is_empty() {
         return Err("令牌无效或没有 user 权限".to_string());
     }
-    save_token(&app, &token, "");
+    save_token(&app, &token, "", 0);
     avatar_cache_lock().lock().unwrap().take();
     invalidate_community_cache();
     Ok(CommunityUser {
@@ -717,7 +920,7 @@ fn avatar_cache_lock() -> &'static StdMutex<Option<(Instant, String)>> {
 /// 后端抓取头像并转 base64 data URI（避免 WebView 加载 Gitee CDN 图片失败）
 #[tauri::command]
 pub async fn get_community_avatar_data(app: tauri::AppHandle) -> Option<String> {
-    let token = read_token(&app)?;
+    let token = token_or_refresh(&app).await?;
     let v = api_get(&token, "user", &[]).await.ok()?;
     let url = extract_avatar(&v)?;
 
@@ -744,7 +947,7 @@ pub async fn get_community_avatar_data(app: tauri::AppHandle) -> Option<String> 
 
 #[tauri::command]
 pub async fn get_community_login_status(app: tauri::AppHandle) -> CommunityLoginStatus {
-    let Some(token) = read_token(&app) else {
+    let Some(token) = token_or_refresh(&app).await else {
         return CommunityLoginStatus { logged_in: false, user: None };
     };
     match api_get(&token, "user", &[]).await {
@@ -770,8 +973,8 @@ pub async fn get_community_login_status(app: tauri::AppHandle) -> CommunityLogin
 // ============================== 编辑辅助：fork / 分支 / 上传 / PR ==============================
 
 async fn ensure_token(app: &tauri::AppHandle) -> Result<String, String> {
-    let Some(token) = read_token(app) else {
-        return Err("请先在社区工具页填写 Gitee 私人访问令牌".to_string());
+    let Some(token) = token_or_refresh(app).await else {
+        return Err("请先在社区工具页登录 Gitee（授权登录或填写私人访问令牌）".to_string());
     };
     Ok(token)
 }

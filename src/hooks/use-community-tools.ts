@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 
 export interface CommunityTool {
@@ -51,8 +51,17 @@ export interface SubmitCommunityToolParams {
 
 
 
-export function useCommunityTools() {
-  const [tools, setTools] = useState<CommunityTool[]>([]);
+/** 打开外部链接：优先 tauri opener，失败回退 window.open */
+async function openExternal(url: string) {
+  try {
+    const { openUrl } = await import("@tauri-apps/plugin-opener");
+    await openUrl(url);
+  } catch {
+    window.open(url, "_blank");
+  }
+}
+
+export function useCommunityTools() {  const [tools, setTools] = useState<CommunityTool[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -68,6 +77,7 @@ export function useCommunityTools() {
   const [installPercent, setInstallPercent] = useState<number | null>(null);
   const [installMessage, setInstallMessage] = useState<string | null>(null);
   const [downloadDir, setDownloadDirState] = useState<string>("");
+  const pollTimer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
     invoke<string>("get_community_download_dir")
@@ -119,6 +129,9 @@ export function useCommunityTools() {
   useEffect(() => {
     refresh();
     refreshLogin();
+    return () => {
+      if (pollTimer.current) clearInterval(pollTimer.current);
+    };
   }, [refresh, refreshLogin]);
 
   /** 用 Gitee 私人访问令牌登录：令牌只保存在本机 settings.json */
@@ -137,6 +150,44 @@ export function useCommunityTools() {
     },
     [loadAvatarData, refresh]
   );
+
+  /** 浏览器授权登录：打开 Gitee 授权页，本地回调完成后轮询到登录状态 */
+  const oauthLogin = useCallback(async (): Promise<boolean> => {
+    try {
+      const authorizeUrl = await invoke<string>("community_login_oauth_start");
+      await openExternal(authorizeUrl);
+    } catch (e) {
+      setError(String(e));
+      return false;
+    }
+    return new Promise((resolve) => {
+      if (pollTimer.current) clearInterval(pollTimer.current);
+      let tries = 0;
+      const timer = setInterval(async () => {
+        tries += 1;
+        try {
+          const status = await invoke<CommunityLoginStatus>("get_community_login_status");
+          setLoginStatus(status);
+          if (status.logged_in) {
+            clearInterval(timer);
+            pollTimer.current = null;
+            if (status.user) await loadAvatarData(status.user.login);
+            await refresh();
+            resolve(true);
+            return;
+          }
+        } catch {
+          /* 轮询失败继续重试 */
+        }
+        if (tries >= 200) {
+          clearInterval(timer);
+          pollTimer.current = null;
+          resolve(false);
+        }
+      }, 1500);
+      pollTimer.current = timer;
+    });
+  }, [loadAvatarData, refresh]);
 
   const logout = useCallback(async () => {
     try {
@@ -282,6 +333,7 @@ export function useCommunityTools() {
     refresh,
     refreshLogin,
     login,
+    oauthLogin,
     logout,
     isAuthor,
     install,

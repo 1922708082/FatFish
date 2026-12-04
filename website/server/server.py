@@ -19,6 +19,8 @@ import sqlite3
 import sys
 import threading
 import time
+import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
 from contextlib import closing
@@ -104,10 +106,13 @@ def china_today() -> str:
 
 
 def load_site_config() -> dict:
-    """反馈通知配置：微信 ClawBot（推荐）/ 飞书群机器人 Webhook，配置了哪个就走哪个。"""
+    """反馈通知配置：微信 ClawBot（推荐）/ 飞书群机器人 Webhook，配置了哪个就走哪个。
+    另含 Gitee OAuth 应用凭据：客户端只带公开的 client_id，secret 只保存在服务端。"""
     return {
         "clawbot_cmd": os.environ.get("FATFISH_CLAWBOT_CMD", "").strip(),
         "feishu_webhook": os.environ.get("FATFISH_FEISHU_WEBHOOK", "").strip(),
+        "gitee_oauth_client_id": os.environ.get("FATFISH_GITEE_OAUTH_ID", "").strip(),
+        "gitee_oauth_client_secret": os.environ.get("FATFISH_GITEE_OAUTH_SECRET", "").strip(),
     }
 
 
@@ -319,7 +324,7 @@ class SiteHandler(BaseHTTPRequestHandler):
             if method not in ("GET", "HEAD"):
                 self.send_api_error(405, "仅支持 GET")
                 return
-            self.send_json(200, {"ok": True, "service": "fatfish-site", "version": "0.2.0"})
+            self.send_json(200, {"ok": True, "service": "fatfish-site", "version": "0.2.1"})
             return
 
         if path == "/api/feedback":
@@ -327,6 +332,20 @@ class SiteHandler(BaseHTTPRequestHandler):
                 self.send_api_error(405, "仅支持 POST")
                 return
             self.handle_feedback()
+            return
+
+        if path == "/api/oauth/gitee":
+            if method != "POST":
+                self.send_api_error(405, "仅支持 POST")
+                return
+            self.handle_gitee_oauth("authorization_code")
+            return
+
+        if path == "/api/oauth/gitee/refresh":
+            if method != "POST":
+                self.send_api_error(405, "仅支持 POST")
+                return
+            self.handle_gitee_oauth("refresh_token")
             return
 
         if path == "/api/pc/latest":
@@ -383,6 +402,95 @@ class SiteHandler(BaseHTTPRequestHandler):
             return
 
         self.serve_static(path, method)
+
+    # ---------- 社区工具 Gitee OAuth 代理（客户端不携带 client_secret） ----------
+    GITEE_OAUTH_TOKEN_URL = "https://gitee.com/oauth/token"
+    GITEE_OAUTH_REDIRECT_PREFIX = "http://127.0.0.1:"
+
+    def handle_gitee_oauth(self, grant_type: str) -> None:
+        config = load_site_config()
+        client_id = config["gitee_oauth_client_id"]
+        client_secret = config["gitee_oauth_client_secret"]
+        if not client_id or not client_secret:
+            self.send_api_error(503, "服务端未配置 Gitee OAuth 应用")
+            return
+
+        payload = self.read_json_body(8192)
+        if payload is None:
+            return
+
+        form = {
+            "grant_type": grant_type,
+            "client_id": client_id,
+            "client_secret": client_secret,
+        }
+        if grant_type == "authorization_code":
+            code = str(payload.get("code") or "").strip()
+            redirect_uri = str(payload.get("redirect_uri") or "").strip()
+            # 只接受本机回环回调，避免该接口被当作通用跳板
+            if not code or not redirect_uri.startswith(self.GITEE_OAUTH_REDIRECT_PREFIX):
+                self.send_api_error(400, "参数无效")
+                return
+            form["code"] = code
+            form["redirect_uri"] = redirect_uri
+        else:
+            refresh_token = str(payload.get("refresh_token") or "").strip()
+            if not refresh_token:
+                self.send_api_error(400, "refresh_token 不能为空")
+                return
+            form["refresh_token"] = refresh_token
+
+        request = urllib.request.Request(
+            self.GITEE_OAUTH_TOKEN_URL,
+            data=urllib.parse.urlencode(form).encode("utf-8"),
+            headers={
+                "User-Agent": "fatfish-site",
+                "Content-Type": "application/x-www-form-urlencoded",
+                "Accept": "application/json",
+            },
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=15) as response:
+                result = json.loads(response.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            detail = ""
+            try:
+                detail = exc.read().decode("utf-8", "ignore")
+            except Exception:  # noqa: BLE001
+                detail = ""
+            self.send_json(
+                401,
+                {
+                    "ok": False,
+                    "error": {
+                        "code": 401,
+                        "message": "Gitee 令牌换取失败",
+                        "detail": detail[:300],
+                    },
+                },
+            )
+            return
+        except Exception as exc:  # noqa: BLE001
+            self.send_api_error(502, f"Gitee 令牌换取失败：{exc}")
+            return
+
+        access_token = str(result.get("access_token") or "")
+        if not access_token:
+            self.send_api_error(502, "Gitee 未返回 access_token")
+            return
+
+        self.send_json(
+            200,
+            {
+                "ok": True,
+                "data": {
+                    "accessToken": access_token,
+                    "refreshToken": str(result.get("refresh_token") or ""),
+                    "expiresIn": int(result.get("expires_in") or 86400),
+                    "scope": str(result.get("scope") or ""),
+                },
+            },
+        )
 
     # ---------- 电脑端版本同步（官网下载页 / 更新记录） ----------
     @staticmethod

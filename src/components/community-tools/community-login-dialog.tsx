@@ -15,11 +15,12 @@ import {
   Avatar,
   Input,
   Link,
+  Divider,
   useColorModeValue,
   Icon,
 } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
-import { LogIn, LogOut } from "lucide-react";
+import { LogIn, LogOut, ShieldCheck } from "lucide-react";
 import { useThemeColor } from "@/contexts/theme-color-context";
 import type { CommunityLoginStatus } from "@/hooks/use-community-tools";
 
@@ -27,14 +28,16 @@ export function CommunityLoginDialog({
   isOpen,
   onClose,
   loginStatus,
-  onLogin,
+  onOAuthLogin,
+  onTokenLogin,
   onLogout,
   connecting,
 }: {
   isOpen: boolean;
   onClose: () => void;
   loginStatus: CommunityLoginStatus;
-  onLogin: (token: string) => Promise<boolean>;
+  onOAuthLogin: () => Promise<boolean>;
+  onTokenLogin: (token: string) => Promise<boolean>;
   onLogout: () => Promise<void>;
   connecting: boolean;
 }) {
@@ -83,6 +86,23 @@ export function CommunityLoginDialog({
                 <Text fontSize="sm" color={descColor}>
                   {t("tools.community.loginDesc")}
                 </Text>
+                <Button
+                  {...themePrimaryBtn}
+                  isDisabled={connecting}
+                  leftIcon={connecting ? <Spinner size="sm" /> : <Icon as={ShieldCheck} boxSize={4} />}
+                  onClick={async () => {
+                    const ok = await onOAuthLogin();
+                    if (ok) onClose();
+                  }}
+                >
+                  {connecting ? t("tools.community.connecting") : t("tools.community.authorize")}
+                </Button>
+
+                <Divider borderColor={inputBorder} />
+
+                <Text fontSize="xs" color={descColor}>
+                  {t("tools.community.tokenDesc")}
+                </Text>
                 <Input
                   type="password"
                   value={token}
@@ -91,21 +111,39 @@ export function CommunityLoginDialog({
                   bg={inputBg}
                   borderColor={inputBorder}
                   autoComplete="off"
+                  size="sm"
                 />
-                <Link
-                  href="https://gitee.com/profile/personal_access_tokens"
-                  isExternal
-                  fontSize="xs"
-                  color={getActiveColor()}
-                >
-                  {t("tools.community.tokenLink")}
-                </Link>
+                <HStack justify="space-between">
+                  <Link
+                    href="https://gitee.com/profile/personal_access_tokens"
+                    isExternal
+                    fontSize="xs"
+                    color={getActiveColor()}
+                  >
+                    {t("tools.community.tokenLink")}
+                  </Link>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    isDisabled={connecting || !token.trim()}
+                    leftIcon={<Icon as={LogIn} boxSize={4} />}
+                    onClick={async () => {
+                      const ok = await onTokenLogin(token.trim());
+                      if (ok) {
+                        setToken("");
+                        onClose();
+                      }
+                    }}
+                  >
+                    {t("tools.community.tokenSave")}
+                  </Button>
+                </HStack>
               </>
             )}
           </VStack>
         </ModalBody>
-        <ModalFooter>
-          {already ? (
+        {already && (
+          <ModalFooter>
             <Button
               leftIcon={<Icon as={LogOut} boxSize={4} />}
               colorScheme="red"
@@ -117,23 +155,8 @@ export function CommunityLoginDialog({
             >
               {t("tools.community.logout")}
             </Button>
-          ) : (
-            <Button
-              {...themePrimaryBtn}
-              isDisabled={connecting || !token.trim()}
-              leftIcon={connecting ? <Spinner size="sm" /> : <Icon as={LogIn} boxSize={4} />}
-              onClick={async () => {
-                const ok = await onLogin(token.trim());
-                if (ok) {
-                  setToken("");
-                  onClose();
-                }
-              }}
-            >
-              {t("tools.community.authorize")}
-            </Button>
-          )}
-        </ModalFooter>
+          </ModalFooter>
+        )}
       </ModalContent>
     </Modal>
   );

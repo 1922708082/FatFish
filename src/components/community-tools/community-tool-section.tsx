@@ -202,6 +202,7 @@ export function CommunityToolSection() {
     installMessage,
     refresh,
     login,
+    oauthLogin,
     logout,
     isAuthor,
     install,
@@ -268,7 +269,15 @@ export function CommunityToolSection() {
     }
   };
 
-  const doLogin = async (token: string): Promise<boolean> => {
+  const doOAuthLogin = async (): Promise<boolean> => {
+    setConnecting(true);
+    const ok = await oauthLogin();
+    setConnecting(false);
+    if (ok) toast({ title: t("tools.community.loginSuccess"), status: "success", duration: 2000 });
+    return ok;
+  };
+
+  const doTokenLogin = async (token: string): Promise<boolean> => {
     setConnecting(true);
     const ok = await login(token);
     setConnecting(false);
@@ -430,7 +439,8 @@ export function CommunityToolSection() {
         isOpen={loginOpen}
         onClose={() => setLoginOpen(false)}
         loginStatus={loginStatus}
-        onLogin={doLogin}
+        onOAuthLogin={doOAuthLogin}
+        onTokenLogin={doTokenLogin}
         onLogout={logout}
         connecting={connecting}
       />
