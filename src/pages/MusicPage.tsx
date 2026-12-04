@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useCallback, useMemo, memo } from "react";
 import { createPortal } from "react-dom";
 import { invoke } from "@tauri-apps/api/core";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { open } from "@tauri-apps/plugin-dialog";
 import { useLocation } from "react-router-dom";
 import { useAppStartup } from "@/contexts/app-startup-context";
@@ -785,6 +786,10 @@ const ExpandedPlayer = memo(function ExpandedPlayer({ onClose }: ExpandedPlayerP
     setPageFullscreen(next);
     // 广播给标题栏：全屏时淡出搜索框/游戏模式、左上角显示"缩小"按钮
     window.dispatchEvent(new CustomEvent("immersive-page-fullscreen", { detail: next }));
+    // 同时切到真正的窗口全屏，否则任务栏还在，只是页面级"伪全屏"
+    getCurrentWindow()
+      .setFullscreen(next)
+      .catch(() => {});
   }, []);
 
   // 监听标题栏"缩小"按钮等外部触发，双向同步页面全屏状态
@@ -793,6 +798,12 @@ const ExpandedPlayer = memo(function ExpandedPlayer({ onClose }: ExpandedPlayerP
       const detail = (e as CustomEvent<boolean>).detail;
       pageFullscreenRef.current = detail;
       setPageFullscreen(detail);
+      // 外部退出沉浸（标题栏"缩小"）时，把窗口全屏一起退掉，避免残留在全屏状态
+      if (!detail) {
+        getCurrentWindow()
+          .setFullscreen(false)
+          .catch(() => {});
+      }
     };
     window.addEventListener("immersive-page-fullscreen", handler as EventListener);
     return () => {
