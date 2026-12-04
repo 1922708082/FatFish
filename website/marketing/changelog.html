@@ -103,7 +103,7 @@
           <h1>更新日志</h1>
           <p class="lead">版本号遵循语义化版本，发布说明自动同步自 GitHub Releases，并记录于 <code>MODIFICATIONS.md</code>。</p>
           <div class="docs-meta">
-            <span class="pill" data-latest-version>当前版本 v0.3.1</span>
+            <span class="pill" data-latest-version>当前版本 v0.3.2</span>
             <span class="pill">自动同步 GitHub Releases</span>
             <span class="pill">AGPL-3.0</span>
           </div>
@@ -112,7 +112,22 @@
 
       <section class="section section--tight">
         <div class="container">
-          <div class="timeline" data-changelog data-known-version="0.3.1">
+          <div class="timeline" data-changelog data-known-version="0.3.2">
+            <article class="timeline-item reveal">
+              <span class="timeline-dot"></span>
+              <div class="timeline-card">
+                <div class="timeline-head">
+                  <h2>v0.3.2</h2>
+                  <span class="tag">修复</span>
+                  <span class="timeline-date">2026-12-05</span>
+                </div>
+                <p class="timeline-summary">修复今日人气显示错误，跨零点自动换日。</p>
+                <ul>
+                  <li>修复内容：接口不可用时不再把随机兜底数写进本地设置，避免出现「显示 91 人、实际只有 1 人」。</li>
+                  <li>修复内容：桌面端常驻跨零点会自动重新取当天的真实人数，窗口重新聚焦时也会轻量刷新。</li>
+                </ul>
+              </div>
+            </article>
             <article class="timeline-item reveal">
               <span class="timeline-dot"></span>
               <div class="timeline-card">

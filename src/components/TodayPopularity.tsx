@@ -1,6 +1,6 @@
 import { Box, Text, VStack, useColorModeValue } from "@chakra-ui/react";
 import { keyframes } from "@emotion/react";
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { LiquidGlassCard } from "@/components/special/liquid-glass-card";
 import { useBackground } from "@/contexts/background-context";
@@ -86,8 +86,6 @@ export function TodayPopularity() {
 
   const [value, setValue] = useState<number | null>(null);
   const [animating, setAnimating] = useState(false);
-  // 标记今天是否已拿过数，防止同一天内重复请求
-  const generatedRef = useRef(false);
 
   const valueColor = useColorModeValue("purple.500", "#b794f4");
   const labelColor = useColorModeValue("gray.500", "#ffffff");
@@ -106,10 +104,13 @@ export function TodayPopularity() {
     await store.set("nexbox_today_popularity_value", String(count)).then(() => store.save());
   }, []);
 
-  // 启动：今天第一次打开 → 上报访问并取回真实人数；当天再打开 → 只读总数
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
+  /**
+   * 拉取今日人气：
+   * - 跨天 → 上报本机访问并取回真实人数；当天 → 只读总数（服务端按设备去重）
+   * - 接口失败时只沿用当天缓存，随机兜底仅用于展示，绝不写入持久化
+   */
+  const load = useCallback(
+    async (options?: { silent?: boolean }) => {
       const todayKey = getTodayKey();
       // 优先从 store 读取，兼容旧 localStorage
       let savedDate = await store.get<string>("nexbox_today_popularity_date");
@@ -119,9 +120,14 @@ export function TodayPopularity() {
         savedValue = localStorage.getItem("nexbox_today_popularity_value");
       }
 
-      if (!cancelled && savedDate === todayKey && savedValue !== null && savedValue !== undefined) {
+      // 当天已有真实值先亮出来，避免每次聚焦都闪一下 “?”
+      if (
+        !options?.silent &&
+        savedDate === todayKey &&
+        savedValue !== null &&
+        savedValue !== undefined
+      ) {
         setValue(Number(savedValue));
-        generatedRef.current = true;
       }
 
       let count: number | null = null;
@@ -135,41 +141,56 @@ export function TodayPopularity() {
           body: JSON.stringify({ clientId }),
         });
       }
-      if (cancelled) return;
 
       if (count !== null) {
         setValue(count);
-        generatedRef.current = true;
         void persist(todayKey, count);
         return;
       }
 
-      // 服务不可用：沿用本机今天的值；没有就退回原来的随机数，避免卡片空着
+      // 服务不可用：沿用本机今天的真实值；没有就随机兜底，但不持久化
       if (savedDate === todayKey && savedValue !== null && savedValue !== undefined) {
         setValue(Number(savedValue));
         return;
       }
-      const fallback = Math.floor(Math.random() * 101);
-      setValue(fallback);
-      generatedRef.current = true;
-      void persist(todayKey, fallback);
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [persist]);
+      setValue((prev) => (prev === null ? Math.floor(Math.random() * 101) : prev));
+    },
+    [persist]
+  );
 
-  // 点击：刷新当前总人数（同一天不重复计数）
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  // 跨零点自动换日：桌面端常驻，第二天必须显示新一天的数
+  useEffect(() => {
+    let timer = 0;
+    const schedule = () => {
+      const now = new Date();
+      const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 5);
+      timer = window.setTimeout(() => {
+        void load({ silent: true });
+        schedule();
+      }, Math.max(1000, next.getTime() - now.getTime()));
+    };
+    schedule();
+    return () => window.clearTimeout(timer);
+  }, [load]);
+
+  // 窗口重新聚焦时轻量刷新：跨天会重新上报，当天只读总数不会重复计数
+  useEffect(() => {
+    const onFocus = () => {
+      void load({ silent: true });
+    };
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, [load]);
+
+  // 点击：刷新当前总人数（当天不重复计数，跨天会顺带上报本机）
   const refresh = useCallback(async () => {
-    const todayKey = getTodayKey();
-    const count = await fetchPopularity("/api/popularity");
-    if (count !== null) {
-      setValue(count);
-      generatedRef.current = true;
-      void persist(todayKey, count);
-    }
     animate();
-  }, [animate, persist]);
+    await load({ silent: true });
+  }, [animate, load]);
 
   const cardContent = (
     <VStack spacing={0} align="center">
