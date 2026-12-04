@@ -102,8 +102,11 @@ def china_today() -> str:
 
 
 def load_site_config() -> dict:
-    """反馈通知配置：只保留飞书群机器人 Webhook。"""
-    return {"feishu_webhook": os.environ.get("FATFISH_FEISHU_WEBHOOK", "").strip()}
+    """反馈通知配置：飞书群机器人 Webhook / Server酱微信推送，配置了哪个就走哪个。"""
+    return {
+        "feishu_webhook": os.environ.get("FATFISH_FEISHU_WEBHOOK", "").strip(),
+        "serverchan_key": os.environ.get("FATFISH_SERVERCHAN_KEY", "").strip(),
+    }
 
 
 def init_db(db_path: Path, legacy_ndjson: Path) -> None:
@@ -190,8 +193,23 @@ def post_json(url: str, payload: dict, timeout: float = 6.0) -> None:
         response.read()
 
 
+def post_form(url: str, payload: dict, timeout: float = 8.0) -> None:
+    data = urllib.parse.urlencode(payload).encode("utf-8")
+    request = urllib.request.Request(
+        url,
+        data=data,
+        headers={
+            "Content-Type": "application/x-www-form-urlencoded; charset=utf-8",
+            "User-Agent": "FatFishSite/1.0",
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        response.read()
+
+
 def notify_new_feedback(config: dict, record: dict) -> None:
-    """新反馈通知：只走飞书群机器人 Webhook；未配置时仅记录日志。"""
+    """新反馈通知：Server酱微信推送 / 飞书群机器人，配置了哪个就走哪个。"""
     summary = (
         f"新反馈 {record['id']}（{record['type']}）\n"
         f"标题：{record['title']}\n"
@@ -199,19 +217,35 @@ def notify_new_feedback(config: dict, record: dict) -> None:
         f"联系方式：{record['contact'] or '未填写'}\n"
         f"内容：{record['content'][:300]}"
     )
+    delivered = False
 
-    if not config["feishu_webhook"]:
-        print(f"反馈 {record['id']} 未配置飞书 Webhook，跳过通知", flush=True)
-        return
+    if config["serverchan_key"]:
+        try:
+            post_form(
+                f"https://sctapi.ftqq.com/{config['serverchan_key']}.send",
+                {
+                    "title": f"小肥鱼反馈：{record['title']}",
+                    "desp": summary.replace("\n", "\n\n"),
+                },
+            )
+            delivered = True
+            print(f"反馈 {record['id']} 微信推送已发送", flush=True)
+        except Exception as exc:  # noqa: BLE001
+            print(f"反馈 {record['id']} 微信推送失败: {exc}", flush=True)
 
-    try:
-        post_json(
-            config["feishu_webhook"],
-            {"msg_type": "text", "content": {"text": summary}},
-        )
-        print(f"反馈 {record['id']} 飞书通知已发送", flush=True)
-    except Exception as exc:  # noqa: BLE001
-        print(f"反馈 {record['id']} 飞书通知失败: {exc}", flush=True)
+    if config["feishu_webhook"]:
+        try:
+            post_json(
+                config["feishu_webhook"],
+                {"msg_type": "text", "content": {"text": summary}},
+            )
+            delivered = True
+            print(f"反馈 {record['id']} 飞书通知已发送", flush=True)
+        except Exception as exc:  # noqa: BLE001
+            print(f"反馈 {record['id']} 飞书通知失败: {exc}", flush=True)
+
+    if not delivered:
+        print(f"反馈 {record['id']} 未配置通知渠道，跳过通知", flush=True)
 
 
 class SiteHandler(BaseHTTPRequestHandler):
@@ -792,7 +826,12 @@ def main() -> None:
     print(f"FatFishTank site running at http://{args.host}:{args.port}", flush=True)
     print(f"static root: {site_root.resolve()}", flush=True)
     print(f"feedback database: {server.db_path}", flush=True)
-    print(f"飞书反馈通知: {'已配置' if site_config['feishu_webhook'] else '未配置'}", flush=True)
+    channels = []
+    if site_config["serverchan_key"]:
+        channels.append("微信推送")
+    if site_config["feishu_webhook"]:
+        channels.append("飞书")
+    print(f"反馈通知渠道: {' / '.join(channels) or '未配置'}", flush=True)
 
     try:
         server.serve_forever()
