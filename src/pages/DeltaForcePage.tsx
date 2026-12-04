@@ -70,8 +70,8 @@ interface LoadoutsResponse {
 }
 
 // ── API ──
-// 数据接口默认指向项目当前使用的数据服务，可用 VITE_DF_API_BASE 覆盖
-const API_BASE = import.meta.env.VITE_DF_API_BASE ?? "https://df.nexbox.top";
+// 数据接口默认走小肥鱼自建服务，可用 VITE_DF_API_BASE 覆盖
+const API_BASE = import.meta.env.VITE_DF_API_BASE ?? "https://www.muyaa.top";
 
 async function apiGet<T>(path: string): Promise<T> {
   if (!API_BASE) {

@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>改枪码管理后台 · 小肥鱼</title>
+<style>
+  :root { --accent: #3b82f6; --line: rgba(0,0,0,.08); --muted: #6b7280; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif; background: #f6f7fb; color: #111827; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 24px; }
+  .bar { display: flex; gap: 8px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
+  .bar h1 { font-size: 18px; margin: 0 12px 0 0; }
+  .bar .spacer { flex: 1; }
+  button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--line); background: #fff; padding: 7px 14px; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.danger { color: #dc2626; }
+  button.ok { color: #059669; }
+  input { font: inherit; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line); background: #fff; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 10px 12px; text-align: left; font-size: 13px; border-bottom: 1px solid var(--line); }
+  th { font-size: 11px; letter-spacing: .08em; color: var(--muted); text-transform: uppercase; background: #fafbff; }
+  tr:hover td { background: #f8faff; }
+  .code { font-family: ui-monospace, Consolas, monospace; font-size: 12px; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+  .pending { background: #fff7e6; color: #b45309; }
+  .approved { background: #ecfdf5; color: #047857; }
+  .rejected { background: #fef2f2; color: #b91c1c; }
+  .reported { background: #fef2f2; color: #b91c1c; margin-left: 6px; }
+  .center { max-width: 380px; margin: 12vh auto; }
+  .center h2 { margin: 0 0 6px; font-size: 18px; }
+  .center p { color: var(--muted); font-size: 13px; margin: 0 0 18px; }
+  .center label { display: block; font-size: 12px; color: var(--muted); margin: 12px 0 6px; }
+  .center input { width: 100%; }
+  .center button { width: 100%; margin-top: 18px; }
+  .err { color: #dc2626; font-size: 13px; min-height: 18px; margin-top: 10px; }
+  .empty { padding: 40px; text-align: center; color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap" id="app" hidden>
+  <div class="bar">
+    <h1>改枪码管理</h1>
+    <button data-filter="all" class="primary">全部</button>
+    <button data-filter="pending">待审核</button>
+    <button data-filter="approved">已通过</button>
+    <button data-filter="rejected">已拒绝</button>
+    <span class="spacer"></span>
+    <span id="who" style="font-size:12px;color:var(--muted)"></span>
+    <button id="logout">退出登录</button>
+  </div>
+  <div class="card">
+    <table>
+      <thead><tr><th>ID</th><th>武器</th><th>分类</th><th>改枪码</th><th>上传者</th><th>点赞</th><th>费用</th><th>状态</th><th>操作</th></tr></thead>
+      <tbody id="rows"><tr><td colspan="9" class="empty">加载中…</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="wrap center" id="login">
+  <h2>管理后台</h2>
+  <p>请输入管理员账号以管理改枪码</p>
+  <label>用户名</label>
+  <input id="user" autocomplete="username" placeholder="admin" />
+  <label>密码</label>
+  <input id="pass" type="password" autocomplete="current-password" placeholder="密码" />
+  <button class="primary" id="doLogin">登录</button>
+  <div class="err" id="loginErr"></div>
+</div>
+
+<script>
+const TOKEN_KEY = "fatfish_df_admin_token";
+const state = { token: localStorage.getItem(TOKEN_KEY) || "", filter: "all" };
+
+const loginBox = document.getElementById("login");
+const appBox = document.getElementById("app");
+const rowsBox = document.getElementById("rows");
+const errBox = document.getElementById("loginErr");
+
+function esc(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+}
+
+async function api(path, options = {}) {
+  const headers = Object.assign({}, options.headers || {});
+  if (state.token) headers.Authorization = "Bearer " + state.token;
+  if (options.body) headers["Content-Type"] = "application/json";
+  const res = await fetch(path, Object.assign({}, options, { headers }));
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
+  return data;
+}
+
+function showLogin() {
+  loginBox.hidden = false;
+  appBox.hidden = true;
+}
+
+function showApp() {
+  loginBox.hidden = true;
+  appBox.hidden = false;
+}
+
+async function loadRows() {
+  rowsBox.innerHTML = '<tr><td colspan="9" class="empty">加载中…</td></tr>';
+  try {
+    const data = await api("/api/admin/loadouts?status=" + encodeURIComponent(state.filter));
+    const list = data.data || [];
+    if (!list.length) {
+      rowsBox.innerHTML = '<tr><td colspan="9" class="empty">暂无记录</td></tr>';
+      return;
+    }
+    rowsBox.innerHTML = list.map((item) => `
+      <tr>
+        <td>${item.id}</td>
+        <td>${esc(item.weapon_name)}</td>
+        <td>${esc(item.category_name)}</td>
+        <td class="code" title="${esc(item.code)}">${esc(item.code)}</td>
+        <td>${esc(item.author)}</td>
+        <td>${item.likes}</td>
+        <td>${item.cost}</td>
+        <td><span class="badge ${item.status}">${item.status}</span>${item.reported ? '<span class="badge reported">被举报</span>' : ""}</td>
+        <td>
+          <button class="ok" data-action="approve" data-id="${item.id}">通过</button>
+          <button data-action="reject" data-id="${item.id}">拒绝</button>
+          <button data-action="edit" data-id="${item.id}">编辑</button>
+          ${item.reported ? `<button data-action="clear-report" data-id="${item.id}">清举报</button>` : ""}
+          <button class="danger" data-action="delete" data-id="${item.id}">删除</button>
+        </td>
+      </tr>`).join("");
+  } catch (error) {
+    if (String(error.message).includes("登录")) {
+      localStorage.removeItem(TOKEN_KEY);
+      state.token = "";
+      showLogin();
+      return;
+    }
+    rowsBox.innerHTML = '<tr><td colspan="9" class="empty">' + esc(error.message) + "</td></tr>";
+  }
+}
+
+document.getElementById("doLogin").onclick = async () => {
+  errBox.textContent = "";
+  try {
+    const result = await api("/api/admin/login", {
+      method: "POST",
+      body: JSON.stringify({
+        username: document.getElementById("user").value.trim(),
+        password: document.getElementById("pass").value,
+      }),
+    });
+    state.token = result.token;
+    localStorage.setItem(TOKEN_KEY, result.token);
+    document.getElementById("who").textContent = "当前管理员：" + result.username;
+    showApp();
+    await loadRows();
+  } catch (error) {
+    errBox.textContent = error.message;
+  }
+};
+
+document.getElementById("logout").onclick = () => {
+  localStorage.removeItem(TOKEN_KEY);
+  state.token = "";
+  showLogin();
+};
+
+document.querySelectorAll("[data-filter]").forEach((button) => {
+  button.onclick = () => {
+    document.querySelectorAll("[data-filter]").forEach((item) => item.classList.remove("primary"));
+    button.classList.add("primary");
+    state.filter = button.dataset.filter;
+    void loadRows();
+  };
+});
+
+rowsBox.addEventListener("click", async (event) => {
+  const target = event.target.closest("button[data-action]");
+  if (!target) return;
+  const id = Number(target.dataset.id);
+  const action = target.dataset.action;
+  if (action === "edit") {
+    const code = prompt("修改改枪码（留空保持不变）");
+    if (code === null) return;
+    const cost = prompt("修改费用（留空保持不变）");
+    const body = {};
+    if (code.trim()) body.code = code.trim();
+    if (cost !== null && cost.trim()) body.cost = Number(cost.trim()) || 0;
+    if (!Object.keys(body).length) return;
+    try {
+      await api("/api/admin/loadouts/" + id, { method: "PATCH", body: JSON.stringify(body) });
+      await loadRows();
+    } catch (error) {
+      alert(error.message);
+    }
+    return;
+  }
+  if (action === "delete" && !confirm("确定删除这条改枪码？")) return;
+  try {
+    await api("/api/admin/loadouts/" + id + "/" + action, { method: "POST" });
+    await loadRows();
+  } catch (error) {
+    alert(error.message);
+  }
+});
+
+(async () => {
+  if (!state.token) return showLogin();
+  showApp();
+  await loadRows();
+})();
+</script>
+</body>
+</html>

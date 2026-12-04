@@ -10,6 +10,7 @@ import { callPetManagement } from "@/lib/pet/management";
 import { savePetHiddenPreference } from "@/lib/pet/runtime-config";
 import { getPetRuntimeStatus } from "@/lib/pet/runtime";
 import { useThemeColor } from "@/contexts/theme-color-context";
+import { hexToRgba } from "@/lib/color-utils";
 
 interface PetMenuItem {
   action: string;
@@ -35,23 +36,15 @@ export function PetMenuPage() {
   const { t } = useTranslation();
   const { colorMode } = useColorMode();
   const { getActiveColor } = useThemeColor();
-  // 菜单配色跟随主题色：以主色为底混入中性色，保证在亮/暗背景下都能读
+  // 菜单跟随主题色，同时保留透明：中性底半透明 + 主题色叠层
   const accent = getActiveColor();
-  const mixWith = (base: string, target: string, ratio: number) => {
-    const parse = (hex: string) => {
-      const value = hex.replace("#", "");
-      return [0, 2, 4].map((offset) => parseInt(value.slice(offset, offset + 2), 16) || 0);
-    };
-    const [r1, g1, b1] = parse(base);
-    const [r2, g2, b2] = parse(target);
-    const blend = (a: number, b: number) => Math.round(a + (b - a) * ratio);
-    return `rgb(${blend(r1, r2)}, ${blend(g1, g2)}, ${blend(b1, b2)})`;
-  };
-  const neutral = colorMode === "dark" ? "#1a1a1a" : "#ffffff";
-  const menuBg = mixWith(neutral, accent, colorMode === "dark" ? 0.22 : 0.12);
-  const borderColor = mixWith(neutral, accent, 0.45);
+  const isDark = colorMode === "dark";
+  const neutralRgb = isDark ? "26, 26, 26" : "255, 255, 255";
+  const menuBg = `rgba(${neutralRgb}, 0.78)`;
+  const menuTint = `linear-gradient(${hexToRgba(accent, 0.16)}, ${hexToRgba(accent, 0.16)})`;
+  const borderColor = hexToRgba(accent, 0.45);
   const textColor = useColorModeValue("gray.800", "gray.100");
-  const hoverBg = mixWith(neutral, accent, 0.24);
+  const hoverBg = hexToRgba(accent, 0.22);
   const island = useDynamicIsland("settings");
   const [busy, setBusy] = useState(false);
   const [chatAvailable, setChatAvailable] = useState(false);
@@ -203,6 +196,8 @@ export function PetMenuPage() {
         w="196px"
         p={1}
         bg={menuBg}
+        bgImage={menuTint}
+        backdropFilter="blur(18px)"
         borderWidth="1px"
         borderColor={borderColor}
         borderRadius="2xl"

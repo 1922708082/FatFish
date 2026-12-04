@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import csv
 import hashlib
+import hmac
 import io
 import json
 import os
@@ -115,6 +116,10 @@ def load_site_config() -> dict:
         "gitee_oauth_client_secret": os.environ.get("FATFISH_GITEE_OAUTH_SECRET", "").strip(),
         "gitcode_oauth_client_id": os.environ.get("FATFISH_GITCODE_OAUTH_ID", "").strip(),
         "gitcode_oauth_client_secret": os.environ.get("FATFISH_GITCODE_OAUTH_SECRET", "").strip(),
+        # 三角洲改枪码自建服务：管理端账号与签名密钥（未配置密码时管理端不可登录）
+        "df_admin_user": os.environ.get("FATFISH_DF_ADMIN_USER", "admin").strip() or "admin",
+        "df_admin_password": os.environ.get("FATFISH_DF_ADMIN_PASSWORD", "").strip(),
+        "df_secret": os.environ.get("FATFISH_DF_SECRET", "").strip(),
     }
 
 
@@ -195,6 +200,61 @@ def init_db(db_path: Path, legacy_ndjson: Path) -> None:
         conn.close()
 
 
+def init_loadouts_db(db_path: Path) -> None:
+    """三角洲改枪码自建库：分类 / 武器 / 改枪码（审核制）。"""
+    conn = sqlite3.connect(str(db_path), timeout=10)
+    try:
+        conn.executescript(
+            """
+            CREATE TABLE IF NOT EXISTS df_categories (
+                id INTEGER PRIMARY KEY,
+                name TEXT NOT NULL,
+                icon TEXT NOT NULL DEFAULT '',
+                sort_order INTEGER NOT NULL DEFAULT 0
+            );
+            CREATE TABLE IF NOT EXISTS df_weapons (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                category_id INTEGER NOT NULL,
+                weapon_name TEXT NOT NULL,
+                UNIQUE(category_id, weapon_name)
+            );
+            CREATE TABLE IF NOT EXISTS df_loadouts (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                category_id INTEGER NOT NULL,
+                weapon_name TEXT NOT NULL,
+                code TEXT NOT NULL,
+                description TEXT NOT NULL DEFAULT '',
+                cost INTEGER NOT NULL DEFAULT 0,
+                author TEXT NOT NULL DEFAULT '',
+                likes INTEGER NOT NULL DEFAULT 0,
+                status TEXT NOT NULL DEFAULT 'pending',
+                created_at TEXT NOT NULL,
+                reported INTEGER NOT NULL DEFAULT 0,
+                report_count INTEGER NOT NULL DEFAULT 0,
+                ip TEXT NOT NULL DEFAULT ''
+            );
+            CREATE INDEX IF NOT EXISTS idx_df_loadouts_status ON df_loadouts(status);
+            CREATE INDEX IF NOT EXISTS idx_df_loadouts_category ON df_loadouts(category_id);
+            """
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def loadouts_seed_default() -> list[tuple[int, str, str]]:
+    """上游分类的快照；首次启动且没有分类时用它兜底，避免页面空白。"""
+    return [
+        (1, "步枪", ""),
+        (2, "冲锋枪", ""),
+        (3, "狙击步枪", ""),
+        (4, "轻机枪", ""),
+        (5, "霰弹枪", ""),
+        (6, "手枪", ""),
+        (7, "特殊", ""),
+    ]
+
+
 def post_json(url: str, payload: dict, timeout: float = 6.0) -> None:
     data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
     request = urllib.request.Request(
@@ -253,6 +313,8 @@ def notify_new_feedback(config: dict, record: dict) -> None:
 class SiteHandler(BaseHTTPRequestHandler):
     server_version = "FatFishSite/1.1"
     protocol_version = "HTTP/1.1"
+    # 改枪码上传限流：每个 IP 每小时最多 10 条
+    df_upload_buckets: dict[str, list[float]] = {}
 
     # ---------- 基础响应 ----------
     def send_json(self, status: int, payload: dict, extra_headers: dict | None = None) -> None:
@@ -334,7 +396,7 @@ class SiteHandler(BaseHTTPRequestHandler):
             if method not in ("GET", "HEAD"):
                 self.send_api_error(405, "仅支持 GET")
                 return
-            self.send_json(200, {"ok": True, "service": "fatfish-site", "version": "0.3.3"})
+            self.send_json(200, {"ok": True, "service": "fatfish-site", "version": "0.3.4"})
             return
 
         if path == "/api/feedback":
@@ -419,6 +481,10 @@ class SiteHandler(BaseHTTPRequestHandler):
                 self.send_api_error(405, "仅支持 POST")
                 return
             self.handle_popularity_visit()
+            return
+
+        if path.startswith("/api/categories") or path.startswith("/api/weapons") or path.startswith("/api/loadouts") or path.startswith("/api/admin"):
+            self.handle_df_routes(path, method)
             return
 
         if method not in ("GET", "HEAD"):
@@ -704,7 +770,536 @@ class SiteHandler(BaseHTTPRequestHandler):
                 self.save_popularity(data)
         self.send_json(200, {"ok": True, "data": {"date": data["date"], "count": data["count"]}})
 
-    # ---------- 反馈 API ----------
+    # ---------- 三角洲改枪码（自建服务，兼容上游接口） ----------
+    def df_headers(self) -> dict:
+        # 客户端是 Tauri WebView（跨源），与上游一致放开 CORS
+        return {"Access-Control-Allow-Origin": "*"}
+
+    def df_connect(self):
+        return closing(sqlite3.connect(str(self.server.df_db_path), timeout=10))
+
+    def df_token_secret(self) -> bytes:
+        secret = (
+            self.server.site_config.get("df_secret")
+            or self.server.site_config.get("df_admin_password")
+            or "fatfish-df"
+        )
+        return ("df:" + secret).encode("utf-8")
+
+    def issue_df_token(self) -> str:
+        expires = int(time.time()) + 12 * 3600
+        signature = hmac.new(
+            self.df_token_secret(), str(expires).encode("utf-8"), hashlib.sha256
+        ).hexdigest()
+        return f"{expires}.{signature}"
+
+    def require_df_admin(self) -> bool:
+        header = self.headers.get("Authorization", "")
+        token = header[7:].strip() if header.lower().startswith("bearer ") else ""
+        if "." not in token:
+            self.send_json(401, {"ok": False, "error": "未登录"}, self.df_headers())
+            return False
+        expires_text, signature = token.split(".", 1)
+        expected = hmac.new(
+            self.df_token_secret(), expires_text.encode("utf-8"), hashlib.sha256
+        ).hexdigest()
+        if not hmac.compare_digest(signature, expected):
+            self.send_json(401, {"ok": False, "error": "登录已失效"}, self.df_headers())
+            return False
+        try:
+            expires = int(expires_text)
+        except ValueError:
+            expires = 0
+        if expires < int(time.time()):
+            self.send_json(401, {"ok": False, "error": "登录已过期"}, self.df_headers())
+            return False
+        return True
+
+    def handle_df_routes(self, path: str, method: str) -> None:
+        if method == "OPTIONS":
+            self.send_response(204)
+            for key, value in self.df_headers().items():
+                self.send_header(key, value)
+            self.send_header("Access-Control-Allow-Methods", "GET,HEAD,POST,PATCH,DELETE,OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", "content-type,authorization")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+
+        if path == "/api/categories":
+            if method not in ("GET", "HEAD"):
+                self.send_api_error(405, "仅支持 GET")
+                return
+            self.df_categories()
+            return
+
+        if path.startswith("/api/weapons/"):
+            if method not in ("GET", "HEAD"):
+                self.send_api_error(405, "仅支持 GET")
+                return
+            raw = path[len("/api/weapons/"):].strip("/")
+            try:
+                category_id = int(raw)
+            except ValueError:
+                self.send_json(400, {"error": "分类无效"}, self.df_headers())
+                return
+            self.df_weapons(category_id)
+            return
+
+        if path == "/api/loadouts":
+            if method == "GET":
+                self.df_list_loadouts()
+            elif method == "POST":
+                self.df_create_loadout()
+            else:
+                self.send_api_error(405, "仅支持 GET/POST")
+            return
+
+        if path.startswith("/api/loadouts/"):
+            parts = [item for item in path[len("/api/loadouts/"):].split("/") if item]
+            if len(parts) != 2 or method != "POST":
+                self.send_api_error(405, "仅支持 POST")
+                return
+            try:
+                loadout_id = int(parts[0])
+            except ValueError:
+                self.send_json(400, {"error": "编号无效"}, self.df_headers())
+                return
+            action = parts[1]
+            if action == "like":
+                self.df_like(loadout_id)
+            elif action == "report":
+                self.df_report(loadout_id)
+            else:
+                self.send_api_error(404, "接口不存在")
+            return
+
+        if path == "/api/admin/login":
+            if method != "POST":
+                self.send_api_error(405, "仅支持 POST")
+                return
+            self.df_admin_login()
+            return
+
+        if path == "/api/admin/seed":
+            if method != "POST":
+                self.send_api_error(405, "仅支持 POST")
+                return
+            if not self.require_df_admin():
+                return
+            self.df_admin_seed()
+            return
+
+        if path == "/api/admin/loadouts":
+            if method not in ("GET", "HEAD"):
+                self.send_api_error(405, "仅支持 GET")
+                return
+            if not self.require_df_admin():
+                return
+            self.df_admin_list()
+            return
+
+        if path.startswith("/api/admin/loadouts/"):
+            if not self.require_df_admin():
+                return
+            parts = [item for item in path[len("/api/admin/loadouts/"):].split("/") if item]
+            if not parts:
+                self.send_api_error(404, "接口不存在")
+                return
+            try:
+                loadout_id = int(parts[0])
+            except ValueError:
+                self.send_json(400, {"error": "编号无效"}, self.df_headers())
+                return
+            if method == "PATCH" and len(parts) == 1:
+                self.df_admin_edit(loadout_id)
+                return
+            if method == "POST" and len(parts) == 2:
+                self.df_admin_action(loadout_id, parts[1])
+                return
+            self.send_api_error(405, "不支持的方法")
+            return
+
+        self.send_api_error(404, "接口不存在")
+
+    def df_categories(self) -> None:
+        with self.df_connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT c.id, c.name, c.icon, c.sort_order,
+                       (SELECT COUNT(*) FROM df_loadouts l
+                         WHERE l.category_id = c.id AND l.status = 'approved') AS loadout_count
+                FROM df_categories c ORDER BY c.sort_order, c.id
+                """
+            ).fetchall()
+        payload = [
+            {"id": row[0], "name": row[1], "icon": row[2], "sort_order": row[3], "loadout_count": row[4]}
+            for row in rows
+        ]
+        self.send_json(200, payload, self.df_headers())
+
+    def df_weapons(self, category_id: int) -> None:
+        with self.df_connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT weapon_name, COUNT(*) FROM df_loadouts
+                WHERE category_id = ? AND status = 'approved'
+                GROUP BY weapon_name ORDER BY COUNT(*) DESC, weapon_name
+                """,
+                (category_id,),
+            ).fetchall()
+        self.send_json(
+            200,
+            [{"weapon_name": row[0], "count": row[1]} for row in rows],
+            self.df_headers(),
+        )
+
+    def df_list_loadouts(self) -> None:
+        query = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+        try:
+            page = max(1, int(query.get("page", ["1"])[0]))
+        except ValueError:
+            page = 1
+        try:
+            page_size = min(100, max(1, int(query.get("pageSize", ["24"])[0])))
+        except ValueError:
+            page_size = 24
+
+        conditions = ["l.status = 'approved'"]
+        params: list[object] = []
+        category = query.get("category_id", [""])[0]
+        if category and category != "all":
+            try:
+                conditions.append("l.category_id = ?")
+                params.append(int(category))
+            except ValueError:
+                pass
+        weapon = query.get("weapon_name", [""])[0].strip()
+        if weapon:
+            conditions.append("l.weapon_name = ?")
+            params.append(weapon)
+        keyword = query.get("search", [""])[0].strip()
+        if keyword:
+            like = f"%{keyword}%"
+            conditions.append("(l.weapon_name LIKE ? OR l.code LIKE ? OR l.author LIKE ?)")
+            params.extend([like, like, like])
+
+        where = " AND ".join(conditions)
+        with self.df_connect() as conn:
+            total = conn.execute(
+                f"SELECT COUNT(*) FROM df_loadouts l WHERE {where}", params
+            ).fetchone()[0]
+            rows = conn.execute(
+                f"""
+                SELECT l.id, l.category_id, l.weapon_name, l.code, l.description, l.cost,
+                       l.author, l.likes, l.status, l.created_at, c.name
+                FROM df_loadouts l LEFT JOIN df_categories c ON c.id = l.category_id
+                WHERE {where}
+                ORDER BY l.likes DESC, l.id DESC
+                LIMIT ? OFFSET ?
+                """,
+                params + [page_size, (page - 1) * page_size],
+            ).fetchall()
+
+        data = [
+            {
+                "id": row[0],
+                "category_id": row[1],
+                "weapon_name": row[2],
+                "code": row[3],
+                "description": row[4],
+                "cost": row[5],
+                "author": row[6],
+                "likes": row[7],
+                "status": row[8],
+                "created_at": row[9],
+                "category_name": row[10] or "",
+            }
+            for row in rows
+        ]
+        total_pages = max(1, (total + page_size - 1) // page_size)
+        self.send_json(
+            200,
+            {"data": data, "total": total, "page": page, "totalPages": total_pages},
+            self.df_headers(),
+        )
+
+    def df_create_loadout(self) -> None:
+        payload = self.read_json_body(16 * 1024)
+        if payload is None:
+            return
+
+        ip = self.client_ip()
+        if self.df_upload_limited(ip):
+            self.send_json(429, {"error": "提交过于频繁，请稍后再试"}, self.df_headers())
+            return
+
+        try:
+            category_id = int(payload.get("category_id") or 0)
+        except (TypeError, ValueError):
+            category_id = 0
+        weapon_name = str(payload.get("weapon_name") or "").strip()[:40]
+        code = str(payload.get("code") or "").strip()[:500]
+        description = str(payload.get("description") or "").strip()[:500]
+        author = str(payload.get("author") or "").strip()[:40] or "匿名"
+        try:
+            cost = max(0, int(payload.get("cost") or 0))
+        except (TypeError, ValueError):
+            cost = 0
+
+        if not category_id or not weapon_name or not code:
+            self.send_json(
+                400, {"error": "请填写必填字段（分类、武器名称、改枪码）"}, self.df_headers()
+            )
+            return
+
+        with self.df_connect() as conn:
+            exists = conn.execute(
+                "SELECT 1 FROM df_categories WHERE id = ?", (category_id,)
+            ).fetchone()
+            if not exists:
+                self.send_json(400, {"error": "分类不存在"}, self.df_headers())
+                return
+            cursor = conn.execute(
+                """
+                INSERT INTO df_loadouts
+                (category_id, weapon_name, code, description, cost, author, likes, status, created_at, ip)
+                VALUES (?, ?, ?, ?, ?, ?, 0, 'pending', ?, ?)
+                """,
+                (category_id, weapon_name, code, description, cost, author, utc_now_iso(), ip),
+            )
+            conn.commit()
+            loadout_id = cursor.lastrowid
+
+        self.df_upload_buckets.setdefault(ip, []).append(time.time())
+        self.send_json(200, {"id": loadout_id, "likes": 0}, self.df_headers())
+
+    def df_upload_limited(self, ip: str) -> bool:
+        window = 3600.0
+        limit = 10
+        now = time.time()
+        with rate_lock:
+            bucket = [stamp for stamp in self.df_upload_buckets.get(ip, []) if now - stamp < window]
+            self.df_upload_buckets[ip] = bucket
+            return len(bucket) >= limit
+
+    def df_like(self, loadout_id: int) -> None:
+        with self.df_connect() as conn:
+            conn.execute(
+                "UPDATE df_loadouts SET likes = likes + 1 WHERE id = ? AND status = 'approved'",
+                (loadout_id,),
+            )
+            conn.commit()
+            row = conn.execute("SELECT likes FROM df_loadouts WHERE id = ?", (loadout_id,)).fetchone()
+        if not row:
+            self.send_json(404, {"error": "改枪码不存在"}, self.df_headers())
+            return
+        self.send_json(200, {"id": loadout_id, "likes": row[0]}, self.df_headers())
+
+    def df_report(self, loadout_id: int) -> None:
+        with self.df_connect() as conn:
+            conn.execute(
+                "UPDATE df_loadouts SET reported = 1, report_count = report_count + 1 WHERE id = ?",
+                (loadout_id,),
+            )
+            conn.commit()
+        self.send_json(200, {"ok": True}, self.df_headers())
+
+    def df_admin_login(self) -> None:
+        config = self.server.site_config
+        password = config.get("df_admin_password", "")
+        if not password:
+            self.send_json(503, {"error": "服务端未配置管理密码"}, self.df_headers())
+            return
+        payload = self.read_json_body(4096)
+        if payload is None:
+            return
+        username = str(payload.get("username") or "").strip()
+        provided = str(payload.get("password") or "")
+        if username != config.get("df_admin_user", "admin") or not hmac.compare_digest(provided, password):
+            self.send_json(401, {"error": "账号或密码错误"}, self.df_headers())
+            return
+        self.send_json(
+            200,
+            {"token": self.issue_df_token(), "username": username, "expiresIn": 12 * 3600},
+            self.df_headers(),
+        )
+
+    def df_admin_list(self) -> None:
+        query = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+        status = query.get("status", ["all"])[0]
+        conditions = []
+        params: list[object] = []
+        if status in ("pending", "approved", "rejected"):
+            conditions.append("l.status = ?")
+            params.append(status)
+        where = ("WHERE " + " AND ".join(conditions)) if conditions else ""
+        with self.df_connect() as conn:
+            rows = conn.execute(
+                f"""
+                SELECT l.id, l.category_id, l.weapon_name, l.code, l.description, l.cost,
+                       l.author, l.likes, l.status, l.created_at, l.reported, l.report_count, c.name
+                FROM df_loadouts l LEFT JOIN df_categories c ON c.id = l.category_id
+                {where}
+                ORDER BY CASE l.status WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 ELSE 2 END,
+                         l.id DESC
+                LIMIT 500
+                """,
+                params,
+            ).fetchall()
+        data = [
+            {
+                "id": row[0],
+                "category_id": row[1],
+                "weapon_name": row[2],
+                "code": row[3],
+                "description": row[4],
+                "cost": row[5],
+                "author": row[6],
+                "likes": row[7],
+                "status": row[8],
+                "created_at": row[9],
+                "reported": row[10],
+                "report_count": row[11],
+                "category_name": row[12] or "",
+            }
+            for row in rows
+        ]
+        self.send_json(200, {"data": data}, self.df_headers())
+
+    def df_admin_action(self, loadout_id: int, action: str) -> None:
+        with self.df_connect() as conn:
+            if action == "approve":
+                conn.execute("UPDATE df_loadouts SET status = 'approved' WHERE id = ?", (loadout_id,))
+            elif action == "reject":
+                conn.execute("UPDATE df_loadouts SET status = 'rejected' WHERE id = ?", (loadout_id,))
+            elif action == "delete":
+                conn.execute("DELETE FROM df_loadouts WHERE id = ?", (loadout_id,))
+            elif action == "clear-report":
+                conn.execute(
+                    "UPDATE df_loadouts SET reported = 0, report_count = 0 WHERE id = ?",
+                    (loadout_id,),
+                )
+            else:
+                self.send_json(404, {"error": "操作不存在"}, self.df_headers())
+                return
+            conn.commit()
+        self.send_json(200, {"ok": True}, self.df_headers())
+
+    def df_admin_edit(self, loadout_id: int) -> None:
+        payload = self.read_json_body(16 * 1024)
+        if payload is None:
+            return
+        fields = []
+        params: list[object] = []
+        for key, limit in (("weapon_name", 40), ("code", 500), ("description", 500), ("author", 40)):
+            if key in payload:
+                fields.append(f"{key} = ?")
+                params.append(str(payload.get(key) or "").strip()[:limit])
+        if "cost" in payload:
+            try:
+                cost = max(0, int(payload.get("cost") or 0))
+            except (TypeError, ValueError):
+                cost = 0
+            fields.append("cost = ?")
+            params.append(cost)
+        if not fields:
+            self.send_json(400, {"error": "没有可更新的字段"}, self.df_headers())
+            return
+        params.append(loadout_id)
+        with self.df_connect() as conn:
+            conn.execute(f"UPDATE df_loadouts SET {', '.join(fields)} WHERE id = ?", params)
+            conn.commit()
+        self.send_json(200, {"ok": True}, self.df_headers())
+
+    def df_admin_seed(self) -> None:
+        """从上游 df.nexbox.top 拉一次分类 / 武器 / 已通过改枪码，便于迁移历史数据。"""
+        base = "https://df.nexbox.top"
+        imported = {"categories": 0, "weapons": 0, "loadouts": 0}
+        try:
+            with urllib.request.urlopen(f"{base}/api/categories", timeout=15) as response:
+                categories = json.loads(response.read().decode("utf-8"))
+        except Exception as exc:  # noqa: BLE001
+            self.send_json(502, {"error": f"拉取上游分类失败: {exc}"}, self.df_headers())
+            return
+
+        with self.df_connect() as conn:
+            for index, item in enumerate(categories if isinstance(categories, list) else []):
+                try:
+                    category_id = int(item.get("id"))
+                except (TypeError, ValueError):
+                    continue
+                conn.execute(
+                    "INSERT OR REPLACE INTO df_categories (id, name, icon, sort_order) VALUES (?, ?, ?, ?)",
+                    (category_id, str(item.get("name") or ""), str(item.get("icon") or ""), index),
+                )
+                imported["categories"] += 1
+            conn.commit()
+
+            for category_id in [row[0] for row in conn.execute("SELECT id FROM df_categories")]:
+                try:
+                    with urllib.request.urlopen(f"{base}/api/weapons/{category_id}", timeout=15) as response:
+                        weapons = json.loads(response.read().decode("utf-8"))
+                except Exception:  # noqa: BLE001
+                    continue
+                for item in weapons if isinstance(weapons, list) else []:
+                    name = str(item.get("weapon_name") or "").strip()
+                    if not name:
+                        continue
+                    try:
+                        conn.execute(
+                            "INSERT OR IGNORE INTO df_weapons (category_id, weapon_name) VALUES (?, ?)",
+                            (category_id, name),
+                        )
+                        imported["weapons"] += 1
+                    except sqlite3.Error:
+                        pass
+            conn.commit()
+
+            page = 1
+            while page <= 20:
+                try:
+                    url = f"{base}/api/loadouts?page={page}&pageSize=100"
+                    with urllib.request.urlopen(url, timeout=20) as response:
+                        body = json.loads(response.read().decode("utf-8"))
+                except Exception:  # noqa: BLE001
+                    break
+                rows = body.get("data") if isinstance(body, dict) else None
+                if not rows:
+                    break
+                for item in rows:
+                    try:
+                        conn.execute(
+                            """
+                            INSERT INTO df_loadouts
+                            (category_id, weapon_name, code, description, cost, author, likes,
+                             status, created_at, reported, report_count)
+                            VALUES (?, ?, ?, ?, ?, ?, ?, 'approved', ?, ?, 0)
+                            """,
+                            (
+                                int(item.get("category_id") or 0),
+                                str(item.get("weapon_name") or ""),
+                                str(item.get("code") or ""),
+                                str(item.get("description") or ""),
+                                int(item.get("cost") or 0),
+                                str(item.get("author") or ""),
+                                int(item.get("likes") or 0),
+                                str(item.get("created_at") or utc_now_iso()),
+                                1 if item.get("reported") else 0,
+                            ),
+                        )
+                        imported["loadouts"] += 1
+                    except (sqlite3.Error, TypeError, ValueError):
+                        continue
+                conn.commit()
+                total_pages = int(body.get("totalPages") or 1)
+                if page >= total_pages:
+                    break
+                page += 1
+
+        self.send_json(200, {"ok": True, "imported": imported}, self.df_headers())
+
+
     def handle_feedback(self) -> None:
         ip = self.client_ip()
 
@@ -913,7 +1508,27 @@ class SiteServer(ThreadingHTTPServer):
         self.site_root = site_root.resolve()
         self.data_dir = data_dir.resolve()
         self.db_path = self.data_dir / "feedback.db"
+        self.df_db_path = self.data_dir / "loadouts.db"
+        init_loadouts_db(self.df_db_path)
+        self.seed_loadouts_categories()
         self.site_config = site_config
+
+    def seed_loadouts_categories(self) -> None:
+        """首次启动时写入内置分类，保证前端不空白。"""
+        try:
+            with closing(sqlite3.connect(str(self.df_db_path), timeout=10)) as conn:
+                count = conn.execute("SELECT COUNT(*) FROM df_categories").fetchone()[0]
+                if count == 0:
+                    conn.executemany(
+                        "INSERT OR IGNORE INTO df_categories (id, name, icon, sort_order) VALUES (?, ?, ?, ?)",
+                        [
+                            (cid, name, icon, index)
+                            for index, (cid, name, icon) in enumerate(loadouts_seed_default())
+                        ],
+                    )
+                    conn.commit()
+        except sqlite3.Error as exc:
+            print(f"改枪码分类初始化失败: {exc}", flush=True)
 
     def handle_error(self, request, client_address) -> None:
         error = sys.exc_info()[1]
