@@ -40,6 +40,11 @@ import { HotkeyRecorder } from "@/components/hotkey-recorder";
 import { Eraser, LocateFixed, Upload } from "lucide-react";
 import { invoke } from "@tauri-apps/api/core";
 import { centerLyricsWindow } from "@/lib/desktop-lyrics-window";
+import {
+  PLAYER_IMMERSIVE_KEY,
+  readImmersiveSettings,
+  saveImmersiveSetting,
+} from "@/lib/immersive-settings";
 
 interface DesktopLyricsSettingsModalProps {
   isOpen: boolean;
@@ -138,6 +143,19 @@ function DesktopLyricsSettingsModalInner({
     return opts;
   }, [fontOptions, systemFonts]);
 
+  // 播放器沉浸：开启后进入全屏时隐藏任务栏、标题栏与灵动岛
+  const [playerImmersive, setPlayerImmersive] = useState(true);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    readImmersiveSettings().then((s) => setPlayerImmersive(s.player));
+  }, [isOpen]);
+
+  const togglePlayerImmersive = (next: boolean) => {
+    setPlayerImmersive(next);
+    void saveImmersiveSetting(PLAYER_IMMERSIVE_KEY, next);
+  };
+
   const labelColor = useColorModeValue("gray.700", "#ffffff");
   const subLabelColor = useColorModeValue("gray.500", "#ffffff");
   const modalBg = useColorModeValue("white", "#111111");
@@ -180,11 +198,39 @@ function DesktopLyricsSettingsModalInner({
         sx={modalBodySx}
       >
         <ModalHeader color={labelColor} fontSize="lg" fontWeight="bold">
-          桌面歌词设置
+          音乐设置
         </ModalHeader>
         <ModalCloseButton />
 
         <ModalBody overflowY="auto" flex="1" minH={0} pr={4} sx={modalBodySx}>
+          {/* 播放器沉浸：音乐页全屏时的沉浸效果总开关 */}
+          <Box mb={4}>
+            <HStack justify="space-between" align="center">
+              <Box>
+                <Text color={labelColor} fontSize="sm" fontWeight="medium">
+                  播放器沉浸
+                </Text>
+                <Text color={subLabelColor} fontSize="xs">
+                  进入全屏时隐藏任务栏、标题栏与灵动岛，鼠标移到右上角再显示窗口按钮
+                </Text>
+              </Box>
+              <Switch
+                size="lg"
+                isChecked={playerImmersive}
+                onChange={(e) => togglePlayerImmersive(e.target.checked)}
+                sx={{
+                  "& .chakra-switch__track": {
+                    bg: playerImmersive ? themeColor : undefined,
+                  },
+                }}
+              />
+            </HStack>
+            <Divider mt={4} />
+            <Text color={labelColor} fontSize="sm" fontWeight="bold" mt={4}>
+              桌面歌词
+            </Text>
+          </Box>
+
           <HStack align="flex-start" spacing={6}>
             <VStack spacing={3} align="stretch" flex={1} minW={0}>
             {/* 字体选择 */}

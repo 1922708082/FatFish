@@ -2261,9 +2261,7 @@
         "green": "Vert",
         "red": "Rouge",
         "yellow": "Jaune"
-      },
-      "globalImmersiveLabel": "Immersion globale",
-      "globalImmersiveDesc": "Masquer la barre des taches en plein ecran pour occuper tout l'ecran"
+      }
     },
     "sponsorSettings": {
       "title": "Soutenir le développeur",
@@ -2443,9 +2441,7 @@
     "masterToggleDesc": "Une fois désactivé, aucun raccourci global ne fonctionnera",
     "autoclicker": "Auto-clic",
     "autoclickerToggle": "Raccourci d'activation de l'auto-clic",
-    "autoclickerToggleDesc": "Utiliser un raccourci pour démarrer ou arrêter l'auto-clic (prend en charge les boutons central et latéraux)",
-    "playerImmersiveLabel": "Immersion du lecteur",
-    "playerImmersiveDesc": "Masquer la barre de titre et les boutons en plein ecran musical ; survolez le coin superieur droit pour les afficher"
+    "autoclickerToggleDesc": "Utiliser un raccourci pour démarrer ou arrêter l'auto-clic (prend en charge les boutons central et latéraux)"
   },
   "diskHealth": {
     "speedTest": {

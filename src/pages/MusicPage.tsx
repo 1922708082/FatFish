@@ -13,7 +13,7 @@ import { useLocation } from "react-router-dom";
 import { useAppStartup } from "@/contexts/app-startup-context";
 import { useAdaptiveTextColor } from "@/hooks/use-adaptive-text-color";
 import { Box, VStack, HStack, Input, InputGroup, InputLeftElement, InputRightElement, Button, Text, Spinner, IconButton, Tooltip, Menu, MenuButton, MenuList, MenuItem, Image as ChakraImage, Heading, Portal, Fade, Popover, PopoverTrigger, PopoverContent, PopoverBody, Switch, SimpleGrid, Progress, Drawer, DrawerOverlay, DrawerContent, DrawerBody } from "@chakra-ui/react";
-import { useDynamicIsland } from "@/components/ui/dynamic-island";
+import { setGlobalIslandSuspended, useDynamicIsland } from "@/components/ui/dynamic-island";
 import {
   Search,
   Volume2,
@@ -783,7 +783,7 @@ const ExpandedPlayer = memo(function ExpandedPlayer({ onClose }: ExpandedPlayerP
   }, [scheduleUiHide]);
 
   // 用 ref 持有最新全屏状态，连点也能基于最新值翻转（避免闭包陈旧值）
-  // 沉浸开关（设置页可实时修改）：player 控制标题栏隐藏，global 控制真全屏
+  // 沉浸开关（音乐页设置里可实时修改）：开启后进入全屏时切真全屏、隐藏标题栏与灵动岛
   const immersiveSettingsRef = useRef<ImmersiveSettings>(DEFAULT_IMMERSIVE_SETTINGS);
   useEffect(() => {
     const reload = () => {
@@ -799,28 +799,65 @@ const ExpandedPlayer = memo(function ExpandedPlayer({ onClose }: ExpandedPlayerP
   const pageFullscreenRef = useRef(pageFullscreen);
   pageFullscreenRef.current = pageFullscreen;
 
+  // 全屏切换遮罩：盖住窗口尺寸变化与 DOM 重挂载造成的跳变，避免画面割裂
+  const [fsCover, setFsCover] = useState<"idle" | "on" | "off">("idle");
+  const fsCoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    return () => {
+      if (fsCoverTimerRef.current) clearTimeout(fsCoverTimerRef.current);
+      // 组件卸载时兜底恢复灵动岛与窗口全屏状态
+      setGlobalIslandSuspended(false);
+    };
+  }, []);
+
+  const applyImmersiveChrome = useCallback((on: boolean) => {
+    // 只在进入时检查开关；退出时无论如何都要恢复标题栏与灵动岛
+    if (on && !immersiveSettingsRef.current.player) return;
+    // 标题栏元素（搜索框/窗口按钮）随沉浸隐藏，鼠标移到右上角再冒出来
+    window.dispatchEvent(new CustomEvent("immersive-page-fullscreen", { detail: on }));
+    // 全屏时隐藏灵动岛，退出后恢复
+    setGlobalIslandSuspended(on);
+  }, []);
+
   const handleToggleFullscreen = useCallback(() => {
     const next = !pageFullscreenRef.current;
-    const settings = immersiveSettingsRef.current;
+    const immersive = immersiveSettingsRef.current.player;
     pageFullscreenRef.current = next;
-    setPageFullscreen(next);
-    if (next) {
-      // 播放器沉浸开启时才隐藏标题栏元素；全局沉浸开启时才切真全屏（隐藏任务栏）
-      if (settings.player) {
-        window.dispatchEvent(new CustomEvent("immersive-page-fullscreen", { detail: true }));
-      }
-      if (settings.global) {
-        getCurrentWindow()
-          .setFullscreen(true)
-          .catch(() => {});
-      }
-    } else {
-      window.dispatchEvent(new CustomEvent("immersive-page-fullscreen", { detail: false }));
+
+    if (!next) {
+      // 退出全屏：先恢复标题栏与灵动岛，再收回窗口全屏
+      applyImmersiveChrome(false);
+      setPageFullscreen(false);
+      if (fsCoverTimerRef.current) clearTimeout(fsCoverTimerRef.current);
+      setFsCover("idle");
       getCurrentWindow()
         .setFullscreen(false)
         .catch(() => {});
+      return;
     }
-  }, []);
+
+    if (!immersive) {
+      // 未开启沉浸：只做页面级全屏，保留任务栏与标题栏
+      setPageFullscreen(true);
+      return;
+    }
+
+    // 进入沉浸：先盖上遮罩（盖住重挂载与窗口重排），再切真全屏，最后淡出遮罩
+    if (fsCoverTimerRef.current) clearTimeout(fsCoverTimerRef.current);
+    setFsCover("on");
+    fsCoverTimerRef.current = setTimeout(() => {
+      setPageFullscreen(true);
+      applyImmersiveChrome(true);
+      getCurrentWindow()
+        .setFullscreen(true)
+        .catch(() => {});
+      // 窗口尺寸变化稳定后再揭开，避免看到中间的重排过程
+      fsCoverTimerRef.current = setTimeout(() => {
+        setFsCover("off");
+        fsCoverTimerRef.current = setTimeout(() => setFsCover("idle"), 240);
+      }, 320);
+    }, 110);
+  }, [applyImmersiveChrome]);
 
   // 监听标题栏"缩小"按钮等外部触发，双向同步页面全屏状态
   useEffect(() => {
@@ -828,8 +865,9 @@ const ExpandedPlayer = memo(function ExpandedPlayer({ onClose }: ExpandedPlayerP
       const detail = (e as CustomEvent<boolean>).detail;
       pageFullscreenRef.current = detail;
       setPageFullscreen(detail);
-      // 外部退出沉浸（标题栏"缩小"）时，把窗口全屏一起退掉，避免残留在全屏状态
+      // 外部退出沉浸（标题栏"缩小"）时，把窗口全屏和灵动岛一起恢复
       if (!detail) {
+        setGlobalIslandSuspended(false);
         getCurrentWindow()
           .setFullscreen(false)
           .catch(() => {});
@@ -846,6 +884,7 @@ const ExpandedPlayer = memo(function ExpandedPlayer({ onClose }: ExpandedPlayerP
     setPageFullscreen(false);
     // 同步标题栏：退出全屏恢复搜索框/游戏模式
     window.dispatchEvent(new CustomEvent("immersive-page-fullscreen", { detail: false }));
+    setGlobalIslandSuspended(false);
     closeTimerRef.current = setTimeout(() => onClose(), 300);
   }, [onClose]);
 
@@ -2003,11 +2042,40 @@ const ExpandedPlayer = memo(function ExpandedPlayer({ onClose }: ExpandedPlayerP
     </Box>
   );
 
+  // 全屏切换遮罩：跟随封面色，独立挂在 body 根部，切换过程中不随播放器重挂载
+  const fsCoverEl =
+    fsCover === "idle" ? null : (
+      <Box
+        position="fixed"
+        top={0}
+        left={0}
+        right={0}
+        bottom={0}
+        zIndex={100000}
+        pointerEvents="none"
+        bg={`radial-gradient(circle at 50% 42%, ${vividBg.hex} 0%, ${vividBg.deep} 62%, #05070c 100%)`}
+        backdropFilter="blur(24px)"
+        opacity={fsCover === "on" ? 1 : 0}
+        transition={fsCover === "on" ? "opacity 110ms ease-out" : "opacity 220ms ease-in"}
+      />
+    );
+
   // 页面级全屏：将播放器挂载到 body 根部（脱离带 transform 的页面祖先），
   // 确保 fixed 相对整个视口铺满窗口
-  return pageFullscreen
-    ? createPortal(playerEl, document.body)
-    : playerEl;
+  if (!pageFullscreen) {
+    return (
+      <>
+        {playerEl}
+        {fsCoverEl ? createPortal(fsCoverEl, document.body) : null}
+      </>
+    );
+  }
+  return (
+    <>
+      {createPortal(playerEl, document.body)}
+      {fsCoverEl ? createPortal(fsCoverEl, document.body) : null}
+    </>
+  );
 });
 
 // ═══════════════════════════════════════════════
@@ -2369,9 +2437,9 @@ const PlayerBar = memo(function PlayerBar({ onExpand, hidden }: { onExpand?: () 
                 onClick={() => useMusicStore.getState().toggleDesktopLyrics()}
               />
             </Tooltip>
-            <Tooltip label="桌面歌词设置">
+            <Tooltip label="音乐设置">
               <IconButton
-                aria-label="Lyrics Settings"
+                aria-label="Music Settings"
                 icon={<Settings size={16} />}
                 size="sm"
                 variant="ghost"

@@ -430,6 +430,37 @@ export function clearRemoteSnapshot() {
   emit();
 }
 
+/** 全局挂起：音乐页进入沉浸全屏时隐藏灵动岛，退出后恢复 */
+let islandSuspended = false;
+const suspendListeners = new Set<() => void>();
+
+export function setGlobalIslandSuspended(value: boolean) {
+  if (IS_ISLAND_WINDOW || islandSuspended === value) return;
+  islandSuspended = value;
+  if (value) {
+    // 挂起时清掉当前提示与持久基线，避免退出全屏后旧提示再冒出来
+    if (current?.timer) clearTimeout(current.timer);
+    current = null;
+    pending = null;
+    revision++;
+    emit();
+  }
+  for (const listener of suspendListeners) listener();
+}
+
+export function isGlobalIslandSuspended() {
+  return islandSuspended;
+}
+
+function subscribeSuspend(listener: () => void) {
+  suspendListeners.add(listener);
+  return () => suspendListeners.delete(listener);
+}
+
+function getSuspendSnapshot() {
+  return islandSuspended;
+}
+
 /** 桌面窗口的「光标已离开岛体」钩子：由页面在开启鼠标穿透前调用，
  *  补上被穿透吞掉的 mouseleave（否则悬停时开启穿透 → 永远收不到 extend） */
 let islandIdleHook: (() => void) | null = null;
@@ -1453,6 +1484,13 @@ const MUSIC_EXPANDED_HEIGHT = 190;
 export const ISLAND_HOST_DOM_ID = "nexbox-dynamic-island-host";
 
 export function DynamicIslandHost() {
+  // 沉浸全屏时挂起：直接卸载岛体，退出全屏后重新挂载
+  const suspended = useSyncExternalStore(subscribeSuspend, getSuspendSnapshot);
+  if (suspended) return null;
+  return <DynamicIslandHostInner />;
+}
+
+function DynamicIslandHostInner() {
   const snapshot = useSyncExternalStore(subscribe, getSnapshot);
   const { item, revision } = snapshot;
   const { config } = useThemeColor();

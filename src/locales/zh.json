@@ -2548,9 +2548,7 @@
         "green": "绿色",
         "red": "红色",
         "yellow": "黄色"
-      },
-      "globalImmersiveLabel": "全局沉浸",
-      "globalImmersiveDesc": "进入全屏时隐藏 Windows 任务栏，画面铺满整个屏幕"
+      }
     },
     "networkSettings": {
       "title": "网络延迟测试",
@@ -3656,9 +3654,7 @@
     "saved": "快捷键已保存",
     "saveFailed": "快捷键保存失败",
     "masterToggle": "全部热键总开关",
-    "masterToggleDesc": "关闭后所有全局热键将不生效",
-    "playerImmersiveLabel": "播放器沉浸",
-    "playerImmersiveDesc": "音乐页进入全屏时隐藏标题栏与窗口按钮，鼠标移到右上角再显示"
+    "masterToggleDesc": "关闭后所有全局热键将不生效"
   },
   "diskHealth": {
     "speedTest": {

@@ -2261,9 +2261,7 @@
         "green": "綠色",
         "red": "紅色",
         "yellow": "黃色"
-      },
-      "globalImmersiveLabel": "全域沉浸",
-      "globalImmersiveDesc": "進入全螢幕時隱藏 Windows 工作列，畫面鋪滿整個螢幕"
+      }
     },
     "sponsorSettings": {
       "title": "支援開發者",
@@ -2443,9 +2441,7 @@
     "masterToggleDesc": "關閉後所有全域熱鍵將不生效",
     "autoclicker": "連點器",
     "autoclickerToggle": "連點器快捷鍵切換",
-    "autoclickerToggleDesc": "使用快速鍵開始或停止連點（支援中鍵與側鍵）",
-    "playerImmersiveLabel": "播放器沉浸",
-    "playerImmersiveDesc": "音樂頁進入全螢幕時隱藏標題列與視窗按鈕，滑鼠移到右上角再顯示"
+    "autoclickerToggleDesc": "使用快速鍵開始或停止連點（支援中鍵與側鍵）"
   },
   "diskHealth": {
     "speedTest": {
