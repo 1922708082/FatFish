@@ -630,6 +630,19 @@ GPLv3 §5(a)「显著标注修改及日期」的要求。每个发布版本的�
 
 - 主程序、安装器、卸载器版本统一为 `0.0.9`。
 
+---
+
+## v0.3.3 — 2026-12-05
+
+### 合规清理：移除汽水音乐模块
+
+- 删除 `src-tauri/src/music_api/qishui.rs`，并从 `music_api/mod.rs` 移除 `pub mod qishui;`、登录状态聚合、`get_provider_cookie` / `set_provider_cookie` 与启动期 cookie 加载中的汽水分支。
+- 删除整个 `src-tauri/resources/qishui-auth/`（8 个文件，含无授权的字节跳动专有客户端资产 `bdms.js`、`sdk-glue.js`、`security_host.html` 等），并同步移除 `tauri.conf.json` 的 `bundle.resources` 打包项。
+- 从 `src-tauri/src/lib.rs` 移除 18 个 `music_api::qishui::*` 命令注册；`external_player.rs` 媒体会话白名单与 `audio_proxy.rs` 的 Referer 映射同时去掉汽水条目。
+- 前端移除汽水音乐相关状态、action、搜索/歌单/歌手/红心/歌词/推荐分支、扫码登录弹窗与签名依赖下载引导；平台列表由五家调整为四家（网易云、酷狗、QQ 音乐、咪咕），`MusicProvider` 联合类型同步收窄。
+- 删除 `public/music-providers/qishui.webp` 图标，`THIRD-PARTY-NOTICES.md` 删除对应资产行与清理项。
+- 其余四家平台功能逻辑未改动，`npm run typecheck` 与 `cargo check` 均通过。
+
 
 
 

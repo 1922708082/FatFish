@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "FatFish",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "identifier": "com.fatfish.app",
   "build": {
     "frontendDist": "../dist",
@@ -68,8 +68,7 @@
       "resources/binaries/PawnIO_setup.exe",
       "resources/crosshair-presets/*",
       "resources/icc-presets/*",
-      "resources/vive/*",
-      "resources/qishui-auth/*"
+      "resources/vive/*"
     ],
     "icon": [
       "icons/32x32.png",

@@ -24,40 +24,12 @@ import { buildKaraokeLines } from "@/lib/karaoke-lyrics";
 import { store } from "@/lib/store";
 import { ensureAudioContextActive } from "@/lib/audio-spectrum";
 
-/** 汽水签名依赖探测/下载接口（对应 Rust 端 QishuiDepsStatus） */
-interface QishuiDepsStatusPayload {
-  ready: boolean;
-  node_ready: boolean;
-  bdms_ready: boolean;
-  node_source: string;
-  bdms_source: string;
-  downloading: boolean;
-}
-
 // 模块级：无版权自动跳过控制
 let isAutoSkipping = false;
 let unplayableSkipCount = 0;
-// 汽水扫码登录轮询进行中标记
-let qishuiQrPolling = false;
 
 /**
- * 汽水签名依赖缺失（后端 QISHUI_DEPS_MISSING 标记）的统一处理：
- * 取不到 Node 包时 qishui_song_url 会直接抛错，若只写控制台就成了「点了没反应」，
- * 这里把它转成可见提示并把 qishuiDeps 标成未就绪，让界面出现「下载 Node 包」引导。
- * 返回是否命中该错误，调用方据此决定是否再发通用失败提示。
- */
-function notifyQishuiDepsMissing(e: unknown): boolean {
-  if (!String(e).includes("QISHUI_DEPS_MISSING")) return false;
-  useMusicStore.setState((s) => ({
-    qishuiDeps: { ...s.qishuiDeps, checked: true, ready: false, downloading: false },
-    musicToast: { type: "warning", message: "汽水音乐需下载 Node 包后才能播放「听歌模式」与 VIP 全曲" },
-  }));
-  void useMusicStore.getState().checkQishuiDeps(true);
-  return true;
-}
-
-/**
- * 各平台返回的音质 token 命名不统一（汽水 hi_res / highest，酷狗 exhigh，QQ master…），
+ * 各平台返回的音质 token 命名不统一（酷狗 exhigh，QQ master…），
  * 直接显示会在界面上露出英文。这里归一成中文档位名，认不出的原样显示，不猜。
  */
 const QUALITY_LABELS: Record<string, string> = {
@@ -214,13 +186,6 @@ interface MusicState {
   // Toast 通知
   musicToast: { type: "warning" | "success"; message: string } | null;
 
-  // 汽水「听歌模式」会话：用于播完一批后自动拉取下一批
-  qishuiFeedSession: {
-    sceneModeId: number | null;
-    subQueueType: string | null;
-    playedIds: string[];
-  } | null;
-
   // 音频元素引用
   audioRef: HTMLAudioElement | null;
 
@@ -312,33 +277,8 @@ interface MusicState {
   setSearchProvider: (provider: MusicProvider) => void;
   loadAllLoginStatuses: () => Promise<void>;
 
-  // 汽水音乐扫码登录（全局弹窗状态）
-  qishuiQrOpen: boolean;
-  qishuiQrUrl: string;
-  qishuiQrKey: string;
-  qishuiQrLoading: boolean;
-  qishuiQrStatus: string;
-  openQishuiQr: () => Promise<void>;
-  closeQishuiQr: () => void;
-  // 汽水签名依赖（node.exe + bdms.node + metasecml.dll）状态：缺失时前端引导手动下载
-  qishuiDeps: {
-    checked: boolean;
-    ready: boolean;
-    nodeReady: boolean;
-    bdmsReady: boolean;
-    nodeSource: string;
-    bdmsSource: string;
-    downloading: boolean;
-    progress: number;
-    error: string;
-  };
-  checkQishuiDeps: (force?: boolean) => Promise<void>;
-  downloadQishuiDeps: () => Promise<void>;
-
   loadUserPlaylists: () => Promise<void>;
   loadUserPlaylistsFor: (provider: MusicProvider) => Promise<void>;
-  playQishuiFeed: (sceneModeId?: number, subQueueType?: string) => Promise<void>;
-  loadMoreQishuiFeed: () => Promise<Song | null>;
   loadLeftPlaylistTracks: (id: string) => Promise<void>;
   loadMoreLeftPlaylistTracks: () => Promise<void>;
   // 歌单内搜索：一次性把当前歌单全部剩余曲目拉齐到 leftPlaylistTracks
@@ -394,7 +334,7 @@ function serializeLocalSong(song: Song): Record<string, unknown> {
 }
 
 // ============================================================
-//  持久化播放历史（跨平台：网易云/酷狗/QQ/咪咕/汽水/本地导入）
+//  持久化播放历史（跨平台：网易云/酷狗/QQ/咪咕/本地导入）
 //  区别于会话级 playHistory（「上一首」回溯栈），这里存的是完整时间线
 // ============================================================
 
@@ -646,7 +586,7 @@ function bindUnloadCleanup() {
 }
 
 async function getProxyAudioUrl(rawUrl: string, proxyPort: number): Promise<string> {
-  // 汽水解密的音频落在本机临时目录，后端给的是 file:// 直链。
+  // 本地音频（导入歌曲等）给的是 file:// 直链。
   // 音频代理只接受 http(s)（file:// 会被 400 拒掉，表现为 audio error 后反复重播同一首），
   // 本地文件改走 asset 协议，与导入的本地歌曲同一条路。
   if (rawUrl.startsWith("file://")) {
@@ -888,11 +828,9 @@ export const useMusicStore = create<MusicState>((set, get) => ({
   importingLocal: false,
 
   loginInfo: null,
-  loginInfos: { netease: null, kugou: null, qqmusic: null, migu: null, qishui: null },
+  loginInfos: { netease: null, kugou: null, qqmusic: null, migu: null },
   playbackSource: "netease",
   searchProvider: "netease",
-
-  qishuiFeedSession: null,
 
   externalTrack: null,
   externalPlaying: false,
@@ -951,24 +889,6 @@ export const useMusicStore = create<MusicState>((set, get) => ({
   coverFilmEffect: false,
   mediaKeysEnabled: true,
   proxyPort: 0,
-
-  qishuiQrOpen: false,
-  qishuiQrUrl: "",
-  qishuiQrKey: "",
-  qishuiQrLoading: false,
-  qishuiQrStatus: "",
-
-  qishuiDeps: {
-    checked: false,
-    ready: false,
-    nodeReady: false,
-    bdmsReady: false,
-    nodeSource: "",
-    bdmsSource: "",
-    downloading: false,
-    progress: 0,
-    error: "",
-  },
 
   // 评论系统
   currentComments: null,
@@ -1491,38 +1411,6 @@ export const useMusicStore = create<MusicState>((set, get) => ({
       })
     );
 
-    // 监听汽水音乐登录成功事件
-    unlistenFns.push(
-      await listen<LoginInfo>("qishui-login-success", async (event) => {
-        console.log("[Music] Qishui login success", event.payload);
-        const info = event.payload;
-        if (info && info.logged_in) {
-          const currentInfo = get().loginInfos[get().playbackSource];
-          const shouldSwitch = !currentInfo?.logged_in;
-          if (shouldSwitch) {
-            set({ playbackSource: "qishui" });
-            try { await invoke("music_switch_provider", { provider: "qishui" }); } catch {}
-          }
-          set((s) => ({
-            loginInfo: (shouldSwitch || s.playbackSource === "qishui") ? info : s.loginInfo,
-            loginInfos: { ...s.loginInfos, qishui: info }
-          }));
-          get().loadUserPlaylists();
-          // 红心集合与其他平台登录回调对齐：不加载的话收藏列表/播放器红心全空
-          get().loadLikedList();
-          // 事件里的 info 可能只有 cookie 判定，再拉一次带个人信息的登录态
-          void get().loginStatusFor("qishui");
-          // 登录后探测签名依赖（缺失时前端提示手动下载 Node 包）
-          void get().checkQishuiDeps(true);
-        }
-      })
-    );
-    unlistenFns.push(
-      await listen<string>("qishui-login-failed", (event) => {
-        console.error("[Music] Qishui login failed:", event.payload);
-      })
-    );
-
     // 加载所有平台登录状态
     await get().loadAllLoginStatuses();
     // 加载当前播放源的歌单
@@ -1542,10 +1430,6 @@ export const useMusicStore = create<MusicState>((set, get) => ({
       } else if (get().playbackSource === "migu") {
         get().loadOfficialCharts();
         get().loadRecommendations();
-      } else if (get().playbackSource === "qishui") {
-        // 汽水：红心集合此前漏加载，导致收藏列表进入时全部无红心，
-        // 直到手动点亮一首触发 toggleLike 内的回读才补齐
-        await get().loadLikedList();
       }
     }
   },
@@ -1574,7 +1458,6 @@ export const useMusicStore = create<MusicState>((set, get) => ({
       const cmd = provider === "kugou" ? "kugou_search"
         : provider === "qqmusic" ? "qq_search"
         : provider === "migu" ? "migu_search"
-        : provider === "qishui" ? "qishui_search"
         : "music_search";
       const results = await invoke<Song[]>(cmd, { keywords, limit: 30 });
       // 仅当仍处于同一搜索平台时应用结果，避免切换平台后旧结果覆盖新结果
@@ -1592,15 +1475,6 @@ export const useMusicStore = create<MusicState>((set, get) => ({
     set({ searchingArtists: true, artistSearchResults: [], selectedArtist: null, artistSongs: [] });
     try {
             const provider = get().searchProvider;
-      if (provider === "qishui") {
-        // 汽水歌手搜索：/luna/pc/search/artist
-        const results = await invoke<Artist[]>("qishui_search_artists", { keywords, limit: 30 });
-        // 仅当仍处于同一搜索平台时应用结果，避免切换平台后旧结果覆盖新结果
-        if (get().searchProvider !== provider) return;
-        // 回填搜索来源，供点击歌手后按来源加载歌曲
-        set({ artistSearchResults: results.map((a) => ({ ...a, provider })) });
-        return;
-      }
       if (provider === "migu") {
         // 咪咕歌手搜索 (search_all.do singerResultData，无头像)
         const results = await invoke<Artist[]>("migu_artist_search", { keywords, limit: 30 });
@@ -1631,18 +1505,6 @@ export const useMusicStore = create<MusicState>((set, get) => ({
     try {
       // 优先按歌手来源加载，跨平台搜索时保证点击歌手歌曲来自同一平台
       const provider = (get().selectedArtist?.provider as MusicProvider) || get().searchProvider;
-      if (provider === "qishui") {
-        // 汽水没有「歌手名下歌曲」接口（/luna/pc/artist/* 实测全部 404），
-        // 与咪咕一样退化成按歌手名搜索再过滤，只做第一页
-        if (offset > 0) return;
-        const name = get().selectedArtist?.name || "";
-        if (!name) return;
-        const songs = await invoke<Song[]>("qishui_search", { keywords: name, limit: 50 });
-        const key = name.toLowerCase();
-        const mine = songs.filter((s) => (s.artist || "").toLowerCase().includes(key) || s.name.toLowerCase().includes(key));
-        set({ artistSongs: mine });
-        return;
-      }
       if (provider === "migu") {
         // 咪咕歌手歌曲接口已失效：按歌手名搜索并精确匹配过滤
         const name = get().selectedArtist?.name || "";
@@ -1736,20 +1598,6 @@ export const useMusicStore = create<MusicState>((set, get) => ({
     set({ searchingPlaylists: true, playlistSearchResults: [] });
     try {
             const provider = get().searchProvider;
-      if (provider === "qishui") {
-        // 汽水歌单搜索：/luna/pc/search/playlist
-        const results = await invoke<Playlist[]>("qishui_search_playlists", { keywords, limit: 30 });
-        // 仅当仍处于同一搜索平台时应用结果，避免切换平台后旧结果覆盖新结果
-        if (get().searchProvider !== provider) return;
-        // 同步已收藏状态（汽水的 userPlaylists 已含收藏歌单）
-        const subscribedIds = new Set(get().userPlaylists.filter((pl) => pl.subscribed).map((pl) => pl.id));
-        set({
-          playlistSearchResults: results.map((pl) =>
-            ({ ...pl, subscribed: subscribedIds.has(pl.id) })
-          ),
-        });
-        return;
-      }
       const cmd = provider === "kugou" ? "kugou_playlist_search"
         : provider === "qqmusic" ? "qq_playlist_search"
         : provider === "migu" ? "migu_playlist_search"
@@ -1884,11 +1732,6 @@ export const useMusicStore = create<MusicState>((set, get) => ({
             copyrightId: song.id,
             quality: state.playbackQuality,
           })
-        : song.provider === "qishui"
-        ? await invoke<SongUrlResult>("qishui_song_url", {
-            id: song.id,
-            quality: state.playbackQuality,
-          })
         : await invoke<SongUrlResult>("music_song_url", {
             id: song.id,
             quality: state.playbackQuality,
@@ -1957,7 +1800,6 @@ export const useMusicStore = create<MusicState>((set, get) => ({
     } catch (e) {
       if (mySeq !== playSongSeq) return;
       console.error("Play failed:", e);
-      notifyQishuiDepsMissing(e);
     }
   },
 
@@ -2119,11 +1961,6 @@ export const useMusicStore = create<MusicState>((set, get) => ({
                   copyrightId: song.id,
                   quality: state.playbackQuality,
                 })
-              : song.provider === "qishui"
-              ? await invoke<SongUrlResult>("qishui_song_url", {
-                  id: song.id,
-                  quality: state.playbackQuality,
-                })
               : await invoke<SongUrlResult>("music_song_url", {
                   id: song.id,
                   quality: state.playbackQuality,
@@ -2222,20 +2059,6 @@ export const useMusicStore = create<MusicState>((set, get) => ({
     } else {
       next = currentIndex + 1;
       if (next >= playQueue.length) {
-        // 汽水听歌模式：一批播完自动续下一批（把已播放曲目回传，避免循环同一批）
-        if (get().qishuiFeedSession && get().playbackSource === "qishui") {
-          void get()
-            .loadMoreQishuiFeed()
-            .then((song) => {
-              if (song) {
-                get().playSong(song);
-              } else {
-                const first = get().playQueue[0];
-                if (first) get().playSong(first);
-              }
-            });
-          return;
-        }
         next = 0;
       }
     }
@@ -2404,11 +2227,6 @@ export const useMusicStore = create<MusicState>((set, get) => ({
               copyrightId: song.id,
               quality,
             })
-          : song.provider === "qishui"
-          ? await invoke<SongUrlResult>("qishui_song_url", {
-              id: song.id,
-              quality,
-            })
           : await invoke<SongUrlResult>("music_song_url", {
               id: song.id,
               quality,
@@ -2424,7 +2242,6 @@ export const useMusicStore = create<MusicState>((set, get) => ({
         }
       } catch (e) {
         console.error("Failed to switch quality:", e);
-        notifyQishuiDepsMissing(e);
       }
     }
   },
@@ -2625,7 +2442,6 @@ export const useMusicStore = create<MusicState>((set, get) => ({
       const cmd = provider === "kugou" ? "kugou_login_status"
         : provider === "qqmusic" ? "qq_login_status"
         : provider === "migu" ? "migu_login_status"
-        : provider === "qishui" ? "qishui_status"
         : "music_login_status";
       const info = await invoke<LoginInfo>(cmd);
       set((s) => ({
@@ -2649,7 +2465,6 @@ export const useMusicStore = create<MusicState>((set, get) => ({
         kugou: statuses.kugou || null,
         qqmusic: statuses.qqmusic || null,
         migu: statuses.migu || null,
-        qishui: statuses.qishui || null,
       };
       set({
         loginInfos,
@@ -2659,7 +2474,6 @@ export const useMusicStore = create<MusicState>((set, get) => ({
       // fallback to individual calls
       await get().loginStatusFor("netease");
       await get().loginStatusFor("kugou");
-      await get().loginStatusFor("qishui");
     }
   },
 
@@ -2689,7 +2503,6 @@ export const useMusicStore = create<MusicState>((set, get) => ({
     const cmd = provider === "kugou" ? "kugou_logout"
       : provider === "qqmusic" ? "qq_logout"
       : provider === "migu" ? "migu_logout"
-      : provider === "qishui" ? "qishui_logout"
       : "music_logout";
     await invoke(cmd);
       set((s) => ({
@@ -2705,11 +2518,6 @@ export const useMusicStore = create<MusicState>((set, get) => ({
 
   openLoginWindow: async (provider?) => {
     const target = provider || get().playbackSource;
-    // 汽水音乐走扫码登录（无内嵌登录窗口）
-    if (target === "qishui") {
-      await get().openQishuiQr();
-      return;
-    }
     // 如果已登录该平台，先退出
     if (get().loginInfos[target]?.logged_in) {
       await get().logoutFor(target);
@@ -2718,153 +2526,6 @@ export const useMusicStore = create<MusicState>((set, get) => ({
       await invoke("music_open_login_window", { provider: target });
     } catch (e) {
       console.error(`Failed to open ${target} login window:`, e);
-    }
-  },
-
-  // ===== 汽水音乐扫码登录 + 签名依赖（全局弹窗状态） =====
-  openQishuiQr: async () => {
-    set({ qishuiQrOpen: true, qishuiQrLoading: true, qishuiQrStatus: "", qishuiQrKey: "", qishuiQrUrl: "" });
-    try {
-      const r = await invoke<{ token: string; qrcode_url: string; expire_time?: number }>("qishui_qr_get");
-      set({ qishuiQrKey: r.token, qishuiQrUrl: r.qrcode_url, qishuiQrStatus: "请用 汽水音乐App 扫码并确认登录" });
-    } catch (e) {
-      console.error("qishui_qr_get failed:", e);
-      // 保持弹窗并写明原因：直接收起弹窗会让「点汽水没反应」变成静默失败
-      set({ qishuiQrLoading: false, qishuiQrStatus: `二维码获取失败：${String(e)}` });
-      return;
-    }
-    set({ qishuiQrLoading: false });
-
-    if (qishuiQrPolling) return;
-    qishuiQrPolling = true;
-    void (async () => {
-      while (useMusicStore.getState().qishuiQrOpen) {
-        const key = useMusicStore.getState().qishuiQrKey;
-        if (!key) {
-          await new Promise((res) => setTimeout(res, 1000));
-          continue;
-        }
-        try {
-          const r = await invoke<{ status: string; logged_in?: boolean; ok?: boolean; error_code?: number; message?: string; login_info?: LoginInfo }>("qishui_qr_check", { token: key });
-          if (!useMusicStore.getState().qishuiQrOpen) break;
-          if (r.ok || r.logged_in || r.status === "confirmed") {
-            useMusicStore.setState({ qishuiQrStatus: "登录成功！" });
-            try {
-              const info = r.login_info || (await invoke<LoginInfo>("qishui_status"));
-              if (info?.logged_in) {
-                useMusicStore.setState((s) => ({
-                  loginInfos: { ...s.loginInfos, qishui: info },
-                  loginInfo: s.playbackSource === "qishui" ? info : s.loginInfo,
-                }));
-                const currentInfo = useMusicStore.getState().loginInfos[useMusicStore.getState().playbackSource];
-                const shouldSwitch = !currentInfo?.logged_in;
-                if (shouldSwitch) {
-                  useMusicStore.setState({ playbackSource: "qishui" });
-                  try { await invoke("music_switch_provider", { provider: "qishui" }); } catch {}
-                }
-                useMusicStore.getState().loadUserPlaylists();
-                void useMusicStore.getState().checkQishuiDeps(true);
-              }
-            } catch {}
-            useMusicStore.setState({ qishuiQrOpen: false, qishuiQrKey: "" });
-            break;
-          }
-          if (r.status === "scanned") {
-            useMusicStore.setState({ qishuiQrStatus: "已扫码，请在手机上确认登录" });
-          } else if (r.status === "expired") {
-            useMusicStore.setState({ qishuiQrStatus: "二维码已过期，点击重新获取" });
-          } else if (r.status === "rate_limited") {
-            useMusicStore.setState({ qishuiQrStatus: "登录频率过高，请稍后再试" });
-          } else if (r.status === "mfa" || r.status === "mfa_cancelled") {
-            useMusicStore.setState({ qishuiQrStatus: "需要二次验证，请在弹出窗口完成验证" });
-          } else {
-            useMusicStore.setState({ qishuiQrStatus: "请用 汽水音乐App 扫码并确认登录" });
-          }
-        } catch {
-          if (!useMusicStore.getState().qishuiQrOpen) break;
-          useMusicStore.setState({ qishuiQrStatus: "二维码检测失败，重试中…" });
-        }
-        await new Promise((res) => setTimeout(res, 2500));
-      }
-      qishuiQrPolling = false;
-    })();
-  },
-
-  closeQishuiQr: () => {
-    set({ qishuiQrOpen: false, qishuiQrKey: "" });
-  },
-
-  // 汽水签名依赖：只读探测（不触发下载）
-  checkQishuiDeps: async (force) => {
-    const current = get().qishuiDeps;
-    if (current.checked && !force) return;
-    try {
-      const r = await invoke<QishuiDepsStatusPayload>("qishui_deps_status");
-      set({
-        qishuiDeps: {
-          ...get().qishuiDeps,
-          checked: true,
-          ready: r.ready,
-          nodeReady: r.node_ready,
-          bdmsReady: r.bdms_ready,
-          nodeSource: r.node_source,
-          bdmsSource: r.bdms_source,
-        },
-      });
-    } catch (e) {
-      console.error("qishui_deps_status failed:", e);
-      set({ qishuiDeps: { ...get().qishuiDeps, checked: true } });
-    }
-  },
-
-  // 汽水签名依赖：手动下载（带进度）
-  downloadQishuiDeps: async () => {
-    if (get().qishuiDeps.downloading) return;
-    set({ qishuiDeps: { ...get().qishuiDeps, downloading: true, progress: 0, error: "" } });
-    let unlisten: (() => void) | null = null;
-    try {
-      unlisten = await listen<{ received: number; total: number }>("qishui-deps-progress", (event) => {
-        const received = Number(event.payload?.received) || 0;
-        const total = Number(event.payload?.total) || 0;
-        const progress = total > 0 ? Math.min(100, Math.round((received / total) * 100)) : 0;
-        set({ qishuiDeps: { ...get().qishuiDeps, progress } });
-      });
-    } catch {
-      // 进度事件订阅失败不影响下载本身
-    }
-    try {
-      const r = await invoke<QishuiDepsStatusPayload>("qishui_deps_download");
-      set({
-        qishuiDeps: {
-          ...get().qishuiDeps,
-          checked: true,
-          downloading: false,
-          progress: 100,
-          error: "",
-          ready: r.ready,
-          nodeReady: r.node_ready,
-          bdmsReady: r.bdms_ready,
-          nodeSource: r.node_source,
-          bdmsSource: r.bdms_source,
-        },
-        // 下载包里只有 node.exe；签名模块可能仍缺（专有二进制不入库），据实提示别说"已就绪"
-        musicToast: r.ready
-          ? { type: "success", message: "Node 包已就绪，可播放推荐流与 VIP 全曲" }
-          : {
-              type: "warning",
-              message: r.node_ready
-                ? "Node 已装好，但缺少签名模块 bdms.node（该文件应随安装包一起分发）"
-                : "Node 包已下载但未生效，请重试",
-            },
-      });
-    } catch (e) {
-      console.error("qishui_deps_download failed:", e);
-      set({
-        qishuiDeps: { ...get().qishuiDeps, downloading: false, progress: 0, error: String(e) },
-        musicToast: { type: "warning", message: "Node 包下载失败，请稍后重试" },
-      });
-    } finally {
-      if (unlisten) unlisten();
     }
   },
 
@@ -2881,7 +2542,7 @@ export const useMusicStore = create<MusicState>((set, get) => ({
     // 更新 loginInfo 为当前平台的登录状态
     const info = get().loginInfos[provider];
     // 切换平台时立即清空榜单/推荐，避免旧平台数据残留闪烁
-    set({ loginInfo: info, userPlaylists: [], userPlaylistsError: "", officialCharts: [], recommendations: [], recommendSongs: [], dailyRecommendPlaylists: [], qishuiFeedSession: null });
+    set({ loginInfo: info, userPlaylists: [], userPlaylistsError: "", officialCharts: [], recommendations: [], recommendSongs: [], dailyRecommendPlaylists: [] });
     // 重新加载当前平台的歌单
     if (info?.logged_in) {
       get().loadUserPlaylists();
@@ -2899,9 +2560,6 @@ export const useMusicStore = create<MusicState>((set, get) => ({
       } else if (provider === "migu") {
         get().loadOfficialCharts();
         get().loadRecommendations();
-      } else if (provider === "qishui") {
-        // 汽水：切源时同样加载红心集合（此前漏掉，收藏列表进入时全空）
-        await get().loadLikedList();
       }
     }
   },
@@ -2921,87 +2579,18 @@ export const useMusicStore = create<MusicState>((set, get) => ({
       const cmd = provider === "kugou" ? "kugou_user_playlists"
         : provider === "qqmusic" ? "qq_user_playlists"
         : provider === "migu" ? "migu_user_playlists"
-        : provider === "qishui" ? "qishui_user_playlists"
         : "music_user_playlist";
       const playlists = await invoke<Playlist[]>(cmd);
       set({ userPlaylists: playlists, userPlaylistsError: "" });
     } catch (e) {
       const msg = typeof e === "string" && e ? e : "歌单获取失败，登录可能已过期";
       set({ userPlaylists: [], userPlaylistsError: msg });
-      // 酷狗/QQ/咪咕/汽水 登录态失效时刷新登录状态，让界面提示重新登录
-      if (provider === "kugou" || provider === "qqmusic" || provider === "migu" || provider === "qishui") {
+      // 酷狗/QQ/咪咕 登录态失效时刷新登录状态，让界面提示重新登录
+      if (provider === "kugou" || provider === "qqmusic" || provider === "migu") {
         get().loginStatusFor(provider);
       }
     } finally {
       set({ loadingPlaylists: false });
-    }
-  },
-
-  // 汽水「听歌模式」：拉取指定模式推荐流并自动播放
-  playQishuiFeed: async (sceneModeId, subQueueType) => {
-    try {
-      const songs = await invoke<Song[]>("qishui_feed", {
-        limit: 40,
-        sceneModeId: sceneModeId ?? null,
-        subQueueType: subQueueType ?? null,
-        playedIds: [],
-      });
-      if (!songs.length) {
-        set({ musicToast: { type: "warning", message: "汽水听歌模式暂无歌曲" } });
-        return;
-      }
-      if (get().playbackSource !== "qishui") {
-        set({ playbackSource: "qishui" });
-        try { await invoke("music_switch_provider", { provider: "qishui" }); } catch {}
-      }
-      // 听歌模式按推荐流顺序播放，避免随机打乱
-      if (get().playMode !== "list") {
-        set({ playMode: "list" });
-        getStore().then((s) => s.set("playMode", "list").then(() => s.save()));
-      }
-      set({ playQueue: songs, currentIndex: 0 });
-      await get().playSong(songs[0], songs);
-      // playSong 传入 queue 会清空会话，播放开始后重新登记
-      set({
-        qishuiFeedSession: {
-          sceneModeId: sceneModeId ?? null,
-          subQueueType: subQueueType ?? null,
-          playedIds: songs.map((s) => s.id),
-        },
-      });
-    } catch (e) {
-      console.error("playQishuiFeed failed:", e);
-      if (!notifyQishuiDepsMissing(e)) {
-        set({ musicToast: { type: "warning", message: "汽水听歌模式加载失败" } });
-      }
-    }
-  },
-
-  // 汽水听歌模式续播：回传已播放曲目拉取下一批
-  loadMoreQishuiFeed: async () => {
-    const session = get().qishuiFeedSession;
-    if (!session) return null;
-    try {
-      const songs = await invoke<Song[]>("qishui_feed", {
-        limit: 40,
-        sceneModeId: session.sceneModeId,
-        subQueueType: session.subQueueType,
-        playedIds: session.playedIds,
-      });
-      const existing = new Set(get().playQueue.map((s) => s.id));
-      const fresh = songs.filter((s) => !existing.has(s.id));
-      if (!fresh.length) {
-        return null;
-      }
-      const playedIds = Array.from(new Set([...session.playedIds, ...songs.map((s) => s.id)]));
-      set({
-        playQueue: [...get().playQueue, ...fresh],
-        qishuiFeedSession: { ...session, playedIds },
-      });
-      return fresh[0];
-    } catch (e) {
-      console.error("loadMoreQishuiFeed failed:", e);
-      return null;
     }
   },
 
@@ -3012,7 +2601,6 @@ export const useMusicStore = create<MusicState>((set, get) => ({
       const cmd = provider === "kugou" ? "kugou_playlist_tracks"
         : provider === "qqmusic" ? "qq_playlist_tracks"
         : provider === "migu" ? "migu_playlist_tracks"
-        : provider === "qishui" ? "qishui_playlist_tracks"
         : "music_playlist_tracks";
       const [meta, songs] = await invoke<[Playlist, Song[]]>(cmd, { id });
       set({ leftPlaylistMeta: meta, leftPlaylistTracks: songs });
@@ -3125,7 +2713,6 @@ export const useMusicStore = create<MusicState>((set, get) => ({
       const cmd = provider === "kugou" ? "kugou_playlist_tracks"
         : provider === "qqmusic" ? "qq_playlist_tracks"
         : provider === "migu" ? "migu_playlist_tracks"
-        : provider === "qishui" ? "qishui_playlist_tracks"
         : "music_playlist_tracks";
       const [meta, songs] = await invoke<[Playlist, Song[]]>(cmd, { id });
       set({ rightPlaylistMeta: meta, rightPlaylistTracks: songs });
@@ -3207,12 +2794,6 @@ export const useMusicStore = create<MusicState>((set, get) => ({
       } else if (provider === "migu") {
         // 咪咕暂不支持红心读取
         set({ likedSongIds: new Set() });
-      } else if (provider === "qishui") {
-        // 汽水: 读「我喜欢的音乐」歌单里的曲目 id。
-        // 这里刻意不 catch：接口失败就抛给外层，保留已有红心，别被空集合清掉。
-        const ids = await invoke<string[]>("qishui_liked_tracks");
-        console.log("[Music] qishui liked songs loaded:", ids.length);
-        set({ likedSongIds: new Set(ids) });
       } else {
         const ids = await invoke<string[]>("music_likelist");
         console.log("[Music] liked songs loaded:", ids.length);
@@ -3279,23 +2860,6 @@ export const useMusicStore = create<MusicState>((set, get) => ({
         await get().loadLikedList();
         // 后台异步刷新歌单列表，更新"我喜欢"的歌单曲目数量
         get().loadUserPlaylists();
-      } else if (provider === "qishui") {
-        // 汽水只需 track id，不需要完整 Song 对象
-        await invoke("qishui_like_toggle", { songId, like: !liked });
-        await get().loadLikedList();
-        // 收藏列表接口可能有一小段延迟：写已经成功了，就不允许这次回读
-        // 把刚点的红心抹掉（否则表现为"红心过一会消失"）
-        const after = get().likedSongIds;
-        if (after.has(songId) !== !liked) {
-          const patched = new Set(after);
-          if (liked) {
-            patched.delete(songId);
-          } else {
-            patched.add(songId);
-          }
-          set({ likedSongIds: patched });
-        }
-        get().loadUserPlaylists();
       } else {
         await invoke("music_like", { id: songId, like: !liked });
         // 刷新喜欢列表和歌单列表, 确保与服务器同步
@@ -3305,9 +2869,6 @@ export const useMusicStore = create<MusicState>((set, get) => ({
     } catch (e) {
       // 回滚
       console.error("Toggle like failed:", e, "provider:", provider, "songId:", songId, "like:", !liked);
-      if (provider === "qishui" && !notifyQishuiDepsMissing(e)) {
-        set({ musicToast: { type: "warning", message: `汽水收藏失败：${String(e)}` } });
-      }
       const rollback = new Set(get().likedSongIds);
       if (liked) {
         rollback.add(songId);
@@ -3415,8 +2976,6 @@ export const useMusicStore = create<MusicState>((set, get) => ({
             contentId: song.content_id || song.id,
             copyrightId: song.id,
           })
-        : song.provider === "qishui"
-        ? await invoke<Lyrics>("qishui_lyric", { id: song.id })
         : await invoke<Lyrics>("music_lyric", { id: song.id });
       set({ currentLyrics: lyrics, currentLyricsSongId: song.id });
       // 歌词到位后立刻补推一次 SMTC 状态（暂停时无 timeupdate 事件，必须主动推）
@@ -3482,9 +3041,6 @@ export const useMusicStore = create<MusicState>((set, get) => ({
       const provider = get().playbackSource;
       if (provider === "kugou" || provider === "qqmusic") {
         // 酷狗/QQ 不显示推荐歌单 (QQ 推荐歌单接口受限, 与酷狗一致只显示榜单)
-        set({ recommendations: [], recommendSongs: [], dailyRecommendPlaylists: [] });
-      } else if (provider === "qishui") {
-        // 汽水无推荐歌单接口：右侧面板改由「听歌模式」承担
         set({ recommendations: [], recommendSongs: [], dailyRecommendPlaylists: [] });
       } else if (provider === "migu") {
         // 咪咕: 歌单广场推荐 (填入 dailyRecommendPlaylists 由推荐区渲染)

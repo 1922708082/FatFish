@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Box, HStack, Text, VStack, useColorModeValue } from "@chakra-ui/react";
+import { Box, HStack, Text, VStack, useColorMode, useColorModeValue } from "@chakra-ui/react";
 import { CloudSun, EyeOff, MessageSquare, Move, Power, RotateCw, Settings, Volume2 } from "lucide-react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
@@ -33,11 +33,25 @@ const ITEMS: PetMenuItem[] = [
 /** 桌宠右键菜单：固定大小透明小窗口，Rust 在鼠标位置复用并显示，失焦即隐藏。 */
 export function PetMenuPage() {
   const { t } = useTranslation();
-  const menuBg = useColorModeValue("white", "#1a1a1a");
-  const borderColor = useColorModeValue("gray.200", "#333333");
-  const textColor = useColorModeValue("gray.800", "gray.100");
-  const hoverBg = useColorModeValue("gray.100", "whiteAlpha.200");
+  const { colorMode } = useColorMode();
   const { getActiveColor } = useThemeColor();
+  // 菜单配色跟随主题色：以主色为底混入中性色，保证在亮/暗背景下都能读
+  const accent = getActiveColor();
+  const mixWith = (base: string, target: string, ratio: number) => {
+    const parse = (hex: string) => {
+      const value = hex.replace("#", "");
+      return [0, 2, 4].map((offset) => parseInt(value.slice(offset, offset + 2), 16) || 0);
+    };
+    const [r1, g1, b1] = parse(base);
+    const [r2, g2, b2] = parse(target);
+    const blend = (a: number, b: number) => Math.round(a + (b - a) * ratio);
+    return `rgb(${blend(r1, r2)}, ${blend(g1, g2)}, ${blend(b1, b2)})`;
+  };
+  const neutral = colorMode === "dark" ? "#1a1a1a" : "#ffffff";
+  const menuBg = mixWith(neutral, accent, colorMode === "dark" ? 0.22 : 0.12);
+  const borderColor = mixWith(neutral, accent, 0.45);
+  const textColor = useColorModeValue("gray.800", "gray.100");
+  const hoverBg = mixWith(neutral, accent, 0.24);
   const island = useDynamicIsland("settings");
   const [busy, setBusy] = useState(false);
   const [chatAvailable, setChatAvailable] = useState(false);

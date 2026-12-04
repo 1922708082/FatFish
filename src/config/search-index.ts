@@ -141,7 +141,7 @@ export const searchIndex: SearchItem[] = [
     path: "/music",
     icon: Music,
     category: "page",
-    keywords: ["音乐", "播放器", "music", "player", "网易云", "netease", "咪咕", "migu", "酷狗", "kugou", "QQ音乐", "汽水", "qishui"],
+    keywords: ["音乐", "播放器", "music", "player", "网易云", "netease", "咪咕", "migu", "酷狗", "kugou", "QQ音乐"],
   },
   {
     id: "sponsor",

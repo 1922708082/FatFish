@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { HStack, VStack, Button, Text, IconButton, Tooltip, Avatar, Box, Badge, Modal, ModalOverlay, ModalContent, ModalHeader, ModalCloseButton, ModalBody, Menu, MenuButton, MenuList, MenuItem, Spinner } from "@chakra-ui/react";
-import { QRCodeSVG } from "qrcode.react";
+import { HStack, VStack, Button, Text, IconButton, Tooltip, Avatar, Box, Badge, Modal, ModalOverlay, ModalContent, ModalHeader, ModalCloseButton, ModalBody, Menu, MenuButton, MenuList, MenuItem } from "@chakra-ui/react";
 import { useDynamicIsland } from "@/components/ui/dynamic-island";
 import {
   ExternalLink,
@@ -55,13 +54,6 @@ const PROVIDERS: ProviderOption[] = [
     desc: "华语曲库 · 臻品音质",
     color: "#FF69B4",
     logo: "/music-providers/migu.webp",
-  },
-  {
-    id: "qishui",
-    name: "汽水音乐",
-    desc: "字节曲库 · 视频热门 BGM",
-    color: "#22C55E",
-    logo: "/music-providers/qishui.webp",
   },
 ];
 
@@ -137,12 +129,6 @@ export function MusicLoginSection() {
     logout,
     openLoginWindow,
     switchPlaybackSource,
-    qishuiQrOpen,
-    qishuiQrUrl,
-    qishuiQrLoading,
-    qishuiQrStatus,
-    openQishuiQr,
-    closeQishuiQr,
   } = useMusicStore(
     useShallow((s) => ({
       loginInfo: s.loginInfo,
@@ -152,12 +138,6 @@ export function MusicLoginSection() {
       logout: s.logout,
       openLoginWindow: s.openLoginWindow,
       switchPlaybackSource: s.switchPlaybackSource,
-      qishuiQrOpen: s.qishuiQrOpen,
-      qishuiQrUrl: s.qishuiQrUrl,
-      qishuiQrLoading: s.qishuiQrLoading,
-      qishuiQrStatus: s.qishuiQrStatus,
-      openQishuiQr: s.openQishuiQr,
-      closeQishuiQr: s.closeQishuiQr,
     }))
   );
   const { getActiveColor, getContrastTextColor } = useThemeColor();
@@ -273,53 +253,6 @@ export function MusicLoginSection() {
     </Modal>
   );
 
-  // 汽水音乐扫码弹窗（官方 Passport Web 扫码，需汽水音乐 / 抖音 App 扫码确认）
-  const qishuiQrModal = (
-    <Modal isOpen={qishuiQrOpen} onClose={() => closeQishuiQr()} isCentered>
-      <ModalOverlay />
-      <ModalContent bg={modalBg} border="1px solid" borderColor={modalBorder} maxW="360px" mx={4}>
-        <ModalHeader fontSize="md" pb={2}>
-          汽水音乐扫码登录
-        </ModalHeader>
-        <ModalCloseButton />
-        <ModalBody pb={5}>
-          <VStack spacing={3}>
-            <Text fontSize="xs" color={subTextColor}>
-              请用 <b>汽水音乐 App</b> 扫码并确认登录
-            </Text>
-            <Box
-              p={3}
-              borderRadius="lg"
-              bg="white"
-              border="1px solid"
-              borderColor={modalBorder}
-              w="100%"
-              display="flex"
-              alignItems="center"
-              justifyContent="center"
-            >
-              {qishuiQrLoading ? (
-                <Spinner color={activeColor} />
-              ) : qishuiQrUrl ? (
-                <QRCodeSVG value={qishuiQrUrl} size={220} />
-              ) : (
-                <Text color={subTextColor} fontSize="sm">二维码加载中...</Text>
-              )}
-            </Box>
-            <Text fontSize="sm" color={qishuiQrStatus.includes("成功") ? "green.400" : subTextColor}>
-              {qishuiQrStatus || "正在获取二维码..."}
-            </Text>
-            {qishuiQrOpen && !qishuiQrLoading && (
-              <Button size="sm" variant="ghost" color={activeColor} onClick={() => openQishuiQr()}>
-                重新获取二维码
-              </Button>
-            )}
-          </VStack>
-        </ModalBody>
-      </ModalContent>
-    </Modal>
-  );
-
   // 未登录状态：点击登录后弹出平台选择
   if (!loginInfo?.logged_in) {
     return (
@@ -338,7 +271,6 @@ export function MusicLoginSection() {
           登录
         </Button>
         {platformModal}
-        {qishuiQrModal}
       </>
     );
   }
@@ -482,7 +414,6 @@ export function MusicLoginSection() {
         </Tooltip>
       </HStack>
       {platformModal}
-      {qishuiQrModal}
     </>
   );
 }

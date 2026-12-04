@@ -6,6 +6,8 @@
 
 > Implementation note (2026-12-03): the repository now keeps `LICENSE` as the AGPL-3.0 text covering the combined work, and `LICENSE-GPL-3.0` as the upstream GPL-3.0 text. SPDX identifiers are unified to `AGPL-3.0-only`, so GitHub detects the repository as AGPL-3.0.
 
+> Historical note: this report reflects the state as of audit (2026-12-01). The Soda/Qishui Music ("汽水音乐") module and its bundled proprietary assets (`src-tauri/resources/qishui-auth/`, `src-tauri/src/music_api/qishui.rs`) were fully removed in 0.3.3 (已于 0.3.3 移除); the references below are kept as history only.
+
 ---
 
 ## 0. Summary and Key Conclusions

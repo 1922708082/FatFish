@@ -26,7 +26,6 @@
 | RAMSPDToolkit-NDD | 未标注 | 未标注 | `monitor/RAMSPDToolkit-NDD.dll` | **待核实** |
 | BlackSharp.Core | 未标注 | 未标注 | `monitor/BlackSharp.Core.dll` | **待核实** |
 | icc-tools（xcalib / icc_gen / GammaAdjust / GammaApplier / DVChange） | 未标注（上游 xcalib 为 GPL-2.0） | 未标注 | `src-tauri/resources/binaries/icc-tools/` | **待核实** |
-| 汽水音乐客户端资产（bdms.js / sdk-glue.js / security_host.html 等） | 无授权（专有） | 字节跳动 | `src-tauri/resources/qishui-auth/` | **不合规，发布前必须移除** |
 
 ## 3. 编译期依赖（不随包单独分发）
 
@@ -39,12 +38,13 @@
 
 ## 4. 发布前必须完成的清理项
 
-1. **移除 `src-tauri/resources/qishui-auth/`** —— 内含无授权的平台专有资产，并涉及规避平台技术措施。
-2. **取得 FxSound VAD 再分发授权**，或改为引导用户自行安装。
-3. **核实 `monitor/` 内未标注许可的 DLL**，补齐归属或替换。
-4. **核实 `icc-tools/` 各可执行文件的许可证**，补齐归属或替换。
-5. **核实 NVAPI 使用条款**，确认静态链接分发的合规性。
-6. 在安装包与关于页中同时提供 `LICENSE`、`LICENSE-GPL-3.0`、`NOTICE`、本文件。
+> 原第 1 项「移除 `src-tauri/resources/qishui-auth/`（无授权的平台专有资产，涉及规避平台技术措施）」已于 0.3.3 移除：汽水音乐模块及其随包分发的专有客户端资产已整体删除，因此不再列为清理项。
+
+1. **取得 FxSound VAD 再分发授权**，或改为引导用户自行安装。
+2. **核实 `monitor/` 内未标注许可的 DLL**，补齐归属或替换。
+3. **核实 `icc-tools/` 各可执行文件的许可证**，补齐归属或替换。
+4. **核实 NVAPI 使用条款**，确认静态链接分发的合规性。
+5. 在安装包与关于页中同时提供 `LICENSE`、`LICENSE-GPL-3.0`、`NOTICE`、本文件。
 
 ## 5. 许可证全文获取
 

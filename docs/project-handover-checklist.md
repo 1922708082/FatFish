@@ -6,6 +6,8 @@
 > Document purpose: the single entry point for the new owner to build a global picture, re-verify runtime state, and track outstanding items
 > Maintenance requirement: update sections 4, 6, and 7 together after every release or major architectural change
 
+> Historical note: this document reflects the state as of handover (v0.1.2). The Qishui Music ("汽水音乐") module, including `src-tauri/resources/qishui-auth/`, was fully removed in 0.3.3 (已于 0.3.3 移除); the references to it below are kept as history only.
+
 ---
 
 ## 0. One-Minute Summary

@@ -12,7 +12,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { useLocation } from "react-router-dom";
 import { useAppStartup } from "@/contexts/app-startup-context";
 import { useAdaptiveTextColor } from "@/hooks/use-adaptive-text-color";
-import { Box, VStack, HStack, Input, InputGroup, InputLeftElement, InputRightElement, Button, Text, Spinner, IconButton, Tooltip, Menu, MenuButton, MenuList, MenuItem, Image as ChakraImage, Heading, Portal, Fade, Popover, PopoverTrigger, PopoverContent, PopoverBody, Switch, SimpleGrid, Progress, Drawer, DrawerOverlay, DrawerContent, DrawerBody } from "@chakra-ui/react";
+import { Box, VStack, HStack, Input, InputGroup, InputLeftElement, InputRightElement, Button, Text, Spinner, IconButton, Tooltip, Menu, MenuButton, MenuList, MenuItem, Image as ChakraImage, Heading, Portal, Fade, Popover, PopoverTrigger, PopoverContent, PopoverBody, Switch, SimpleGrid, Drawer, DrawerOverlay, DrawerContent, DrawerBody } from "@chakra-ui/react";
 import { setGlobalIslandSuspended, useDynamicIsland } from "@/components/ui/dynamic-island";
 import {
   Search,
@@ -54,7 +54,6 @@ import {
   AudioWaveform,
   Aperture,
   Image as ImageIcon,
-  AlertCircle,
   History,
 } from "lucide-react";
 import { PageBackButton } from "@/components/special/page-back-button";
@@ -2496,7 +2495,6 @@ const PROVIDER_TAG_META: Record<string, { name: string; logo?: string; color: st
   kugou: { name: "酷狗", logo: "/music-providers/kugou.webp", color: "#00A0E9" },
   qqmusic: { name: "QQ音乐", logo: "/music-providers/qqmusic.webp", color: "#FEC135" },
   migu: { name: "咪咕", logo: "/music-providers/migu.webp", color: "#FF69B4" },
-  qishui: { name: "汽水", logo: "/music-providers/qishui.webp", color: "#22C55E" },
   local: { name: "本地", color: "#8B5CF6" },
 };
 
@@ -3230,19 +3228,7 @@ const SEARCH_PROVIDERS: { id: MusicProvider; name: string; logo: string }[] = [
   { id: "kugou", name: "酷狗", logo: "/music-providers/kugou.webp" },
   { id: "qqmusic", name: "QQ音乐", logo: "/music-providers/qqmusic.webp" },
   { id: "migu", name: "咪咕", logo: "/music-providers/migu.webp" },
-  { id: "qishui", name: "汽水", logo: "/music-providers/qishui.webp" },
 ];
-
-/** 汽水「听歌模式」条目，对应 Rust 端 qishui_feed_modes 的返回结构 */
-interface QishuiFeedMode {
-  name: string;
-  block: string;
-  sceneModeId: number;
-  subQueueType: string;
-}
-
-/** 听歌模式卡片图标：按顺序循环取用，官方接口不给封面样式 */
-const QISHUI_FEED_ICONS = [Sparkles, Disc3, Waves, TrendingUp, AudioWaveform, MusicIcon];
 
 function SearchProviderSwitcher({ onSwitch }: { onSwitch?: (provider: MusicProvider) => void }) {
   const cm = useColorValue();
@@ -3806,7 +3792,6 @@ export default function MusicPage() {
       kugou: "酷狗音乐",
       qqmusic: "QQ 音乐",
       migu: "咪咕音乐",
-      qishui: "汽水音乐",
     };
     return map[playbackSource] ?? playbackSource;
   }, [playbackSource]);
@@ -3972,10 +3957,6 @@ export default function MusicPage() {
   const itemActiveBg = cm(`${activeColor}22`, "rgba(255,255,255,0.08)");
   const dropdownBg = cm("white", "#1a1a1a");
 
-  // 汽水引导条配色（签名依赖缺失提示）
-  const qishuiNoticeBg = cm(`${activeColor}0d`, `${activeColor}1a`);
-  const qishuiNoticeBorder = cm(`${activeColor}33`, `${activeColor}55`);
-
   // memoize scrollbarSx，避免每次渲染创建新对象导致子组件不必要重渲染
   const memoScrollbarSx = useMemo(() => scrollbarSx(activeColor), [activeColor]);
 
@@ -3998,7 +3979,7 @@ export default function MusicPage() {
 
       let recovering = false;
       // 同一首歌的自愈只允许一次：坏地址会 error → 重新取址 → error 死循环，
-      // 汽水杯一次就是整首下载 + Node 解密，必须掐住。
+      // 必须掐住。
       let recoveredSongId = "";
       audio.addEventListener("error", async () => {
         if (recovering) return;
@@ -4045,39 +4026,6 @@ export default function MusicPage() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loginInfo?.logged_in]);
-
-  // 汽水：进入汽水源后探测签名依赖（Node 包）并拉取「听歌模式」列表
-  const qishuiDeps = useMusicStore((s) => s.qishuiDeps);
-  // null = 尚未请求；数组 = 已请求（空数组说明接口成功但没有模式，或彻底失败，靠 qishuiFeedError 区分）
-  const [qishuiFeedModes, setQishuiFeedModes] = useState<QishuiFeedMode[] | null>(null);
-  const [qishuiFeedError, setQishuiFeedError] = useState<string | null>(null);
-  const loadQishuiFeedModes = useCallback(async () => {
-    setQishuiFeedModes(null);
-    setQishuiFeedError(null);
-    // 首次失败多半是 Node 签名进程抖动（冷启动/并发），等一下重试一次再报错
-    for (let attempt = 0; attempt < 2; attempt += 1) {
-      try {
-        const modes = await invoke<QishuiFeedMode[]>("qishui_feed_modes");
-        setQishuiFeedModes(modes ?? []);
-        return;
-      } catch (e) {
-        if (attempt === 0) {
-          await new Promise((resolve) => setTimeout(resolve, 600));
-          continue;
-        }
-        console.error("qishui_feed_modes failed:", e);
-        setQishuiFeedError(String(e));
-        setQishuiFeedModes([]);
-      }
-    }
-  }, []);
-  useEffect(() => {
-    if (playbackSource !== "qishui" || !loginInfo?.logged_in) return;
-    void storeActions.checkQishuiDeps(true);
-    if (qishuiFeedModes) return;
-    loadQishuiFeedModes();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [playbackSource, loginInfo?.logged_in]);
 
   const handleBack = useCallback(() => {
     if (viewMode === "artistDetail") {
@@ -4177,7 +4125,6 @@ export default function MusicPage() {
       const cmd =
         artistProvider === "kugou" ? "kugou_artist_search"
           : artistProvider === "qqmusic" ? "qq_artist_search"
-          : artistProvider === "qishui" ? "qishui_search_artists"
           : "music_artist_search";
       invoke<Artist[]>(cmd, { keywords: patched.name, limit: 10 }).then((results) => {
         if (!results?.length) return;
@@ -4408,7 +4355,6 @@ const chartIsGrid = playbackSource === "kugou" || playbackSource === "qqmusic";
       const cmd = pl.provider === "kugou" ? "kugou_playlist_tracks"
         : pl.provider === "qqmusic" ? "qq_playlist_tracks"
         : pl.provider === "migu" ? "migu_playlist_tracks"
-        : pl.provider === "qishui" ? "qishui_playlist_tracks"
         : "music_playlist_tracks";
       const result = await invoke<[Playlist, Song[]]>(cmd, { id: pl.id });
       setSearchExpandedTracks(result[1]);
@@ -4600,22 +4546,6 @@ const chartIsGrid = playbackSource === "kugou" || playbackSource === "qqmusic";
           <Text color={textColor} fontSize="sm" fontWeight="medium" noOfLines={1}>
             {pl.name}
           </Text>
-          {/* 汽水把自建与收藏合并在同一列表里，靠标记区分（网易云用红心按钮表达） */}
-          {pl.subscribed && pl.provider === "qishui" && (
-            <Box
-              flexShrink={0}
-              px={1.5}
-              py={0.5}
-              borderRadius="full"
-              data-corner="round"
-              fontSize="2xs"
-              lineHeight="1.4"
-              bg={`${activeColor}26`}
-              color={activeColor}
-            >
-              收藏
-            </Box>
-          )}
         </HStack>
         <Text color={subTextColor} fontSize="xs">
           {[pl.track_count > 0 ? `${pl.track_count} 首` : "", pl.creator ? `· ${pl.creator}` : ""].filter(Boolean).join(" ")}
@@ -6142,52 +6072,6 @@ const chartIsGrid = playbackSource === "kugou" || playbackSource === "qqmusic";
               {/* 登录后的歌单列表 */}
               {loginInfo?.logged_in ? (
                 <>
-                  {/* 汽水签名依赖缺失引导：需下载 Node 包才能播「听歌模式」与 VIP 全曲 */}
-                  {playbackSource === "qishui" && qishuiDeps.checked && !qishuiDeps.ready && (
-                    <Box
-                      mb={3}
-                      p={3}
-                      borderRadius="lg"
-                      flexShrink={0}
-                      bg={liquidGlassEnabled ? undefined : qishuiNoticeBg}
-                      border="1px solid"
-                      borderColor={qishuiNoticeBorder}
-                    >
-                      <HStack spacing={2} mb={1}>
-                        <AlertCircle size={16} color={activeColor} />
-                        <Text fontSize="sm" fontWeight="bold" color={textColor}>
-                          当前无法播放
-                        </Text>
-                      </HStack>
-                      <Text fontSize="xs" color={subTextColor} mb={2}>
-                        需下载 Node 包（node.exe + bdms.node + metasecml.dll）后才能播放「听歌模式」推荐流与 VIP 全曲；免费歌曲与歌单不受影响。
-                      </Text>
-                      {qishuiDeps.downloading ? (
-                        <Progress
-                          value={qishuiDeps.progress}
-                          size="xs"
-                          borderRadius="4px"
-                          sx={{ "& > div": { background: activeColor } }}
-                        />
-                      ) : (
-                        <Button
-                          size="xs"
-                          data-corner="round"
-                          bg={activeColor}
-                          color={contrastText}
-                          _hover={{ opacity: 0.9 }}
-                          onClick={() => storeActions.downloadQishuiDeps()}
-                        >
-                          下载 Node 包
-                        </Button>
-                      )}
-                      {qishuiDeps.error && (
-                        <Text fontSize="2xs" color="red.400" mt={1} wordBreak="break-all">
-                          {qishuiDeps.error}
-                        </Text>
-                      )}
-                    </Box>
-                  )}
                   <Text fontSize="sm" fontWeight="bold" color={textColor} mb={2} flexShrink={0}>
                     我的歌单
                   </Text>
@@ -6344,152 +6228,6 @@ const chartIsGrid = playbackSource === "kugou" || playbackSource === "qqmusic";
                   onEndReached={() => storeActions.loadMoreRightPlaylistTracks()}
                   hasMore={(rightPlaylistMeta?.track_count ?? 0) > rightPlaylistTracks.length}
                 />
-              </>
-            ) : playbackSource === "qishui" ? (
-              <>
-                {/* 汽水无推荐歌单接口：右侧展示官方「听歌模式」，点击即起播推荐流 */}
-                <HStack justify="space-between" mb={3} flexShrink={0}>
-                  <HStack spacing={2}>
-                    <Sparkles size={16} color={activeColor} />
-                    <Text fontSize="sm" fontWeight="bold" color={textColor}>
-                      听歌模式
-                    </Text>
-                  </HStack>
-                  <Button size="xs" data-corner="round" variant="ghost" onClick={loadQishuiFeedModes} sx={{ color: activeColor, _hover: { bg: hoverBg } }}>
-                    刷新
-                  </Button>
-                </HStack>
-                <Box flex={1} overflowY="auto" sx={memoScrollbarSx}>
-                  {!loginInfo?.logged_in ? (
-                    <VStack py={8} spacing={3}>
-                      <MusicIcon size={32} color={subTextColor} />
-                      <Text color={subTextColor} fontSize="sm" textAlign="center">登录后查看听歌模式</Text>
-                    </VStack>
-                  ) : !qishuiFeedModes || qishuiFeedModes.length === 0 ? (
-                    <VStack py={8} spacing={3}>
-                      <Sparkles size={32} color={subTextColor} />
-                      {qishuiDeps.checked && !qishuiDeps.ready ? (
-                        <>
-                          <Text color={subTextColor} fontSize="sm" textAlign="center">
-                            需下载 Node 包后可播放「听歌模式」
-                          </Text>
-                          {qishuiDeps.downloading ? (
-                            <Progress
-                              value={qishuiDeps.progress}
-                              size="xs"
-                              w="120px"
-                              borderRadius="4px"
-                              sx={{ "& > div": { background: activeColor } }}
-                            />
-                          ) : (
-                            <Button
-                              size="xs"
-                              data-corner="round"
-                              bg={activeColor}
-                              color={contrastText}
-                              _hover={{ opacity: 0.9 }}
-                              onClick={() => storeActions.downloadQishuiDeps()}
-                            >
-                              下载 Node 包
-                            </Button>
-                          )}
-                        </>
-                      ) : qishuiFeedError ? (
-                        <>
-                          <Text color={subTextColor} fontSize="sm" textAlign="center">
-                            听歌模式加载失败
-                          </Text>
-                          <Text color={subTextColor} fontSize="xs" textAlign="center" noOfLines={3}>
-                            {qishuiFeedError}
-                          </Text>
-                          {qishuiFeedError.includes("登录") && (
-                            <Button
-                              size="xs"
-                              data-corner="round"
-                              bg={activeColor}
-                              color={contrastText}
-                              _hover={{ opacity: 0.9 }}
-                              onClick={() => void storeActions.openQishuiQr()}
-                            >
-                              重新登录
-                            </Button>
-                          )}
-                          <Button
-                            size="xs"
-                            data-corner="round"
-                            variant="ghost"
-                            color={activeColor}
-                            onClick={loadQishuiFeedModes}
-                          >
-                            重新加载
-                          </Button>
-                        </>
-                      ) : qishuiFeedModes ? (
-                        <>
-                          <Text color={subTextColor} fontSize="sm" textAlign="center">
-                            暂无可用听歌模式
-                          </Text>
-                          <Button
-                            size="xs"
-                            data-corner="round"
-                            variant="ghost"
-                            color={activeColor}
-                            onClick={loadQishuiFeedModes}
-                          >
-                            重新加载
-                          </Button>
-                        </>
-                      ) : (
-                        <Text color={subTextColor} fontSize="sm">加载听歌模式中…</Text>
-                      )}
-                    </VStack>
-                  ) : (
-                    <SimpleGrid columns={4} spacing={2}>
-                      {qishuiFeedModes.map((mode, i) => {
-                        const ModeIcon = QISHUI_FEED_ICONS[i % QISHUI_FEED_ICONS.length];
-                        return (
-                          <VStack
-                            key={`${mode.block}-${mode.name}-${mode.sceneModeId}`}
-                            spacing={1.5}
-                            px={1.5}
-                            py={3}
-                            borderRadius="lg"
-                            border="1px solid"
-                            borderColor={borderColor}
-                            bg="transparent"
-                            cursor="pointer"
-                            transition="border-color 0.15s, background-color 0.15s"
-                            _hover={{ borderColor: `${activeColor}88`, bg: `${activeColor}12` }}
-                            onClick={() => storeActions.playQishuiFeed(mode.sceneModeId, mode.subQueueType)}
-                          >
-                            {mode.name.includes("抖音") ? (
-                              <img
-                                src="/icons/douyin.webp"
-                                alt=""
-                                style={{ width: 16, height: 16, objectFit: "contain", display: "block" }}
-                                draggable={false}
-                              />
-                            ) : (
-                              <Box color={activeColor} display="flex">
-                                <ModeIcon size={16} />
-                              </Box>
-                            )}
-                            <Text
-                              color={textColor}
-                              fontSize="xs"
-                              fontWeight="medium"
-                              noOfLines={1}
-                              textAlign="center"
-                              w="100%"
-                            >
-                              {mode.name}
-                            </Text>
-                          </VStack>
-                        );
-                      })}
-                    </SimpleGrid>
-                  )}
-                </Box>
               </>
             ) : (
               <>

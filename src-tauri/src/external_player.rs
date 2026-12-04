@@ -53,8 +53,6 @@ mod imp {
         "kugou",
         // Spotify / Apple Music / Zune(Groove)Music
         "spotify", "applemusic", "zunemusic", "groovemusic", "musicui",
-        // 汽水音乐（抖音音乐）
-        "sodamusic", "qishui", "douyinmusic",
     ];
 
     /// 控制命令通道
