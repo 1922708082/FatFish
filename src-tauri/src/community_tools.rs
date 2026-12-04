@@ -1159,6 +1159,61 @@ pub async fn get_community_avatar_data(app: tauri::AppHandle, platform: String) 
     Some(uri)
 }
 
+/// 后端抓取社区工具图标并转 data URI。
+/// Gitee 的 raw 直链有防盗链：Referer 不是 gitee.com 时直接 403，
+/// 而 WebView 里 <img> 会带 tauri:// 的 Referer，所以图标必须由后端代取。
+#[tauri::command]
+pub async fn get_community_icon_data(
+    platform: String,
+    category: String,
+    id: String,
+    icon: String,
+) -> Option<String> {
+    let platform = Platform::from_key(&platform)?;
+    let icon = icon.trim();
+    if icon.is_empty() {
+        return None;
+    }
+    let url = if icon.starts_with("http://") || icon.starts_with("https://") {
+        icon.to_string()
+    } else {
+        let path = format!(
+            "{PLUGINS_PATH}/{}/{}/{}",
+            category.trim_matches('/'),
+            id.trim_matches('/'),
+            icon.trim_start_matches('/')
+        );
+        format!("{}/{}", platform.raw_prefix(), encode_path_segments(&path))
+    };
+
+    let client = reqwest::Client::builder()
+        .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) FatFish-Community")
+        .timeout(Duration::from_secs(20))
+        .build()
+        .ok()?;
+    let resp = client.get(&url).send().await.ok()?;
+    if !resp.status().is_success() {
+        return None;
+    }
+    let content_type = resp
+        .headers()
+        .get(reqwest::header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("image/png")
+        .to_string();
+    let bytes = resp.bytes().await.ok()?;
+    // 图标应当很小，超过 4MB 视为异常，避免把大文件塞进内存
+    if bytes.is_empty() || bytes.len() > 4 * 1024 * 1024 {
+        return None;
+    }
+    use base64::Engine as _;
+    Some(format!(
+        "data:{};base64,{}",
+        content_type,
+        base64::engine::general_purpose::STANDARD.encode(&bytes)
+    ))
+}
+
 #[tauri::command]
 pub async fn get_community_login_status(app: tauri::AppHandle, platform: String) -> CommunityLoginStatus {
     let Some(platform) = Platform::from_key(&platform) else {

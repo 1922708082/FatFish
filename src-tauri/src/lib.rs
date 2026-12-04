@@ -1071,6 +1071,7 @@ pub fn run() {
         community_tools::community_logout,
         community_tools::get_community_login_status,
         community_tools::get_community_avatar_data,
+        community_tools::get_community_icon_data,
         community_tools::submit_community_tool,
         community_tools::delete_community_tool,
         community_tools::get_community_download_dir,

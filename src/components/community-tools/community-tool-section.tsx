@@ -1,6 +1,7 @@
 import { Box, Flex, Grid, Text, Badge, VStack, HStack, Divider, Button, Input, IconButton, Tooltip, Icon, Modal, ModalOverlay, ModalContent, ModalHeader, ModalBody, ModalCloseButton, ModalFooter, AlertDialog, AlertDialogBody, AlertDialogFooter, AlertDialogHeader, AlertDialogContent, AlertDialogOverlay, AlertDialogCloseButton, Progress, Spinner } from "@chakra-ui/react";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { invoke } from "@tauri-apps/api/core";
 import {
   RefreshCw,
   Plus,
@@ -34,6 +35,10 @@ import { CommunityLoginDialog } from "./community-login-dialog";
 import { CommunityToolSubmitDialog } from "./community-tool-submit-dialog";
 
 import { useColorValue } from "@/hooks/use-color-value";
+
+/** 工具图标 data URI 缓存：同一工具在列表里反复渲染时不再重复请求后端 */
+const ICON_CACHE = new Map<string, string | null>();
+
 const GLYPH_MAP: Record<string, React.ElementType> = {
   处理器: Cpu,
   显卡: Monitor,
@@ -124,6 +129,38 @@ function CommunityToolCard({
   const installed = tool.install_status === "installed";
   const GlyphIcon = glyphForCategory(tool.category);
 
+  // 图标由后端代取（Gitee raw 对 WebView 的 Referer 会返回 403），结果按工具维度缓存
+  const iconKey = tool.icon ? `${tool.platform}/${tool.category}/${tool.id}` : null;
+  const [iconSrc, setIconSrc] = useState<string | null>(() => (iconKey ? ICON_CACHE.get(iconKey) ?? null : null));
+
+  useEffect(() => {
+    if (!iconKey || !tool.icon) {
+      setIconSrc(null);
+      return;
+    }
+    if (ICON_CACHE.has(iconKey)) {
+      setIconSrc(ICON_CACHE.get(iconKey) ?? null);
+      return;
+    }
+    let alive = true;
+    invoke<string | null>("get_community_icon_data", {
+      platform: tool.platform,
+      category: tool.category,
+      id: tool.id,
+      icon: tool.icon,
+    })
+      .then((data) => {
+        ICON_CACHE.set(iconKey, data ?? null);
+        if (alive) setIconSrc(data ?? null);
+      })
+      .catch(() => {
+        ICON_CACHE.set(iconKey, null);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [iconKey, tool.icon, tool.platform, tool.category, tool.id]);
+
   return (
     <LiquidGlassToolCard size="md" cursor="pointer" onClick={() => onAction(tool)} position="relative" h="full">
       {isAuthorView && (
@@ -147,8 +184,8 @@ function CommunityToolCard({
       )}
       <VStack align="start" spacing={3} h="full">
         <Flex h={12} w={12} align="center" justify="center" borderRadius="lg" bg={bg} overflow="hidden">
-          {tool.icon_url ? (
-            <img src={tool.icon_url} alt={tool.name} width={32} height={32} style={{ objectFit: "contain" }} />
+          {iconSrc ? (
+            <img src={iconSrc} alt={tool.name} width={32} height={32} style={{ objectFit: "contain" }} />
           ) : (
             <Icon as={GlyphIcon} boxSize={6} color={iconColor} />
           )}
