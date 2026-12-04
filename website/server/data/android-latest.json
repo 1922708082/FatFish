@@ -1,0 +1,7 @@
+{
+  "version": "1.0.3",
+  "tag": "android-v1.0.3",
+  "changelog": "- 开屏标语改为「享受每一场游戏」，与电脑端安装器一致\n- 更新下载支持 GitHub / Gitee / AtomGit 三路并发测速\n- 关于页新增 Gitee / AtomGit 仓库入口\n- 版本号升至 1.0.3（versionCode 5）",
+  "apkUrl": "https://atomgit.com/m0_60328862/FatFish/releases/download/android-v1.0.3/fatfish_android_1.0.3.apk",
+  "sha256": "19b3da626aacac5c4e927df9297f0d20f958f75bdab95800baeb0806dd725c29"
+}
