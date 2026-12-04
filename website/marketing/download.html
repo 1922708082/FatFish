@@ -116,7 +116,7 @@
               </span>
               <span class="platform-text">
                 <strong>Windows 版下载</strong>
-                <small>v0.1.5 · Windows 10/11 x64</small>
+                <small><span data-download-version>v0.1.5</span> · Windows 10/11 x64</small>
               </span>
               <span class="platform-arrow">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
@@ -452,5 +452,27 @@ powershell -ExecutionPolicy Bypass -File installer/build-installer.ps1</pre>
     </button>
 
     <script src="assets/app.js?v=20261202e" defer></script>
+    <script>
+      // 版本号与安装包链接以 GitHub Release 为准，经官网 /api/pc/latest 代理拉取；
+      // 接口不可用时保留页面里的静态兜底内容。
+      (async () => {
+        try {
+          const resp = await fetch("/api/pc/latest", { cache: "no-store" });
+          if (!resp.ok) return;
+          const payload = await resp.json();
+          const data = payload && payload.data;
+          if (!data || !data.version) return;
+          document.querySelectorAll("[data-download-version]").forEach((el) => {
+            el.textContent =
+              el.getAttribute("data-download-version") === "plain" ? data.version : "v" + data.version;
+          });
+          const asset = (data.assets || [])[0];
+          const button = document.querySelector("[data-download-latest]");
+          if (button && asset && asset.url) button.href = asset.url;
+        } catch (error) {
+          /* 保持静态内容 */
+        }
+      })();
+    </script>
   </body>
 </html>

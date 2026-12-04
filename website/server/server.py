@@ -14,6 +14,7 @@ import hmac
 import io
 import json
 import os
+import re
 import secrets
 import smtplib
 import sqlite3
@@ -36,6 +37,23 @@ ANDROID_APK_MIRRORS = (
     "https://gitee.com/muya0/FatFish/releases/download/{tag}/{name}",
     "https://atomgit.com/m0_60328862/FatFish/releases/download/{tag}/{name}",
 )
+
+# 电脑端安装包的三路镜像：按实测下载速度排序（AtomGit 最快），供官网下载页直接使用
+PC_MIRROR_TEMPLATES = (
+    "https://atomgit.com/m0_60328862/FatFish/releases/download/{tag}/{name}",
+    "https://gitee.com/muya0/FatFish/releases/download/{tag}/{name}",
+    "https://github.com/1922708082/FatFish/releases/download/{tag}/{name}",
+)
+
+# 官网更新记录 / 下载页的 GitHub 同步源；GitHub 不可达时退回 AtomGit、Gitee
+PC_RELEASE_SOURCES = (
+    "https://api.github.com/repos/1922708082/FatFish/releases?per_page=50",
+    "https://api.atomgit.com/api/v5/repos/m0_60328862/FatFish/releases?per_page=50",
+    "https://gitee.com/api/v5/repos/muya0/FatFish/releases?per_page=50",
+)
+PC_RELEASE_CACHE_TTL = 600
+_pc_release_cache: dict = {"at": 0.0, "data": None}
+_pc_release_lock = threading.Lock()
 
 MIME = {
     ".html": "text/html; charset=utf-8",
@@ -405,6 +423,20 @@ class SiteHandler(BaseHTTPRequestHandler):
             self.handle_feedback()
             return
 
+        if path == "/api/pc/latest":
+            if method not in ("GET", "HEAD"):
+                self.send_api_error(405, "仅支持 GET")
+                return
+            self.handle_pc_latest()
+            return
+
+        if path == "/api/pc/releases":
+            if method not in ("GET", "HEAD"):
+                self.send_api_error(405, "仅支持 GET")
+                return
+            self.handle_pc_releases()
+            return
+
         if path == "/api/android/latest":
             if method not in ("GET", "HEAD"):
                 self.send_api_error(405, "仅支持 GET")
@@ -449,6 +481,78 @@ class SiteHandler(BaseHTTPRequestHandler):
             return
 
         self.serve_static(path, method)
+
+    # ---------- 电脑端版本同步（官网下载页 / 更新记录） ----------
+    @staticmethod
+    def fetch_release_json(url: str):
+        request = urllib.request.Request(
+            url,
+            headers={
+                "User-Agent": "fatfish-site",
+                "Accept": "application/vnd.github+json, application/json",
+            },
+        )
+        with urllib.request.urlopen(request, timeout=8) as response:
+            return json.loads(response.read().decode("utf-8"))
+
+    @staticmethod
+    def normalize_pc_release(item: dict) -> dict | None:
+        """把 GitHub / AtomGit / Gitee 的 release 统一成官网需要的结构。"""
+        tag = str(item.get("tag_name") or "").strip()
+        if not re.fullmatch(r"v\d+\.\d+\.\d+", tag):
+            return None
+        version = tag[1:]
+        asset_name = f"FatFish_{version}_Windows_X86_64.exe"
+        urls = [template.format(tag=tag, name=asset_name) for template in PC_MIRROR_TEMPLATES]
+        return {
+            "tag": tag,
+            "version": version,
+            "name": item.get("name") or f"小肥鱼 FatFish {tag}",
+            "body": item.get("body") or "",
+            "htmlUrl": item.get("html_url")
+            or f"https://github.com/1922708082/FatFish/releases/tag/{tag}",
+            "publishedAt": item.get("published_at") or item.get("created_at") or "",
+            "assets": [{"name": asset_name, "url": urls[0], "urls": urls, "size": 0}],
+        }
+
+    def load_pc_releases(self) -> list[dict]:
+        """优先读 GitHub，失败时退回 AtomGit / Gitee；结果缓存 10 分钟。"""
+        now = time.time()
+        with _pc_release_lock:
+            cached = _pc_release_cache["data"]
+            if cached and now - _pc_release_cache["at"] < PC_RELEASE_CACHE_TTL:
+                return cached
+        releases: list[dict] = []
+        for url in PC_RELEASE_SOURCES:
+            try:
+                raw = self.fetch_release_json(url)
+            except Exception as exc:  # noqa: BLE001
+                print(f"[pc-releases] {url} 失败: {exc}", flush=True)
+                continue
+            items = raw if isinstance(raw, list) else [raw]
+            normalized = [self.normalize_pc_release(item) for item in items if isinstance(item, dict)]
+            releases = [item for item in normalized if item]
+            if releases:
+                break
+        if releases:
+            releases.sort(
+                key=lambda item: tuple(int(part) for part in item["version"].split(".")),
+                reverse=True,
+            )
+            with _pc_release_lock:
+                _pc_release_cache["data"] = releases
+                _pc_release_cache["at"] = now
+        return releases
+
+    def handle_pc_latest(self) -> None:
+        releases = self.load_pc_releases()
+        if not releases:
+            self.send_api_error(503, "版本信息暂时不可用")
+            return
+        self.send_json(200, {"ok": True, "data": releases[0]})
+
+    def handle_pc_releases(self) -> None:
+        self.send_json(200, {"ok": True, "data": self.load_pc_releases()})
 
     # ---------- 安卓版本 / 启动统计 ----------
     @staticmethod

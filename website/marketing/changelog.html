@@ -112,7 +112,7 @@
 
       <section class="section section--tight">
         <div class="container">
-          <div class="timeline" data-changelog>
+          <div class="timeline" data-changelog data-known-version="0.1.5">
             <article class="timeline-item reveal">
               <span class="timeline-dot"></span>
               <div class="timeline-card">
@@ -455,5 +455,83 @@
     </button>
 
     <script src="assets/app.js?v=20261202e" defer></script>
+    <script>
+      // 比静态内容更新的版本自动从 GitHub Release 补齐（经官网 /api/pc/releases 代理），
+      // 这样发版后无需手工改页面；接口不可用时保留静态时间线。
+      (async () => {
+        const timeline = document.querySelector("[data-changelog]");
+        if (!timeline) return;
+        const known = (timeline.dataset.knownVersion || "0.0.0").split(".").map(Number);
+        const isNewer = (version) => {
+          const parts = version.split(".").map(Number);
+          for (let i = 0; i < Math.max(parts.length, known.length); i++) {
+            const a = parts[i] || 0;
+            const b = known[i] || 0;
+            if (a !== b) return a > b;
+          }
+          return false;
+        };
+        const escapeHtml = (text) =>
+          String(text).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+        const plain = (text) =>
+          String(text)
+            .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+            .replace(/[*_`#]/g, "")
+            .trim();
+        try {
+          const resp = await fetch("/api/pc/releases", { cache: "no-store" });
+          if (!resp.ok) return;
+          const payload = await resp.json();
+          const releases = (payload && payload.data) || [];
+          if (!Array.isArray(releases) || !releases.length) return;
+          const latest = document.querySelector("[data-latest-version]");
+          if (latest) latest.textContent = "当前版本 v" + releases[0].version;
+
+          const cards = [];
+          releases
+            .filter((item) => item && item.version && isNewer(item.version))
+            .reverse()
+            .forEach((item) => {
+              const lines = String(item.body || "").replace(/\r\n/g, "\n").split("\n");
+              let section = "";
+              const items = [];
+              lines.forEach((line) => {
+                const heading = line.match(/^#{1,4}\s*(.+?)\s*$/);
+                if (heading) {
+                  section = heading[1];
+                  return;
+                }
+                const bullet = line.match(/^\s*[-*]\s+(.+)$/);
+                if (!bullet || !section) return;
+                if (/安装|下载与安装|installation/i.test(section)) return;
+                const prefix = /修复/.test(section) ? "修复内容" : "更新内容";
+                items.push(`${prefix}：${escapeHtml(plain(bullet[1]))}`);
+              });
+              const hasFix = /##\s*修复内容/.test(String(item.body || ""));
+              const hasUpdate = /##\s*更新内容/.test(String(item.body || ""));
+              const tag = hasFix && hasUpdate ? "更新 / 修复" : hasFix ? "修复" : "更新";
+              const summary = items.length ? items[0].replace(/^[^：]+：/, "") : item.name || "";
+              const date = String(item.publishedAt || "").slice(0, 10);
+              const list = items.map((text) => `<li>${text}</li>`).join("");
+              cards.push(`
+                <article class="timeline-item reveal">
+                  <span class="timeline-dot"></span>
+                  <div class="timeline-card">
+                    <div class="timeline-head">
+                      <h2>${escapeHtml(item.tag)}</h2>
+                      <span class="tag">${tag}</span>
+                      <span class="timeline-date">${escapeHtml(date)}</span>
+                    </div>
+                    <p class="timeline-summary">${escapeHtml(summary)}</p>
+                    <ul>${list}</ul>
+                  </div>
+                </article>`);
+            });
+          if (cards.length) timeline.insertAdjacentHTML("afterbegin", cards.join(""));
+        } catch (error) {
+          /* 接口不可用时保留静态时间线 */
+        }
+      })();
+    </script>
   </body>
 </html>

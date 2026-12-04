@@ -41,7 +41,6 @@ import {
   LuRotateCcw,
   LuSlidersHorizontal,
   LuGithub,
-  LuGitFork,
 } from "react-icons/lu";
 import { RiBilibiliFill, RiGithubFill, RiGiteeFill } from "react-icons/ri";
 import { useState, useRef, useEffect, useMemo, useCallback, memo, type ReactNode } from "react";
@@ -104,6 +103,8 @@ const PROJECT_GITEE_URL = import.meta.env.VITE_PROJECT_GITEE ?? "https://gitee.c
 const PROJECT_ATOMGIT_URL =
   import.meta.env.VITE_PROJECT_ATOMGIT ?? "https://atomgit.com/m0_60328862/FatFish";
 const PROJECT_FEEDBACK_URL = import.meta.env.VITE_PROJECT_FEEDBACK ?? "https://www.muyaa.top/feedback.html";
+// 展示用的短地址：去掉协议、www 前缀与 .html，和安卓端「本项目」的写法一致
+const PROJECT_FEEDBACK_LABEL = "muyaa.top/feedback";
 
 /** 限制导航栏拖拽只能沿竖直方向移动，禁止左右（向右）拖动 */
 const restrictToVerticalAxis: Modifier = ({ transform }) => ({
@@ -3448,13 +3449,16 @@ function AboutSettings() {
                     display="flex"
                     alignItems="center"
                     justifyContent="center"
-                    color="#4C6EF5"
                     cursor="pointer"
                     transition="all 0.2s"
                     _hover={{ bg: "rgba(76, 110, 245, 0.14)", transform: "scale(1.1)" }}
                     onClick={() => handleOpenLink(PROJECT_ATOMGIT_URL)}
                   >
-                    <LuGitFork size={20} />
+                    <img
+                      src="/icons/atomgit.png"
+                      alt="AtomGit"
+                      style={{ width: "20px", height: "20px", borderRadius: "4px" }}
+                    />
                   </Box>
                 </Tooltip>
               )}
@@ -3598,7 +3602,7 @@ function AboutSettings() {
                 {t("settings.aboutSettings.feedbackTitle")}
               </Text>
               <Text fontSize="sm" color={subLabelColor} noOfLines={1}>
-                {PROJECT_FEEDBACK_URL.replace(/^https?:\/\/[^/]+/, "")}
+                {PROJECT_FEEDBACK_LABEL}
               </Text>
             </VStack>
             <Box color={cm("gray.400", "#6b7280")} _groupHover={{ color: getActiveColor() }}>
