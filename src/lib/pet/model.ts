@@ -1,3 +1,4 @@
+import { invoke } from "@tauri-apps/api/core";
 import { callPetManagement } from "./management";
 
 export interface PetModelSource {
@@ -71,4 +72,16 @@ export function importPetModel(
 
 export function setPetModelNone(pipeName: string, token: string): Promise<{ ok: boolean }> {
   return callPetManagement(pipeName, token, "model.install.none");
+}
+
+/**
+ * 切换到已经下载好的模型：直接写运行时目录里的 model-selection.json。
+ * 返回 false 表示该模型文件还没下载（界面可继续走下载流程）。
+ */
+export function selectPetModelFile(
+  sourceId: string,
+  fileName: string,
+  sha256: string
+): Promise<boolean> {
+  return invoke<boolean>("pet_model_select", { sourceId, fileName, sha256 });
 }

@@ -630,6 +630,57 @@ pub fn pet_runtime_download_cancel() {
     CANCEL.store(true, Ordering::SeqCst);
 }
 
+/// 切换已下载的本地模型：写运行时目录下的 data/model-selection.json。
+/// 运行时启动时按该文件解析模型路径，因此切换后由前端负责重启运行时。
+/// 返回 false 表示目标模型文件尚未下载（调用方可忽略，继续走下载流程）。
+#[tauri::command]
+pub fn pet_model_select(source_id: String, file_name: String, sha256: String) -> Result<bool, String> {
+    let name = file_name.trim();
+    if name.is_empty()
+        || name.contains('/')
+        || name.contains('\\')
+        || !name.to_ascii_lowercase().ends_with(".gguf")
+    {
+        return Err("模型文件名无效".to_string());
+    }
+
+    let data_dir = runtime_dir().join("data");
+    let target = data_dir.join("models").join(name);
+    if !target.is_file() {
+        return Ok(false);
+    }
+
+    #[derive(serde::Serialize)]
+    struct Selection<'a> {
+        #[serde(rename = "Source")]
+        source: &'a str,
+        #[serde(rename = "FileName")]
+        file_name: &'a str,
+        #[serde(rename = "Sha256")]
+        sha256: &'a str,
+    }
+
+    let selection = Selection {
+        source: source_id.trim(),
+        file_name: name,
+        sha256: sha256.trim(),
+    };
+    fs::create_dir_all(&data_dir).map_err(|e| format!("无法创建模型目录: {}", e))?;
+    let path = data_dir.join("model-selection.json");
+    let temporary = data_dir.join("model-selection.json.tmp");
+    let payload = serde_json::to_vec(&selection).map_err(|e| e.to_string())?;
+    fs::write(&temporary, payload).map_err(|e| format!("写入模型选择失败: {}", e))?;
+    fs::rename(&temporary, &path).map_err(|e| format!("保存模型选择失败: {}", e))?;
+    Ok(true)
+}
+
+/// 已安装运行时的版本号：只读本地 runtime.json，不发网络请求，
+/// 供桌宠卡片/设置页显示（运行时报的 appVersion 可能落后于实际安装包版本）。
+#[tauri::command]
+pub fn pet_runtime_installed_version() -> Option<String> {
+    read_installed_version()
+}
+
 #[tauri::command]
 pub async fn pet_runtime_import_zip(app: AppHandle, path: String) -> Result<(), String> {
     let file = PathBuf::from(&path);

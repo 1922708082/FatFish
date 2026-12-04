@@ -52,6 +52,7 @@ import {
   cancelPetModelInstall,
   getPetModelStatus,
   importPetModel,
+  selectPetModelFile,
   setPetModelNone,
   startPetModelInstall,
   type PetModelStatus,
@@ -67,6 +68,7 @@ import {
 import { useThemeColor } from "@/contexts/theme-color-context";
 import {
   getPetRuntimeDefaultPath,
+  getPetRuntimeInstalledVersion,
   getPetRuntimeStatus,
   startPetRuntime,
   stopPetRuntime,
@@ -166,10 +168,14 @@ export function DesktopPetSettingsModal({ isOpen, onClose }: DesktopPetSettingsM
       try {
         const hello = await probePetManagement(runtime.pipeName, runtime.token);
         setConnected(true);
-        setAppVersion(hello.appVersion);
+        // 与桌宠卡片一致：本地安装记录的版本优先，运行时自报版本仅作兜底
+        const installedVersion = await getPetRuntimeInstalledVersion().catch(() => null);
+        setAppVersion(installedVersion || hello.appVersion);
         setPetHidden(hello.status?.hidden === true);
         setConfig(runtime);
-        await refreshModel(runtime);
+        const status = await refreshModel(runtime);
+        // 单选默认落在当前生效的模型源上
+        if (status.selection?.source) setSourceId(status.selection.source);
         return true;
       } catch (cause) {
         setConnected(false);
@@ -454,6 +460,36 @@ export function DesktopPetSettingsModal({ isOpen, onClose }: DesktopPetSettingsM
     }
   };
 
+  /**
+   * 选择模型源：如果该模型已经下载，直接切换并重启运行时生效；
+   * 还没下载则只作为下载目标，保持原有下载安装流程。
+   */
+  const handleSourceChange = async (nextId: string) => {
+    setSourceId(nextId);
+    const source = model?.sources.find((item) => item.id === nextId);
+    if (!source || model?.selection?.source === nextId) return;
+    if (model?.state === "downloading" || model?.state === "verifying") return;
+
+    setBusy(true);
+    try {
+      const switched = await selectPetModelFile(source.id, source.fileName, source.sha256);
+      if (!switched) return;
+      if (runtimeRunning) {
+        await stopPetRuntime();
+        const status = await startPetRuntime(runtimePath.trim() || undefined);
+        await applyRuntime(status);
+        savePetHiddenPreference(false);
+      } else if (config) {
+        setModel(await refreshModel(config));
+      }
+      setRuntimeMessage(t("desktopPet.model.switched", "已切换到所选模型"));
+    } catch (cause) {
+      island({ title: String(cause), status: "error", duration: 4000 });
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleStartRuntime = async () => {
     setBusy(true);
     setRuntimeMessage("");
@@ -663,7 +699,12 @@ export function DesktopPetSettingsModal({ isOpen, onClose }: DesktopPetSettingsM
                       <Text fontWeight="semibold" mb={2}>
                         {t("desktopPet.model.selectSource")}
                       </Text>
-                      <RadioGroup value={sourceId} onChange={setSourceId}>
+                      <RadioGroup
+                        value={sourceId}
+                        onChange={(value) => {
+                          void handleSourceChange(value);
+                        }}
+                      >
                         <Stack
                           spacing={3}
                           sx={{

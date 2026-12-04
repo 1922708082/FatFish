@@ -14,7 +14,7 @@ import {
   loadPetRuntimeConfig,
   type PetRuntimeConfig,
 } from "@/lib/pet/runtime-config";
-import { getPetRuntimeStatus, getPetRuntimeInstallState, startPetRuntime } from "@/lib/pet/runtime";
+import { getPetRuntimeStatus, getPetRuntimeInstallState, getPetRuntimeInstalledVersion, startPetRuntime } from "@/lib/pet/runtime";
 
 /** Phase 3 起自动启动运行时；运行时不存在时优雅回退为未连接。 */
 export const SHOW_DESKTOP_PET_CARD = true;
@@ -134,7 +134,9 @@ export function DesktopPetCard() {
         if (cancelled) return;
         setConnected(true);
         setRuntimeMissing(false);
-        setVersion(hello.appVersion);
+        // 优先用本地安装记录里的版本：运行时报的 appVersion 可能停留在旧常量
+        const installedVersion = await getPetRuntimeInstalledVersion().catch(() => null);
+        if (!cancelled) setVersion(installedVersion || hello.appVersion);
         setHidden(hello.status?.hidden === true);
         const status = await getPetModelStatus(active.pipeName, active.token);
         if (!cancelled) setModel(status);

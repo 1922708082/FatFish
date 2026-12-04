@@ -17,6 +17,11 @@ export function getPetRuntimeDefaultPath(): Promise<string> {
   return invoke<string>("pet_runtime_default_path");
 }
 
+/** 已安装运行时的版本（读本地 runtime.json，不走网络） */
+export function getPetRuntimeInstalledVersion(): Promise<string | null> {
+  return invoke<string | null>("pet_runtime_installed_version");
+}
+
 export function startPetRuntime(runtimePath?: string): Promise<PetRuntimeStatus> {
   return invoke<PetRuntimeStatus>("pet_runtime_start", {
     runtimePath: runtimePath && runtimePath.trim() ? runtimePath.trim() : null,
