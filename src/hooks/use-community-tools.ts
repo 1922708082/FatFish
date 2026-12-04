@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 
+export type CommunityPlatform = "gitee" | "gitcode";
+
 export interface CommunityTool {
   id: string;
   name: string;
@@ -18,6 +20,8 @@ export interface CommunityTool {
   download_url: string | null;
   download_filter: string | null;
   repo_path: string;
+  /** 工具来源平台：gitee | gitcode */
+  platform: CommunityPlatform;
   install_status: "not_installed" | "installed" | "update_available";
   icon_url: string | null;
 }
@@ -49,7 +53,7 @@ export interface SubmitCommunityToolParams {
   downloadFilter?: string | null;
 }
 
-
+const EMPTY_STATUS: CommunityLoginStatus = { logged_in: false, user: null };
 
 /** 打开外部链接：优先 tauri opener，失败回退 window.open */
 async function openExternal(url: string) {
@@ -61,14 +65,17 @@ async function openExternal(url: string) {
   }
 }
 
-export function useCommunityTools() {  const [tools, setTools] = useState<CommunityTool[]>([]);
+export function useCommunityTools() {
+  const [tools, setTools] = useState<CommunityTool[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [loginStatus, setLoginStatus] = useState<CommunityLoginStatus>({
-    logged_in: false,
-    user: null,
+  // 两个平台各自维护登录态，提交时用当前活动平台
+  const [statuses, setStatuses] = useState<Record<CommunityPlatform, CommunityLoginStatus>>({
+    gitee: EMPTY_STATUS,
+    gitcode: EMPTY_STATUS,
   });
+  const [activePlatform, setActivePlatform] = useState<CommunityPlatform>("gitee");
   const [submitting, setSubmitting] = useState(false);
   const [submitProgress, setSubmitProgress] = useState<string | null>(null);
   const [removing, setRemoving] = useState(false);
@@ -78,6 +85,8 @@ export function useCommunityTools() {  const [tools, setTools] = useState<Commun
   const [installMessage, setInstallMessage] = useState<string | null>(null);
   const [downloadDir, setDownloadDirState] = useState<string>("");
   const pollTimer = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const loginStatus = statuses[activePlatform];
 
   useEffect(() => {
     invoke<string>("get_community_download_dir")
@@ -100,29 +109,43 @@ export function useCommunityTools() {  const [tools, setTools] = useState<Commun
     }
   }, []);
 
-  /** 后端抓头像转 data URI（WebView 直接加载 Gitee CDN 图不可靠） */
-  const loadAvatarData = useCallback(async (login: string) => {
+  /** 后端抓头像转 data URI（WebView 直接加载平台 CDN 图不可靠） */
+  const loadAvatarData = useCallback(async (platform: CommunityPlatform, login: string) => {
     try {
-      const data = await invoke<string | null>("get_community_avatar_data");
+      const data = await invoke<string | null>("get_community_avatar_data", { platform });
       if (data) {
-        setLoginStatus((prev) =>
-          prev.user?.login === login ? { ...prev, user: { ...prev.user, avatar_data: data } } : prev
-        );
+        setStatuses((prev) => {
+          const current = prev[platform];
+          if (current.user?.login !== login) return prev;
+          return { ...prev, [platform]: { ...current, user: { ...current.user, avatar_data: data } } };
+        });
       }
     } catch {
       /* ignore */
     }
   }, []);
 
+  /** 刷新两个平台的登录态；任一平台已登录时把它设为活动平台 */
   const refreshLogin = useCallback(async () => {
-    try {
-      const status = await invoke<CommunityLoginStatus>("get_community_login_status");
-      setLoginStatus(status);
-      if (status.logged_in && status.user) {
-        await loadAvatarData(status.user.login);
-      }
-    } catch {
-      /* ignore */
+    const results = await Promise.all(
+      (["gitee", "gitcode"] as CommunityPlatform[]).map(async (platform) => {
+        try {
+          return [platform, await invoke<CommunityLoginStatus>("get_community_login_status", { platform })] as const;
+        } catch {
+          return [platform, EMPTY_STATUS] as const;
+        }
+      })
+    );
+    const next: Record<CommunityPlatform, CommunityLoginStatus> = { gitee: EMPTY_STATUS, gitcode: EMPTY_STATUS };
+    for (const [platform, status] of results) next[platform] = status;
+    setStatuses(next);
+    const loggedIn = (["gitee", "gitcode"] as CommunityPlatform[]).filter((p) => next[p].logged_in);
+    if (loggedIn.length > 0) {
+      setActivePlatform((prev) => (next[prev].logged_in ? prev : loggedIn[0]));
+    }
+    for (const platform of loggedIn) {
+      const user = next[platform].user;
+      if (user) await loadAvatarData(platform, user.login);
     }
   }, [loadAvatarData]);
 
@@ -134,88 +157,76 @@ export function useCommunityTools() {  const [tools, setTools] = useState<Commun
     };
   }, [refresh, refreshLogin]);
 
-  /** 用 Gitee 私人访问令牌登录：令牌只保存在本机 settings.json */
-  const login = useCallback(
-    async (token: string): Promise<boolean> => {
+  /** 浏览器授权登录：打开平台授权页，本地回调完成后轮询到登录状态 */
+  const oauthLogin = useCallback(
+    async (platform: CommunityPlatform): Promise<boolean> => {
       try {
-        const user = await invoke<CommunityUser>("community_login", { token });
-        setLoginStatus({ logged_in: true, user });
-        if (user.login) await loadAvatarData(user.login);
-        await refresh();
-        return true;
+        const authorizeUrl = await invoke<string>("community_login_oauth_start", { platform });
+        await openExternal(authorizeUrl);
       } catch (e) {
         setError(String(e));
         return false;
       }
+      return new Promise((resolve) => {
+        if (pollTimer.current) clearInterval(pollTimer.current);
+        let tries = 0;
+        const timer = setInterval(async () => {
+          tries += 1;
+          try {
+            const status = await invoke<CommunityLoginStatus>("get_community_login_status", { platform });
+            if (status.logged_in) {
+              clearInterval(timer);
+              pollTimer.current = null;
+              setStatuses((prev) => ({ ...prev, [platform]: status }));
+              setActivePlatform(platform);
+              if (status.user) await loadAvatarData(platform, status.user.login);
+              await refresh();
+              resolve(true);
+              return;
+            }
+          } catch {
+            /* 轮询失败继续重试 */
+          }
+          if (tries >= 200) {
+            clearInterval(timer);
+            pollTimer.current = null;
+            resolve(false);
+          }
+        }, 1500);
+        pollTimer.current = timer;
+      });
     },
     [loadAvatarData, refresh]
   );
 
-  /** 浏览器授权登录：打开 Gitee 授权页，本地回调完成后轮询到登录状态 */
-  const oauthLogin = useCallback(async (): Promise<boolean> => {
-    try {
-      const authorizeUrl = await invoke<string>("community_login_oauth_start");
-      await openExternal(authorizeUrl);
-    } catch (e) {
-      setError(String(e));
-      return false;
-    }
-    return new Promise((resolve) => {
-      if (pollTimer.current) clearInterval(pollTimer.current);
-      let tries = 0;
-      const timer = setInterval(async () => {
-        tries += 1;
-        try {
-          const status = await invoke<CommunityLoginStatus>("get_community_login_status");
-          setLoginStatus(status);
-          if (status.logged_in) {
-            clearInterval(timer);
-            pollTimer.current = null;
-            if (status.user) await loadAvatarData(status.user.login);
-            await refresh();
-            resolve(true);
-            return;
-          }
-        } catch {
-          /* 轮询失败继续重试 */
-        }
-        if (tries >= 200) {
-          clearInterval(timer);
-          pollTimer.current = null;
-          resolve(false);
-        }
-      }, 1500);
-      pollTimer.current = timer;
-    });
-  }, [loadAvatarData, refresh]);
-
-  const logout = useCallback(async () => {
-    try {
-      await invoke("community_logout");
-    } catch {
-      /* ignore */
-    }
-    setLoginStatus({ logged_in: false, user: null });
-  }, []);
-
-  const isAuthor = useCallback(
-    (tool: CommunityTool) => {
-      if (!loginStatus.logged_in || !tool.author || !loginStatus.user) return false;
-      return tool.author.toLowerCase() === loginStatus.user.login.toLowerCase();
-    },
-    [loginStatus]
-  );
-
-  const openZip = useCallback(
-    async (tool: CommunityTool) => {
-      await invoke("open_community_zip", {
-        category: tool.category,
-        id: tool.id,
-        file: tool.file,
-      });
+  const logout = useCallback(
+    async (platform: CommunityPlatform) => {
+      try {
+        await invoke("community_logout", { platform });
+      } catch {
+        /* ignore */
+      }
+      setStatuses((prev) => ({ ...prev, [platform]: EMPTY_STATUS }));
     },
     []
   );
+
+  const isAuthor = useCallback(
+    (tool: CommunityTool) => {
+      const status = statuses[tool.platform] ?? EMPTY_STATUS;
+      if (!status.logged_in || !tool.author || !status.user) return false;
+      return tool.author.toLowerCase() === status.user.login.toLowerCase();
+    },
+    [statuses]
+  );
+
+  const openZip = useCallback(async (tool: CommunityTool) => {
+    await invoke("open_community_zip", {
+      category: tool.category,
+      id: tool.id,
+      file: tool.file,
+    });
+  }, []);
 
   const setDownloadDir = useCallback(async (dir: string) => {
     await invoke<string>("set_community_download_dir", { dir });
@@ -231,7 +242,9 @@ export function useCommunityTools() {  const [tools, setTools] = useState<Commun
     setInstalling(true);
     setInstallPercent(null);
     setInstallMessage("准备下载...");
-    setTools((prev) => prev.map((x) => (x.id === tool.id && x.category === tool.category ? { ...x, install_status: "installed" } : x)));
+    setTools((prev) =>
+      prev.map((x) => (x.id === tool.id && x.category === tool.category ? { ...x, install_status: "installed" } : x))
+    );
     try {
       const unlisten = await import("@tauri-apps/api/event").then(({ listen }) =>
         listen<{ message: string; percent?: number | null }>("community-install-progress", (e) => {
@@ -245,6 +258,7 @@ export function useCommunityTools() {  const [tools, setTools] = useState<Commun
         id: tool.id,
         file: tool.file,
         downloadUrl: tool.download_url,
+        platform: tool.platform,
       });
       unlisten();
     } finally {
@@ -277,6 +291,7 @@ export function useCommunityTools() {  const [tools, setTools] = useState<Commun
           iconPath: params.iconPath ?? null,
           downloadUrl: params.downloadUrl ?? null,
           downloadFilter: params.downloadFilter ?? null,
+          platform: activePlatform,
         });
         unlisten();
         await refresh();
@@ -286,7 +301,7 @@ export function useCommunityTools() {  const [tools, setTools] = useState<Commun
         setSubmitProgress(null);
       }
     },
-    [refresh]
+    [refresh, activePlatform]
   );
 
   const remove = useCallback(
@@ -305,6 +320,7 @@ export function useCommunityTools() {  const [tools, setTools] = useState<Commun
           category: tool.category,
           author: tool.author,
           repoPath: tool.repo_path,
+          platform: tool.platform,
         });
         unlisten();
         await refresh();
@@ -323,6 +339,9 @@ export function useCommunityTools() {  const [tools, setTools] = useState<Commun
     loading,
     error,
     loginStatus,
+    statuses,
+    activePlatform,
+    setActivePlatform,
     submitting,
     submitProgress,
     removing,
@@ -332,7 +351,6 @@ export function useCommunityTools() {  const [tools, setTools] = useState<Commun
     installMessage,
     refresh,
     refreshLogin,
-    login,
     oauthLogin,
     logout,
     isAuthor,

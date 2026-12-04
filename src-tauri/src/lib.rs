@@ -1067,7 +1067,6 @@ pub fn run() {
         community_tools::search_community_tools,
         community_tools::get_community_install_status,
         community_tools::invalidate_community_cache,
-        community_tools::community_login,
         community_tools::community_login_oauth_start,
         community_tools::community_logout,
         community_tools::get_community_login_status,

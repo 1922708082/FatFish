@@ -24,7 +24,12 @@ import { LiquidGlassToolCard } from "@/components/special/liquid-glass-tool-card
 import { CustomSelect } from "@/components/special/custom-select";
 import { useThemeColor } from "@/contexts/theme-color-context";
 import { useDynamicIsland } from "@/components/ui/dynamic-island";
-import { useCommunityTools, type CommunityTool, type SubmitCommunityToolParams } from "@/hooks/use-community-tools";
+import {
+  useCommunityTools,
+  type CommunityPlatform,
+  type CommunityTool,
+  type SubmitCommunityToolParams,
+} from "@/hooks/use-community-tools";
 import { CommunityLoginDialog } from "./community-login-dialog";
 import { CommunityToolSubmitDialog } from "./community-tool-submit-dialog";
 
@@ -201,7 +206,7 @@ export function CommunityToolSection() {
     installPercent,
     installMessage,
     refresh,
-    login,
+    statuses,
     oauthLogin,
     logout,
     isAuthor,
@@ -269,20 +274,16 @@ export function CommunityToolSection() {
     }
   };
 
-  const doOAuthLogin = async (): Promise<boolean> => {
+  const doOAuthLogin = async (platform: CommunityPlatform): Promise<boolean> => {
     setConnecting(true);
-    const ok = await oauthLogin();
+    const ok = await oauthLogin(platform);
     setConnecting(false);
     if (ok) toast({ title: t("tools.community.loginSuccess"), status: "success", duration: 2000 });
     return ok;
   };
 
-  const doTokenLogin = async (token: string): Promise<boolean> => {
-    setConnecting(true);
-    const ok = await login(token);
-    setConnecting(false);
-    if (ok) toast({ title: t("tools.community.loginSuccess"), status: "success", duration: 2000 });
-    return ok;
+  const doLogout = async (platform: CommunityPlatform) => {
+    await logout(platform);
   };
 
   const handleAction = (tool: CommunityTool) => {
@@ -438,10 +439,9 @@ export function CommunityToolSection() {
       <CommunityLoginDialog
         isOpen={loginOpen}
         onClose={() => setLoginOpen(false)}
-        loginStatus={loginStatus}
-        onOAuthLogin={doOAuthLogin}
-        onTokenLogin={doTokenLogin}
-        onLogout={logout}
+        statuses={statuses}
+        onLogin={doOAuthLogin}
+        onLogout={doLogout}
         connecting={connecting}
       />
 

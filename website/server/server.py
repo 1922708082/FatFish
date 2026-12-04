@@ -107,13 +107,23 @@ def china_today() -> str:
 
 def load_site_config() -> dict:
     """反馈通知配置：微信 ClawBot（推荐）/ 飞书群机器人 Webhook，配置了哪个就走哪个。
-    另含 Gitee OAuth 应用凭据：客户端只带公开的 client_id，secret 只保存在服务端。"""
+    另含 Gitee / GitCode OAuth 应用凭据：客户端只带公开的 client_id，secret 只保存在服务端。"""
     return {
         "clawbot_cmd": os.environ.get("FATFISH_CLAWBOT_CMD", "").strip(),
         "feishu_webhook": os.environ.get("FATFISH_FEISHU_WEBHOOK", "").strip(),
         "gitee_oauth_client_id": os.environ.get("FATFISH_GITEE_OAUTH_ID", "").strip(),
         "gitee_oauth_client_secret": os.environ.get("FATFISH_GITEE_OAUTH_SECRET", "").strip(),
+        "gitcode_oauth_client_id": os.environ.get("FATFISH_GITCODE_OAUTH_ID", "").strip(),
+        "gitcode_oauth_client_secret": os.environ.get("FATFISH_GITCODE_OAUTH_SECRET", "").strip(),
     }
+
+
+# 社区工具登录支持的两个代码托管平台：token 端点与配置键
+OAUTH_PLATFORMS = {
+    "gitee": ("https://gitee.com/oauth/token", "gitee_oauth_client_id", "gitee_oauth_client_secret"),
+    # AtomGit/GitCode 的 OAuth 端点不在 api 域名下，且参数按官方文档走 query
+    "gitcode": ("https://atomgit.com/oauth/token", "gitcode_oauth_client_id", "gitcode_oauth_client_secret"),
+}
 
 
 def init_db(db_path: Path, legacy_ndjson: Path) -> None:
@@ -324,7 +334,7 @@ class SiteHandler(BaseHTTPRequestHandler):
             if method not in ("GET", "HEAD"):
                 self.send_api_error(405, "仅支持 GET")
                 return
-            self.send_json(200, {"ok": True, "service": "fatfish-site", "version": "0.2.1"})
+            self.send_json(200, {"ok": True, "service": "fatfish-site", "version": "0.2.2"})
             return
 
         if path == "/api/feedback":
@@ -338,14 +348,28 @@ class SiteHandler(BaseHTTPRequestHandler):
             if method != "POST":
                 self.send_api_error(405, "仅支持 POST")
                 return
-            self.handle_gitee_oauth("authorization_code")
+            self.handle_oauth("gitee", "authorization_code")
             return
 
         if path == "/api/oauth/gitee/refresh":
             if method != "POST":
                 self.send_api_error(405, "仅支持 POST")
                 return
-            self.handle_gitee_oauth("refresh_token")
+            self.handle_oauth("gitee", "refresh_token")
+            return
+
+        if path == "/api/oauth/gitcode":
+            if method != "POST":
+                self.send_api_error(405, "仅支持 POST")
+                return
+            self.handle_oauth("gitcode", "authorization_code")
+            return
+
+        if path == "/api/oauth/gitcode/refresh":
+            if method != "POST":
+                self.send_api_error(405, "仅支持 POST")
+                return
+            self.handle_oauth("gitcode", "refresh_token")
             return
 
         if path == "/api/pc/latest":
@@ -403,16 +427,16 @@ class SiteHandler(BaseHTTPRequestHandler):
 
         self.serve_static(path, method)
 
-    # ---------- 社区工具 Gitee OAuth 代理（客户端不携带 client_secret） ----------
-    GITEE_OAUTH_TOKEN_URL = "https://gitee.com/oauth/token"
+    # ---------- 社区工具 OAuth 代理（客户端不携带 client_secret） ----------
     GITEE_OAUTH_REDIRECT_PREFIX = "http://127.0.0.1:"
 
-    def handle_gitee_oauth(self, grant_type: str) -> None:
+    def handle_oauth(self, platform: str, grant_type: str) -> None:
+        token_url, id_key, secret_key = OAUTH_PLATFORMS[platform]
         config = load_site_config()
-        client_id = config["gitee_oauth_client_id"]
-        client_secret = config["gitee_oauth_client_secret"]
+        client_id = config[id_key]
+        client_secret = config[secret_key]
         if not client_id or not client_secret:
-            self.send_api_error(503, "服务端未配置 Gitee OAuth 应用")
+            self.send_api_error(503, f"服务端未配置 {platform} OAuth 应用")
             return
 
         payload = self.read_json_body(8192)
@@ -440,9 +464,16 @@ class SiteHandler(BaseHTTPRequestHandler):
                 return
             form["refresh_token"] = refresh_token
 
+        # gitcode 按官方文档把参数放在 query 上，gitee 沿用表单体
+        request_url = token_url
+        request_data = urllib.parse.urlencode(form).encode("utf-8")
+        if platform == "gitcode":
+            request_url = token_url + "?" + urllib.parse.urlencode(form)
+            request_data = b""
+
         request = urllib.request.Request(
-            self.GITEE_OAUTH_TOKEN_URL,
-            data=urllib.parse.urlencode(form).encode("utf-8"),
+            request_url,
+            data=request_data,
             headers={
                 "User-Agent": "fatfish-site",
                 "Content-Type": "application/x-www-form-urlencoded",
@@ -464,19 +495,19 @@ class SiteHandler(BaseHTTPRequestHandler):
                     "ok": False,
                     "error": {
                         "code": 401,
-                        "message": "Gitee 令牌换取失败",
+                        "message": f"{platform} 令牌换取失败",
                         "detail": detail[:300],
                     },
                 },
             )
             return
         except Exception as exc:  # noqa: BLE001
-            self.send_api_error(502, f"Gitee 令牌换取失败：{exc}")
+            self.send_api_error(502, f"{platform} 令牌换取失败：{exc}")
             return
 
         access_token = str(result.get("access_token") or "")
         if not access_token:
-            self.send_api_error(502, "Gitee 未返回 access_token")
+            self.send_api_error(502, f"{platform} 未返回 access_token")
             return
 
         self.send_json(
