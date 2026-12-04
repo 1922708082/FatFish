@@ -489,31 +489,22 @@
     };
 
     (async () => {
-      const controller = new AbortController();
-      const timer = window.setTimeout(() => controller.abort(), 8000);
-
+      // 走同源 API：服务端已按多源测速排好序，直接取最快的下载地址，
+      // 不再从前端直连 GitHub（会被缓存且拿不到 AtomGit 镜像）。
       try {
-        const response = await fetch(
-          "https://api.github.com/repos/1922708082/FatFish/releases/latest",
-          {
-            headers: { Accept: "application/vnd.github+json" },
-            signal: controller.signal,
-          }
-        );
+        const response = await fetch("/api/pc/latest", { cache: "no-store" });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
-        const release = await response.json();
-        const assets = Array.isArray(release.assets) ? release.assets : [];
+        const body = await response.json();
+        const payload = body && body.data ? body.data : body;
+        const assets = Array.isArray(payload && payload.assets) ? payload.assets : [];
         const asset =
-          assets.find((item) => /^FatFish_.+_Windows_X86_64\.exe$/i.test(item.name)) ||
-          assets.find((item) => item.name === "fatfish-setup.exe");
+          assets.find((item) => /^FatFish_.+_Windows_X86_64\.exe$/i.test(item.name)) || assets[0];
 
-        if (asset) downloadLatest.href = asset.browser_download_url;
-        applyDownloadVersion(release.tag_name);
+        if (asset && asset.url) downloadLatest.href = asset.url;
+        applyDownloadVersion(payload && (payload.tag || payload.version));
       } catch {
         /* 保留指向 Release 页面的兜底链接 */
-      } finally {
-        window.clearTimeout(timer);
       }
     })();
   }
