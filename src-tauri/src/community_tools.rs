@@ -329,11 +329,15 @@ fn api_url(platform: Platform, path: &str, token: &str, query: &[(&str, &str)]) 
 fn authed_client(_token: &str) -> reqwest::Client {
     reqwest::Client::builder()
         .timeout(Duration::from_secs(120))
+        .connect_timeout(Duration::from_secs(10))
         .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) FatFish-Community")
         .build()
         .unwrap_or_else(|_| reqwest::Client::new())
     // 两个平台都支持 access_token 查询参数（见 api_url），无需附加请求头
 }
+
+/// 单个平台的读取上限：任一个平台卡住都不能拖住整份列表
+const PLATFORM_LOAD_TIMEOUT: Duration = Duration::from_secs(12);
 
 /// 429 限流重试上限
 const RATE_LIMIT_MAX_RETRY: u32 = 3;
@@ -864,8 +868,16 @@ pub async fn get_community_tools(app: tauri::AppHandle) -> Result<Vec<CommunityT
         let app = app.clone();
         let platform = *platform;
         async move {
-            let token = token_or_refresh(&app, platform).await.unwrap_or_default();
-            load_tools_inner(platform, &token).await.unwrap_or_default()
+            let token = tokio::time::timeout(Duration::from_secs(5), token_or_refresh(&app, platform))
+                .await
+                .ok()
+                .flatten()
+                .unwrap_or_default();
+            // 首次进入时某个平台网络不通会一直转圈，这里硬性超时后按空列表处理
+            match tokio::time::timeout(PLATFORM_LOAD_TIMEOUT, load_tools_inner(platform, &token)).await {
+                Ok(Ok(tools)) => tools,
+                _ => Vec::new(),
+            }
         }
     }))
     .await;

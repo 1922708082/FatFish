@@ -226,7 +226,6 @@ export function CommunityToolSection() {
   const [search, setSearch] = useState("");
   const [loginOpen, setLoginOpen] = useState(false);
   const [submitOpen, setSubmitOpen] = useState(false);
-  const [connecting, setConnecting] = useState(false);
   const [installTool, setInstallTool] = useState<CommunityTool | null>(null);
   const [detailTool, setDetailTool] = useState<CommunityTool | null>(null);
   const [deleteTool, setDeleteTool] = useState<CommunityTool | null>(null);
@@ -275,9 +274,7 @@ export function CommunityToolSection() {
   };
 
   const doOAuthLogin = async (platform: CommunityPlatform): Promise<boolean> => {
-    setConnecting(true);
     const ok = await oauthLogin(platform);
-    setConnecting(false);
     if (ok) toast({ title: t("tools.community.loginSuccess"), status: "success", duration: 2000 });
     return ok;
   };
@@ -442,7 +439,6 @@ export function CommunityToolSection() {
         statuses={statuses}
         onLogin={doOAuthLogin}
         onLogout={doLogout}
-        connecting={connecting}
       />
 
       <CommunityToolSubmitDialog
