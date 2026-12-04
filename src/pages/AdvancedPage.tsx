@@ -31,7 +31,6 @@ import { PawnioInstallModal } from "@/components/PawnioInstallModal";
 import { IS_STORE_BUILD } from "@/lib/build-flags";
 import { PetRuntimeInstaller } from "@/components/desktop-pet/PetRuntimeInstaller";
 import { startPetRuntime } from "@/lib/pet/runtime";
-import { openPetBody } from "@/lib/pet/body";
 import { loadPetHiddenPreference } from "@/lib/pet/runtime-config";
 import { store } from "@/lib/store";
 import { useMusicStore } from "@/stores/music-store";
@@ -437,26 +436,6 @@ export default function AdvancedPage() {
                 void startPetRuntime().catch(() => undefined);
               }}
             />
-            <Divider borderColor={dividerColor} />
-            <HStack spacing={3} justify="space-between">
-              <VStack align="flex-start" spacing={0.5} flex={1}>
-                <Text fontSize="sm" color={labelColor} fontWeight="semibold">
-                  桌宠新身体（预览）
-                </Text>
-                <Text fontSize="xs" color={subLabelColor}>
-                  透明置顶的动画身体：拖拽移动、滚轮缩放、左键互动、右键关闭
-                </Text>
-              </VStack>
-              <Button
-                size="sm"
-                variant="outline"
-                borderColor={accentBorder}
-                color={labelColor}
-                onClick={() => void openPetBody().catch(() => undefined)}
-              >
-                打开身体
-              </Button>
-            </HStack>
           </VStack>
         </LiquidGlassCard>
       )}

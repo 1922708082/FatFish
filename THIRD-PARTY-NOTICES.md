@@ -28,13 +28,7 @@
 | icc-tools（xcalib / icc_gen / GammaAdjust / GammaApplier / DVChange） | 未标注（上游 xcalib 为 GPL-2.0） | 未标注 | `src-tauri/resources/binaries/icc-tools/` | **待核实** |
 | 汽水音乐客户端资产（bdms.js / sdk-glue.js / security_host.html 等） | 无授权（专有） | 字节跳动 | `src-tauri/resources/qishui-auth/` | **不合规，发布前必须移除** |
 
-## 3. 美术与动画素材
-
-| 素材 | 许可证 | 版权人 | 位置 | 状态 |
-| --- | --- | --- | --- | --- |
-| 大肥鱼桌宠动画片段（webm，VP9-alpha） | MIT | Copyright (c) 2026 PC2005-cloud | `public/pet/*.webm`、`public/pet/animations.json` | 已确认 |
-
-## 4. 编译期依赖（不随包单独分发）
+## 3. 编译期依赖（不随包单独分发）
 
 | 组件 | 许可证 | 说明 |
 | --- | --- | --- |
@@ -43,7 +37,7 @@
 | React 19、React Router、Zustand、Chakra UI、Emotion、Framer Motion、DnD Kit、i18next、three.js 等 | MIT / Apache-2.0 / ISC | 前端依赖，见 `package.json` |
 | Rust crates（tokio、serde、reqwest、axum、windows-sys 等） | MIT / Apache-2.0 为主 | 完整清单见 `src-tauri/Cargo.toml` 与 `Cargo.lock` |
 
-## 5. 发布前必须完成的清理项
+## 4. 发布前必须完成的清理项
 
 1. **移除 `src-tauri/resources/qishui-auth/`** —— 内含无授权的平台专有资产，并涉及规避平台技术措施。
 2. **取得 FxSound VAD 再分发授权**，或改为引导用户自行安装。
@@ -52,7 +46,7 @@
 5. **核实 NVAPI 使用条款**，确认静态链接分发的合规性。
 6. 在安装包与关于页中同时提供 `LICENSE`、`LICENSE-GPL-3.0`、`NOTICE`、本文件。
 
-## 6. 许可证全文获取
+## 5. 许可证全文获取
 
 - AGPL-3.0：本仓库 `LICENSE`（组合工作整体）
 - GPL-3.0：本仓库 `LICENSE-GPL-3.0`（源自 NexBox 的部分）

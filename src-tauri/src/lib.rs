@@ -435,19 +435,6 @@ pub fn run() {
             // 远程接入网关（安卓控制）：注入 AppHandle 并载入历史配对设备；上次开启过则自动重开服务
             remote_access::init(app.handle());
 
-            // 桌宠新身体预览：%TEMP%\fatfish-pet-body-preview.flag 存在时启动即打开身体窗口。
-            // 用文件标记而不是环境变量/启动参数：程序会自我 UAC 提权重启，
-            // 提权时环境变量与参数都不保证保留，文件标记一定读得到。
-            let preview_flag = std::env::temp_dir().join("fatfish-pet-body-preview.flag");
-            if preview_flag.is_file() {
-                let handle = app.handle().clone();
-                tauri::async_runtime::spawn(async move {
-                    if let Err(error) = pet::body::pet_body_open(handle).await {
-                        log::warn!("[PetBody] 预览窗口打开失败: {error}");
-                    }
-                });
-            }
-
             if cfg!(debug_assertions) {
                 app.handle().plugin(
                     tauri_plugin_log::Builder::default()
@@ -688,11 +675,6 @@ pub fn run() {
         pet::runtime_install::pet_runtime_uninstall,
         pet::menu::pet_menu_action,
         pet::menu::pet_menu_ready,
-        pet::body::pet_body_open,
-        pet::body::pet_body_close,
-        pet::body::pet_body_status,
-        pet::body::pet_body_move,
-        pet::body::pet_body_set_scale,
         pet::preferences::pet_preferences_get,
         pet::preferences::pet_preferences_apply,
         pet::preferences::pet_model_dir,

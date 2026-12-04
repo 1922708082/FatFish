@@ -316,8 +316,32 @@ export function DesktopPetAgentTab({ connected, pipeName, token }: DesktopPetAge
       if (info.text.trim() !== text.trim()) {
         throw new Error(t("desktopPet.agent.personaNotApplied"));
       }
-      // 人设在会话创建时注入，保存后新开一段对话让设置立即生效
-      await newPetAgentConversation(pipeName, token);
+      // 联动 Harness 只在进程启动时加载技能目录，光新开对话仍会沿用旧人设。
+      // 所以先重连（重启 Agent 进程重新读 persona.md），等它就绪后再新开一段对话。
+      let reconnected = false;
+      try {
+        await reconnectPetAgent(pipeName, token);
+        for (let i = 0; i < 20; i += 1) {
+          const next = await getPetAgentStatus(pipeName, token);
+          if (next.connected) {
+            reconnected = true;
+            break;
+          }
+          await new Promise((resolve) => window.setTimeout(resolve, 500));
+        }
+      } catch {
+        /* 重连失败也保留已写入的人设，下次连接时会重新读取 */
+      }
+      if (reconnected) {
+        // 重连后 Skill 目录可能被运行时重新生成，再回读一次确认人设还在
+        const after = await getPetAgentPersona(pipeName, token);
+        setPersona(after.text);
+        setPersonaPath(after.path);
+        if (after.text.trim() !== text.trim()) {
+          throw new Error(t("desktopPet.agent.personaNotApplied"));
+        }
+        await newPetAgentConversation(pipeName, token);
+      }
     }, t("desktopPet.agent.personaSaved"));
   };
 

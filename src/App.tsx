@@ -44,7 +44,6 @@ import SteamPage from "./pages/SteamPage";
 import DesktopLyricsPage from "./pages/DesktopLyricsPage";
 import DynamicIslandWindowPage from "./pages/DynamicIslandWindowPage";
 import { PetMenuPage } from "./pages/PetMenuPage";
-import PetBodyWindowPage from "./pages/PetBodyWindowPage";
 import VerticalOverlayPage from "./pages/VerticalOverlayPage";
 import SensorMonitorPage from "./pages/SensorMonitorPage";
 import RuntimeRepairPage from "./pages/RuntimeRepairPage";
@@ -168,11 +167,6 @@ function App() {
   // 桌宠右键菜单：独立透明窗口，由 Rust 定位并随失焦销毁
   if (location.pathname === "/pet-menu") {
     return <PetMenuPage />;
-  }
-
-  // 桌宠身体窗口：透明置顶，渲染动画皮肤（视频皮肤，后续可换 Live2D）
-  if (location.pathname === "/pet-body") {
-    return <PetBodyWindowPage />;
   }
 
   // Desktop lyrics window: render standalone, no main layout
