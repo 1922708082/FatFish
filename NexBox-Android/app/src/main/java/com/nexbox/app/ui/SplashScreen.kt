@@ -29,15 +29,15 @@ fun SplashScreen() {
             .fillMaxSize()
             .background(Color.Black),
     ) {
-        // 中间：标语
+        // 中间：标语「享受每一场游戏」（1500x300，按 5:1 给尺寸避免拉伸）
         Image(
             painter = painterResource(R.drawable.tagline),
-            contentDescription = "标语",
+            contentDescription = "享受每一场游戏",
             contentScale = ContentScale.Fit,
             modifier = Modifier
                 .align(Alignment.Center)
-                .padding(horizontal = 48.dp)
-                .size(width = 300.dp, height = 30.dp),
+                .padding(horizontal = 40.dp)
+                .size(width = 300.dp, height = 60.dp),
         )
         // 底部：小肥鱼双 Logo（图形标识在前、中文标准字在后，左右排列）
         // 标识为正方形插画，标准字按 391:130 的比例给尺寸，避免被拉伸。

@@ -31,11 +31,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
-# 安卓 APK 的三路下载源：GitHub / Gitee / AtomGit，客户端并发测速选最快
+# 安卓 APK 的三路下载源：按实测下载速度排序（AtomGit 最快），客户端还会再测速一次
 ANDROID_APK_MIRRORS = (
-    "https://github.com/1922708082/FatFish/releases/download/{tag}/{name}",
-    "https://gitee.com/muya0/FatFish/releases/download/{tag}/{name}",
     "https://atomgit.com/m0_60328862/FatFish/releases/download/{tag}/{name}",
+    "https://gitee.com/muya0/FatFish/releases/download/{tag}/{name}",
+    "https://github.com/1922708082/FatFish/releases/download/{tag}/{name}",
 )
 
 # 电脑端安装包的三路镜像：按实测下载速度排序（AtomGit 最快），供官网下载页直接使用
