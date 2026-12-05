@@ -30,6 +30,9 @@ const FALLBACK_RUNTIME_ZIP_SHA256: &str =
 const FALLBACK_RUNTIME_ZIP_SIZE: u64 = 254_515_613;
 
 const MANIFEST_TIMEOUT: Duration = Duration::from_secs(10);
+/// 新主程序只认这一代往后的运行时：清单还停在旧版 BigBlueFish 时直接走内置兜底，
+/// 避免旧清单把新版主程序带回不兼容的运行时。
+const MIN_RUNTIME_VERSION: &str = "2.0.0";
 
 #[derive(Debug, Clone, Deserialize)]
 struct RuntimePart {
@@ -99,7 +102,8 @@ async fn fetch_manifest() -> RuntimeManifest {
                 return None;
             }
             let manifest = response.json::<RuntimeManifest>().await.ok()?;
-            manifest.is_valid().then_some(manifest)
+            (manifest.is_valid() && !version_is_newer(MIN_RUNTIME_VERSION, &manifest.version))
+                .then_some(manifest)
         }
     });
     let results = futures_util::future::join_all(fetches).await;

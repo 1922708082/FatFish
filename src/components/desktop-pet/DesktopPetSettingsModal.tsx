@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Badge,
   Box,
   Button,
-  Center,
+  Divider,
   Flex,
   HStack,
   Icon,
@@ -15,30 +15,61 @@ import {
   ModalOverlay,
   Spinner,
   Text,
+  VStack,
   useColorModeValue,
 } from "@chakra-ui/react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { ExternalLink, Play, RefreshCw, Square } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { PetRuntimeInstaller } from "@/components/desktop-pet/PetRuntimeInstaller";
+import { PetConfigPage } from "@/components/desktop-pet/native/PetConfigPage";
 import { useThemeColor } from "@/contexts/theme-color-context";
 import { savePetHiddenPreference } from "@/lib/pet/runtime-config";
 import {
   getPetConsoleUrl,
   getPetRuntimeInstallState,
+  getPetRuntimeInstalledVersion,
   getPetRuntimeStatus,
   startPetRuntime,
   stopPetRuntime,
 } from "@/lib/pet/runtime";
+import { getPetConfig } from "@/lib/pet/webui";
 
 interface DesktopPetSettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
+/** 配置分组在原生面板里的显示名与顺序。 */
+const GROUP_LABELS: Record<string, string> = {
+  companion: "常用",
+  "world:desktop-pet": "桌宠",
+  "world:desktop-pet:sound": "音效",
+  "world:desktop-pet:asr": "语音输入",
+  "world:desktop-pet:cua": "电脑操作",
+  cormini: "上下文",
+  core: "高级",
+  "world:console": "控制台",
+};
+
+const GROUP_ORDER = [
+  "companion",
+  "world:desktop-pet",
+  "world:desktop-pet:sound",
+  "world:desktop-pet:asr",
+  "world:desktop-pet:cua",
+  "cormini",
+  "core",
+  "world:console",
+];
+
+function labelOf(group: { id: string; schema: { title?: string } }): string {
+  return GROUP_LABELS[group.id] ?? group.schema.title ?? group.id;
+}
+
 /**
- * 桌宠设置：运行时安装/启动由 FatFish 负责，模型与人格等设置直接内嵌桌宠自己的控制台面板，
- * 不再维护一套和桌宠重复的配置界面。
+ * 桌宠设置：运行时由 FatFish 管，参数页用 Core 给的 schema 原生渲染，
+ * 不再内嵌网页；模型供应商等动态分组同样按 schema 显示。
  */
 export function DesktopPetSettingsModal({ isOpen, onClose }: DesktopPetSettingsModalProps) {
   const { t } = useTranslation();
@@ -46,43 +77,72 @@ export function DesktopPetSettingsModal({ isOpen, onClose }: DesktopPetSettingsM
   const modalBg = useColorModeValue("white", "#1a1a1a");
   const modalBorderColor = useColorModeValue("gray.200", "#333333");
   const hintColor = useColorModeValue("gray.500", "gray.400");
-  const panelBg = useColorModeValue("gray.50", "#111111");
+  const railBg = useColorModeValue("gray.50", "#141414");
 
   const [installed, setInstalled] = useState(false);
   const [running, setRunning] = useState(false);
+  const [version, setVersion] = useState("");
   const [consoleUrl, setConsoleUrl] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState("");
-  const [reloadKey, setReloadKey] = useState(0);
+  const [page, setPage] = useState("overview");
+  const [groups, setGroups] = useState<{ id: string; label: string }[]>([]);
+  const [configError, setConfigError] = useState("");
 
-  const accentButtonProps = {
-    bg: getActiveColor(),
-    color: getContrastTextColor(),
-    _hover: { bg: getHoverColor() },
-  };
-
-  const refresh = useCallback(async () => {
+  const refreshRuntime = useCallback(async () => {
     const install = await getPetRuntimeInstallState().catch(() => null);
     setInstalled(install?.installed === true);
-
     const status = await getPetRuntimeStatus().catch(() => null);
     setRunning(status?.running === true);
-
-    if (!status?.running) {
+    if (status?.running) {
+      const installedVersion = await getPetRuntimeInstalledVersion().catch(() => null);
+      setVersion(installedVersion ?? "");
+      const url = await getPetConsoleUrl().catch(() => null);
+      setConsoleUrl(url);
+    } else {
       setConsoleUrl(null);
-      return;
     }
-    const url = await getPetConsoleUrl().catch(() => null);
-    setConsoleUrl(url);
+  }, []);
+
+  const refreshGroups = useCallback(async () => {
+    try {
+      const config = await getPetConfig();
+      const entries = config.groups
+        .filter((item) => !item.group.id.startsWith("llm.") || item.group.id.includes("connection"))
+        .map((item) => ({ id: item.group.id, label: labelOf(item.group) }));
+      const dynamicProviders = config.groups
+        .filter((item) => item.group.id.startsWith("llm.") && item.group.id.includes("connection"))
+        .map((item) => ({ id: item.group.id, label: item.group.schema.title ?? "模型" }));
+      const ordered = [
+        ...GROUP_ORDER.map((id) => entries.find((entry) => entry.id === id)).filter(
+          (entry): entry is { id: string; label: string } => Boolean(entry)
+        ),
+        ...dynamicProviders,
+        ...entries.filter((entry) => !GROUP_ORDER.includes(entry.id) && !entry.id.startsWith("llm.")),
+      ];
+      setGroups(ordered);
+      setConfigError("");
+    } catch (cause) {
+      setGroups([]);
+      setConfigError(String(cause));
+    }
   }, []);
 
   useEffect(() => {
     if (!isOpen) return;
     setError("");
-    void refresh();
-    const timer = window.setInterval(() => void refresh(), 2500);
+    void refreshRuntime();
+    void refreshGroups();
+    const timer = window.setInterval(() => void refreshRuntime(), 3000);
     return () => window.clearInterval(timer);
-  }, [isOpen, refresh]);
+  }, [isOpen, refreshRuntime, refreshGroups]);
+
+  // 桌宠刚起来时面板数据可能还没就绪，重试几次
+  useEffect(() => {
+    if (!isOpen || !running || groups.length > 0) return;
+    const timer = window.setInterval(() => void refreshGroups(), 2000);
+    return () => window.clearInterval(timer);
+  }, [isOpen, running, groups.length, refreshGroups]);
 
   const handleStart = async () => {
     setStarting(true);
@@ -90,7 +150,8 @@ export function DesktopPetSettingsModal({ isOpen, onClose }: DesktopPetSettingsM
     try {
       savePetHiddenPreference(false);
       await startPetRuntime();
-      await refresh();
+      await refreshRuntime();
+      void refreshGroups();
     } catch (cause) {
       setError(String(cause));
     } finally {
@@ -116,17 +177,28 @@ export function DesktopPetSettingsModal({ isOpen, onClose }: DesktopPetSettingsM
       await stopPetRuntime();
       savePetHiddenPreference(false);
       await startPetRuntime();
-      setReloadKey((key) => key + 1);
-      await refresh();
+      await refreshRuntime();
+      void refreshGroups();
     } catch (cause) {
       setError(String(cause));
     }
   };
 
+  const navItems = useMemo(
+    () => [{ id: "overview", label: "概览" }, ...groups],
+    [groups]
+  );
+
+  const accentButtonProps = {
+    bg: getActiveColor(),
+    color: getContrastTextColor(),
+    _hover: { bg: getHoverColor() },
+  };
+
   return (
     <Modal isOpen={isOpen} onClose={onClose} size="6xl" scrollBehavior="inside" isCentered>
       <ModalOverlay backdropFilter="blur(6px)" />
-      <ModalContent bg={modalBg} borderWidth="1px" borderColor={modalBorderColor} borderRadius="2xl">
+      <ModalContent bg={modalBg} borderWidth="1px" borderColor={modalBorderColor} borderRadius="2xl" maxH="88vh">
         <ModalHeader pb={2}>
           <HStack spacing={2}>
             <Text>{t("desktopPet.title")}</Text>
@@ -143,95 +215,120 @@ export function DesktopPetSettingsModal({ isOpen, onClose }: DesktopPetSettingsM
         </ModalHeader>
         <ModalCloseButton />
 
-        <ModalBody pb={4} display="flex" flexDirection="column" gap={3}>
+        <ModalBody pb={4} display="flex" gap={4} minH="62vh">
           <Box
-            borderWidth="1px"
-            borderColor={modalBorderColor}
-            borderRadius="xl"
-            px={3}
-            py={2}
+            w="168px"
             flexShrink={0}
+            bg={railBg}
+            borderRadius="xl"
+            p={2}
+            overflowY="auto"
+            maxH="70vh"
           >
-            <PetRuntimeInstaller onInstalled={() => void refresh()} />
+            <VStack align="stretch" spacing={0.5}>
+              {navItems.map((item) => {
+                const active = page === item.id;
+                return (
+                  <Button
+                    key={item.id}
+                    size="sm"
+                    variant="ghost"
+                    justifyContent="flex-start"
+                    fontWeight={active ? "semibold" : "normal"}
+                    color={active ? getContrastTextColor() : undefined}
+                    bg={active ? getActiveColor() : undefined}
+                    _hover={{ bg: active ? getHoverColor() : undefined }}
+                    isDisabled={item.id !== "overview" && !running}
+                    onClick={() => setPage(item.id)}
+                  >
+                    {item.label}
+                  </Button>
+                );
+              })}
+            </VStack>
           </Box>
 
-          <Flex gap={2} flexShrink={0} wrap="wrap">
-            {running ? (
-              <>
-                <Button size="xs" variant="outline" leftIcon={<Icon as={RefreshCw} boxSize={3.5} />} onClick={() => void handleRestart()}>
-                  {t("desktopPet.panel.restart")}
-                </Button>
-                <Button size="xs" variant="ghost" colorScheme="red" leftIcon={<Icon as={Square} boxSize={3.5} />} onClick={() => void handleStop()}>
-                  {t("desktopPet.connection.stopRuntime")}
-                </Button>
-              </>
-            ) : (
-              <Button
-                size="sm"
-                {...accentButtonProps}
-                leftIcon={<Icon as={Play} boxSize={4} />}
-                isDisabled={!installed || starting}
-                isLoading={starting}
-                onClick={() => void handleStart()}
-              >
-                {t("desktopPet.connection.startRuntime")}
-              </Button>
-            )}
-            {consoleUrl && (
-              <>
-                <Button size="xs" variant="ghost" leftIcon={<Icon as={ExternalLink} boxSize={3.5} />} onClick={() => void openUrl(consoleUrl)}>
-                  {t("desktopPet.panel.openExternal")}
-                </Button>
-                <Button size="xs" variant="ghost" leftIcon={<Icon as={RefreshCw} boxSize={3.5} />} onClick={() => setReloadKey((key) => key + 1)}>
-                  {t("desktopPet.panel.reload")}
-                </Button>
-              </>
-            )}
-          </Flex>
+          <Box flex={1} minW={0} overflowY="auto" maxH="70vh" pr={1}>
+            {page === "overview" ? (
+              <VStack align="stretch" spacing={3}>
+                <Box borderWidth="1px" borderColor={modalBorderColor} borderRadius="xl" px={3} py={2}>
+                  <PetRuntimeInstaller onInstalled={() => void refreshRuntime()} />
+                </Box>
 
-          {error && (
-            <Text fontSize="xs" color="red.400" flexShrink={0}>
-              {error}
-            </Text>
-          )}
+                <HStack spacing={2} wrap="wrap">
+                  {running ? (
+                    <>
+                      <Button size="xs" variant="outline" leftIcon={<Icon as={RefreshCw} boxSize={3.5} />} onClick={() => void handleRestart()}>
+                        重启桌宠
+                      </Button>
+                      <Button size="xs" variant="ghost" colorScheme="red" leftIcon={<Icon as={Square} boxSize={3.5} />} onClick={() => void handleStop()}>
+                        {t("desktopPet.connection.stopRuntime")}
+                      </Button>
+                    </>
+                  ) : (
+                    <Button
+                      size="sm"
+                      {...accentButtonProps}
+                      leftIcon={<Icon as={Play} boxSize={4} />}
+                      isDisabled={!installed || starting}
+                      isLoading={starting}
+                      onClick={() => void handleStart()}
+                    >
+                      {t("desktopPet.connection.startRuntime")}
+                    </Button>
+                  )}
+                  {consoleUrl && (
+                    <Button size="xs" variant="ghost" leftIcon={<Icon as={ExternalLink} boxSize={3.5} />} onClick={() => void openUrl(consoleUrl)}>
+                      {t("desktopPet.panel.openExternal")}
+                    </Button>
+                  )}
+                  {running && version && (
+                    <Text fontSize="xs" color={hintColor}>
+                      版本 {version}
+                    </Text>
+                  )}
+                </HStack>
 
-          <Box
-            flex={1}
-            minH="56vh"
-            borderWidth="1px"
-            borderColor={modalBorderColor}
-            borderRadius="xl"
-            overflow="hidden"
-            bg={panelBg}
-          >
-            {running && consoleUrl ? (
-              <iframe
-                key={reloadKey}
-                src={consoleUrl}
-                title={t("desktopPet.title")}
-                style={{ width: "100%", height: "100%", minHeight: "56vh", border: "none" }}
-              />
-            ) : (
-              <Center h="56vh" flexDirection="column" gap={3} px={6} textAlign="center">
-                {running ? (
-                  <>
-                    <Spinner size="md" color={getActiveColor()} />
-                    <Text fontSize="sm" color={hintColor}>
-                      {t("desktopPet.panel.loading")}
-                    </Text>
-                  </>
-                ) : (
-                  <>
-                    <Text fontSize="sm" color={hintColor}>
-                      {installed
-                        ? t("desktopPet.panel.startHint")
-                        : t("desktopPet.runtime.missingHint", {
-                            size: "243 MB",
-                          })}
-                    </Text>
-                  </>
+                {error && (
+                  <Text fontSize="xs" color="red.400">
+                    {error}
+                  </Text>
                 )}
-              </Center>
+
+                {running ? (
+                  <Text fontSize="sm" color={hintColor}>
+                    左侧是桌宠的全部设置：模型 API Key、人格、外观、音效、语音输入、电脑操作等，改完立即生效。
+                  </Text>
+                ) : (
+                  <Text fontSize="sm" color={hintColor}>
+                    {installed
+                      ? "桌宠还没启动，启动后就能在这里直接调整全部设置。"
+                      : "桌宠运行时还没安装，先在上方下载，下载完会自动解压。"}
+                  </Text>
+                )}
+                <Divider />
+                <Text fontSize="xs" color={hintColor}>
+                  外观、语音、提示词、对话、用量等页面会继续补成原生界面；当前先把配置项全部接到 FatFish 里。
+                </Text>
+              </VStack>
+            ) : configError ? (
+              <VStack align="start" spacing={2}>
+                <Text fontSize="sm" color="red.400">
+                  {configError}
+                </Text>
+                <Button size="xs" variant="outline" onClick={() => void refreshGroups()}>
+                  重试
+                </Button>
+              </VStack>
+            ) : groups.length === 0 ? (
+              <HStack spacing={2}>
+                <Spinner size="sm" />
+                <Text fontSize="sm" color={hintColor}>
+                  正在读取桌宠设置…
+                </Text>
+              </HStack>
+            ) : (
+              <PetConfigPage groupId={page} />
             )}
           </Box>
         </ModalBody>
