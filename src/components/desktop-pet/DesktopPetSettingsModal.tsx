@@ -29,6 +29,7 @@ import { PetDiagnosticsPage } from "@/components/desktop-pet/native/PetDiagnosti
 import { PetPromptsPage } from "@/components/desktop-pet/native/PetPromptsPage";
 import { PetUsagePage } from "@/components/desktop-pet/native/PetUsagePage";
 import { PetVoicePage } from "@/components/desktop-pet/native/PetVoicePage";
+import { PetWorldsPage } from "@/components/desktop-pet/native/PetWorldsPage";
 import { useThemeColor } from "@/contexts/theme-color-context";
 import { savePetHiddenPreference } from "@/lib/pet/runtime-config";
 import {
@@ -200,6 +201,7 @@ export function DesktopPetSettingsModal({ isOpen, onClose }: DesktopPetSettingsM
       { id: "usage", label: "用量" },
       { id: "prompts", label: "提示词" },
       { id: "diagnostics", label: "诊断" },
+      { id: "worlds", label: "世界" },
     ],
     [groups]
   );
@@ -338,6 +340,8 @@ export function DesktopPetSettingsModal({ isOpen, onClose }: DesktopPetSettingsM
               <PetPromptsPage />
             ) : page === "diagnostics" ? (
               <PetDiagnosticsPage />
+            ) : page === "worlds" ? (
+              <PetWorldsPage onOpenGroup={(groupId) => setPage(groupId)} onOpenPrompts={() => setPage("prompts")} />
             ) : configError ? (
               <VStack align="start" spacing={2}>
                 <Text fontSize="sm" color="red.400">

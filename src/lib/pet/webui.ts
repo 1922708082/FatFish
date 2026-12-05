@@ -86,6 +86,34 @@ export function getPetBridgePort(): Promise<number | null> {
   return invoke<number | null>("pet_bridge_port");
 }
 
+export interface PetLamp {
+  label?: string;
+  state?: string;
+  hint?: string;
+}
+
+export interface PetWorldProvider {
+  id: string;
+  kind?: string;
+  label?: string;
+  availability?: string;
+  lamps?: PetLamp[];
+  badges?: { label?: string; value?: string; tone?: string }[];
+  configGroups?: string[];
+  panels?: { id: string; title?: string; description?: string }[];
+  prompts?: { key: string; title?: string; description?: string }[];
+}
+
+export interface PetManifest {
+  protocolVersion?: number;
+  providers?: PetWorldProvider[];
+}
+
+export async function getPetManifest(): Promise<PetWorldProvider[]> {
+  const data = await petWebuiRequest<PetManifest>("GET", "/api/webui/manifest");
+  return data.providers ?? [];
+}
+
 export interface PetPromptDoc {
   key: string;
   title: string;
