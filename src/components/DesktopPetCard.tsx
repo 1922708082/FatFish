@@ -1,17 +1,21 @@
-import { Badge, Box, HStack, Image, Text, VStack, useColorModeValue, useDisclosure } from "@chakra-ui/react";
+import { Badge, Box, Button, HStack, Icon, Image, Text, VStack, useColorModeValue, useDisclosure } from "@chakra-ui/react";
 import { invoke } from "@tauri-apps/api/core";
+import { openUrl } from "@tauri-apps/plugin-opener";
+import { ExternalLink, Play, RefreshCw, Square } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { LiquidGlassCard } from "@/components/special/liquid-glass-card";
 import { DesktopPetSettingsModal } from "@/components/desktop-pet/DesktopPetSettingsModal";
 import { useThemeColor } from "@/contexts/theme-color-context";
-import { loadPetHiddenPreference } from "@/lib/pet/runtime-config";
+import { loadPetHiddenPreference, savePetHiddenPreference } from "@/lib/pet/runtime-config";
 import {
+  getPetConsoleUrl,
   getPetRuntimeStatus,
   getPetRuntimeInstallState,
   getPetRuntimeInstalledVersion,
   startPetRuntime,
+  stopPetRuntime,
 } from "@/lib/pet/runtime";
 
 /** 运行时不存在时优雅回退为未连接。 */
@@ -28,6 +32,8 @@ export function DesktopPetCard() {
   const [version, setVersion] = useState("");
   const [prefHidden, setPrefHidden] = useState(loadPetHiddenPreference);
   const [runtimeMissing, setRuntimeMissing] = useState(false);
+  const [consoleUrl, setConsoleUrl] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
   // 桌宠右键菜单里的「桌面宠物设置」由 Rust 转发到这里打开
   useEffect(() => {
@@ -71,8 +77,11 @@ export function DesktopPetCard() {
           setRuntimeMissing(false);
           const installedVersion = await getPetRuntimeInstalledVersion().catch(() => null);
           if (!cancelled) setVersion(installedVersion || "");
+          const url = await getPetConsoleUrl().catch(() => null);
+          if (!cancelled) setConsoleUrl(url);
           return;
         }
+        if (!cancelled) setConsoleUrl(null);
 
         if (startTried) {
           if (!cancelled) setConnected(false);
@@ -131,6 +140,45 @@ export function DesktopPetCard() {
     onOpen();
   };
 
+  const handleStart = async () => {
+    setBusy(true);
+    try {
+      savePetHiddenPreference(false);
+      await startPetRuntime();
+    } catch {
+      /* 启动失败时保持未连接状态 */
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleStop = async () => {
+    setBusy(true);
+    try {
+      savePetHiddenPreference(true);
+      await stopPetRuntime();
+      setConnected(false);
+      setConsoleUrl(null);
+    } catch {
+      /* 忽略停止失败 */
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRestart = async () => {
+    setBusy(true);
+    try {
+      await stopPetRuntime();
+      savePetHiddenPreference(false);
+      await startPetRuntime();
+    } catch {
+      /* 忽略重启失败 */
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <>
       <LiquidGlassCard
@@ -183,6 +231,54 @@ export function DesktopPetCard() {
           </Box>
         </HStack>
       </LiquidGlassCard>
+
+      {!prefHidden && !runtimeMissing && (
+        <HStack mt={1.5} spacing={1} pl={1}>
+          {connected ? (
+            <>
+              <Button
+                size="xs"
+                variant="ghost"
+                leftIcon={<Icon as={RefreshCw} boxSize={3} />}
+                isDisabled={busy}
+                onClick={() => void handleRestart()}
+              >
+                重启
+              </Button>
+              <Button
+                size="xs"
+                variant="ghost"
+                colorScheme="red"
+                leftIcon={<Icon as={Square} boxSize={3} />}
+                isDisabled={busy}
+                onClick={() => void handleStop()}
+              >
+                停止
+              </Button>
+              {consoleUrl && (
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  leftIcon={<Icon as={ExternalLink} boxSize={3} />}
+                  onClick={() => void openUrl(consoleUrl)}
+                >
+                  在浏览器打开
+                </Button>
+              )}
+            </>
+          ) : (
+            <Button
+              size="xs"
+              variant="ghost"
+              leftIcon={<Icon as={Play} boxSize={3} />}
+              isDisabled={busy}
+              onClick={() => void handleStart()}
+            >
+              启动桌宠
+            </Button>
+          )}
+        </HStack>
+      )}
 
       <DesktopPetSettingsModal isOpen={isOpen} onClose={onClose} />
     </>

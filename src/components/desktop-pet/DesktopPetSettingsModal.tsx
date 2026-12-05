@@ -2,10 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import {
   Badge,
   Box,
-  Button,
   Center,
   HStack,
-  Icon,
   Modal,
   ModalBody,
   ModalCloseButton,
@@ -16,20 +14,11 @@ import {
   Text,
   useColorModeValue,
 } from "@chakra-ui/react";
-import { openUrl } from "@tauri-apps/plugin-opener";
-import { ExternalLink, Play, RefreshCw, Square } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { PetRuntimeInstaller } from "@/components/desktop-pet/PetRuntimeInstaller";
 import { LiquidGlassCard } from "@/components/special/liquid-glass-card";
 import { useThemeColor } from "@/contexts/theme-color-context";
-import { savePetHiddenPreference } from "@/lib/pet/runtime-config";
-import {
-  getPetConsoleUrl,
-  getPetRuntimeInstallState,
-  getPetRuntimeStatus,
-  startPetRuntime,
-  stopPetRuntime,
-} from "@/lib/pet/runtime";
+import { getPetConsoleUrl, getPetRuntimeInstallState, getPetRuntimeStatus } from "@/lib/pet/runtime";
 
 interface DesktopPetSettingsModalProps {
   isOpen: boolean;
@@ -42,16 +31,15 @@ interface DesktopPetSettingsModalProps {
  */
 export function DesktopPetSettingsModal({ isOpen, onClose }: DesktopPetSettingsModalProps) {
   const { t } = useTranslation();
-  const { getActiveColor, getContrastTextColor, getHoverColor } = useThemeColor();
+  const { getActiveColor } = useThemeColor();
   const headerColor = useColorModeValue("gray.800", "gray.100");
   const hintColor = useColorModeValue("gray.500", "gray.400");
 
   const [installed, setInstalled] = useState(false);
   const [running, setRunning] = useState(false);
   const [consoleUrl, setConsoleUrl] = useState<string | null>(null);
-  const [starting, setStarting] = useState(false);
   const [error, setError] = useState("");
-  const [reloadKey, setReloadKey] = useState(0);
+  const reloadKey = 0;
 
   const refresh = useCallback(async () => {
     const install = await getPetRuntimeInstallState().catch(() => null);
@@ -73,49 +61,10 @@ export function DesktopPetSettingsModal({ isOpen, onClose }: DesktopPetSettingsM
     return () => window.clearInterval(timer);
   }, [isOpen, refresh]);
 
-  const handleStart = async () => {
-    setStarting(true);
-    setError("");
-    try {
-      savePetHiddenPreference(false);
-      await startPetRuntime();
-      await refresh();
-    } catch (cause) {
-      setError(String(cause));
-    } finally {
-      setStarting(false);
-    }
-  };
-
-  const handleStop = async () => {
-    setError("");
-    try {
-      savePetHiddenPreference(true);
-      await stopPetRuntime();
-      setRunning(false);
-      setConsoleUrl(null);
-    } catch (cause) {
-      setError(String(cause));
-    }
-  };
-
-  const handleRestart = async () => {
-    setError("");
-    try {
-      await stopPetRuntime();
-      savePetHiddenPreference(false);
-      await startPetRuntime();
-      await refresh();
-      setReloadKey((key) => key + 1);
-    } catch (cause) {
-      setError(String(cause));
-    }
-  };
-
   return (
     <Modal isOpen={isOpen} onClose={onClose} size="6xl" scrollBehavior="inside" isCentered>
       <ModalOverlay backdropFilter="blur(6px)" />
-      <ModalContent bg="transparent" boxShadow="none" maxH="90vh" borderRadius="2xl">
+      <ModalContent bg="transparent" boxShadow="none" maxH="94vh" maxW="94vw" w="94vw" borderRadius="2xl">
         <ModalHeader pb={2} color={headerColor}>
           <HStack spacing={2}>
             <Text>{t("desktopPet.title")}</Text>
@@ -133,60 +82,21 @@ export function DesktopPetSettingsModal({ isOpen, onClose }: DesktopPetSettingsM
         <ModalCloseButton />
 
         <ModalBody pb={4}>
-          <LiquidGlassCard px={3} py={3} borderRadius="2xl">
-            <HStack spacing={2} wrap="wrap" mb={consoleUrl ? 2 : 0}>
-              {running ? (
-                <>
-                  <Button
-                    size="xs"
-                    variant="outline"
-                    leftIcon={<Icon as={RefreshCw} boxSize={3.5} />}
-                    onClick={() => void handleRestart()}
-                  >
-                    重启桌宠
-                  </Button>
-                  <Button
-                    size="xs"
-                    variant="ghost"
-                    colorScheme="red"
-                    leftIcon={<Icon as={Square} boxSize={3.5} />}
-                    onClick={() => void handleStop()}
-                  >
-                    {t("desktopPet.connection.stopRuntime")}
-                  </Button>
-                </>
-              ) : (
-                <Button
-                  size="sm"
-                  bg={getActiveColor()}
-                  color={getContrastTextColor()}
-                  _hover={{ bg: getHoverColor() }}
-                  leftIcon={<Icon as={Play} boxSize={4} />}
-                  isDisabled={!installed || starting}
-                  isLoading={starting}
-                  onClick={() => void handleStart()}
-                >
-                  {t("desktopPet.connection.startRuntime")}
-                </Button>
-              )}
-              {consoleUrl && (
-                <Button
-                  size="xs"
-                  variant="ghost"
-                  leftIcon={<Icon as={ExternalLink} boxSize={3.5} />}
-                  onClick={() => void openUrl(consoleUrl)}
-                >
-                  {t("desktopPet.panel.openExternal")}
-                </Button>
-              )}
-            </HStack>
-
+          <LiquidGlassCard px={3} py={2} borderRadius="2xl">
             {!running && <PetRuntimeInstaller onInstalled={() => void refresh()} />}
 
             {error && (
               <Text fontSize="xs" color="red.400" mt={2}>
                 {error}
               </Text>
+            )}
+            {running && !consoleUrl && (
+              <HStack spacing={2} py={1}>
+                <Spinner size="sm" color={getActiveColor()} />
+                <Text fontSize="sm" color={hintColor}>
+                  {t("desktopPet.panel.loading")}
+                </Text>
+              </HStack>
             )}
           </LiquidGlassCard>
 
@@ -196,24 +106,15 @@ export function DesktopPetSettingsModal({ isOpen, onClose }: DesktopPetSettingsM
                 key={reloadKey}
                 src={consoleUrl}
                 title={t("desktopPet.title")}
-                style={{ width: "100%", height: "66vh", border: "none", borderRadius: "16px" }}
+                style={{ width: "100%", height: "78vh", border: "none", borderRadius: "16px" }}
               />
             ) : (
-              <Center h="40vh" flexDirection="column" gap={2}>
-                {running ? (
-                  <>
-                    <Spinner size="md" color={getActiveColor()} />
-                    <Text fontSize="sm" color={hintColor}>
-                      {t("desktopPet.panel.loading")}
-                    </Text>
-                  </>
-                ) : (
-                  <Text fontSize="sm" color={hintColor}>
-                    {installed
-                      ? "桌宠还没启动，启动后设置面板会直接显示在这里。"
-                      : "桌宠运行时还没安装，先在上方下载，下载完会自动解压。"}
-                  </Text>
-                )}
+              <Center h="34vh" flexDirection="column" gap={2}>
+                <Text fontSize="sm" color={hintColor}>
+                  {installed
+                    ? "桌宠还没启动，用桌面宠物卡片下方的按钮启动后，设置面板会显示在这里。"
+                    : "桌宠运行时还没安装，先在上方下载，下载完会自动解压。"}
+                </Text>
               </Center>
             )}
           </Box>
