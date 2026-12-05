@@ -403,6 +403,51 @@ pub async fn pet_console_url() -> Option<String> {
     None
 }
 
+/// 原生面板调用桌宠世界服务（装扮页等）的代理；只允许本机回环地址。
+#[tauri::command]
+pub async fn pet_world_request(
+    origin: String,
+    method: String,
+    path: String,
+    body: Option<serde_json::Value>,
+) -> Result<serde_json::Value, String> {
+    let allowed = origin.starts_with("http://127.0.0.1:")
+        || origin.starts_with("http://localhost:")
+        || origin.starts_with("http://[::1]:");
+    if !allowed {
+        return Err("只允许访问本机桌宠服务".to_string());
+    }
+    let url = format!("{origin}{path}");
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(20))
+        .build()
+        .map_err(|error| format!("创建请求失败：{error}"))?;
+    let verb = method.to_uppercase();
+    let mut request = match verb.as_str() {
+        "GET" => client.get(&url),
+        "POST" => client.post(&url),
+        "PUT" => client.put(&url),
+        "DELETE" => client.delete(&url),
+        _ => return Err(format!("不支持的方法：{method}")),
+    };
+    if let Some(value) = body {
+        request = request.json(&value);
+    }
+    let response = request
+        .send()
+        .await
+        .map_err(|error| format!("请求桌宠服务失败：{error}"))?;
+    let status = response.status();
+    let text = response
+        .text()
+        .await
+        .map_err(|error| format!("读取桌宠响应失败：{error}"))?;
+    if !status.is_success() {
+        return Err(format!("桌宠返回 {status}：{text}"));
+    }
+    Ok(serde_json::from_str(&text).unwrap_or(serde_json::Value::String(text)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

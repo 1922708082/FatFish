@@ -102,3 +102,66 @@ export function savePetPrompt(key: string, content: string, baseRevision?: strin
 export function resetPetPrompt(key: string): Promise<unknown> {
   return petWebuiRequest("POST", "/api/prompts/reset", { key });
 }
+
+/** 调用桌宠世界自己的 HTTP 服务（装扮页用）。 */
+export function petWorldRequest<T>(origin: string, method: string, path: string, body?: unknown): Promise<T> {
+  return invoke<T>("pet_world_request", { origin, method, path, body: body ?? null });
+}
+
+export type PetLocalized = string | Record<string, string>;
+
+export interface PetFigureOption {
+  id: string;
+  name?: PetLocalized;
+}
+
+export interface PetFigureAxis {
+  id: string;
+  name?: PetLocalized;
+  options: PetFigureOption[];
+}
+
+export interface PetFigure {
+  id: string;
+  base?: string;
+  name?: PetLocalized;
+}
+
+export interface PetSkin {
+  figure: string;
+  scheme: string;
+  palette: string;
+  head: string;
+  side: string;
+  glasses: string;
+  neck: string;
+  colors?: Record<string, { main: string; acc: string }>;
+}
+
+export interface PetWorldState {
+  skin: PetSkin;
+}
+
+export function getPetFigures(origin: string): Promise<PetFigure[]> {
+  return petWorldRequest<PetFigure[]>(origin, "GET", "/api/figures");
+}
+
+export async function getPetFigureAxes(origin: string, base: string): Promise<PetFigureAxis[]> {
+  const data = await petWorldRequest<{ axes?: PetFigureAxis[] }>(origin, "GET", `${base}figure.json`);
+  return data.axes ?? [];
+}
+
+export async function getPetWorldState(origin: string): Promise<PetWorldState> {
+  return petWorldRequest<PetWorldState>(origin, "GET", "/api/state");
+}
+
+export function setPetSkin(origin: string, skin: PetSkin): Promise<unknown> {
+  return petWorldRequest(origin, "POST", "/api/skin", { skin });
+}
+
+/** 名字统一取中文，缺省退回英文或 id。 */
+export function localized(value: PetLocalized | undefined, fallback: string): string {
+  if (!value) return fallback;
+  if (typeof value === "string") return value;
+  return value.zh ?? value["zh-Hant"] ?? value.en ?? fallback;
+}

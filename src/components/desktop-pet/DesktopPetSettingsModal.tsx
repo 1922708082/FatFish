@@ -22,6 +22,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { ExternalLink, Play, RefreshCw, Square } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { PetRuntimeInstaller } from "@/components/desktop-pet/PetRuntimeInstaller";
+import { PetAppearancePage } from "@/components/desktop-pet/native/PetAppearancePage";
 import { PetConfigPage } from "@/components/desktop-pet/native/PetConfigPage";
 import { PetPromptsPage } from "@/components/desktop-pet/native/PetPromptsPage";
 import { PetUsagePage } from "@/components/desktop-pet/native/PetUsagePage";
@@ -190,6 +191,7 @@ export function DesktopPetSettingsModal({ isOpen, onClose }: DesktopPetSettingsM
   const navItems = useMemo(
     () => [
       { id: "overview", label: "概览" },
+      { id: "appearance", label: "外观" },
       ...groups,
       { id: "voice", label: "语音状态" },
       { id: "usage", label: "用量" },
@@ -320,6 +322,8 @@ export function DesktopPetSettingsModal({ isOpen, onClose }: DesktopPetSettingsM
                   外观、语音、提示词、对话、用量等页面会继续补成原生界面；当前先把配置项全部接到 FatFish 里。
                 </Text>
               </VStack>
+            ) : page === "appearance" ? (
+              <PetAppearancePage />
             ) : page === "voice" ? (
               <PetVoicePage />
             ) : page === "usage" ? (
