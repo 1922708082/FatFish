@@ -82,25 +82,26 @@ export function DesktopPetSettingsModal({ isOpen, onClose }: DesktopPetSettingsM
         <ModalCloseButton />
 
         <ModalBody pb={4}>
-          <LiquidGlassCard px={3} py={2} borderRadius="2xl">
-            {!running && <PetRuntimeInstaller onInstalled={() => void refresh()} />}
-
-            {error && (
-              <Text fontSize="xs" color="red.400" mt={2}>
-                {error}
-              </Text>
-            )}
-            {running && !consoleUrl && (
-              <HStack spacing={2} py={1}>
-                <Spinner size="sm" color={getActiveColor()} />
-                <Text fontSize="sm" color={hintColor}>
-                  {t("desktopPet.panel.loading")}
+          {(!running || error || !consoleUrl) && (
+            <LiquidGlassCard px={3} py={2} borderRadius="2xl" mb={3}>
+              {!running && <PetRuntimeInstaller onInstalled={() => void refresh()} />}
+              {running && !consoleUrl && (
+                <HStack spacing={2} py={1}>
+                  <Spinner size="sm" color={getActiveColor()} />
+                  <Text fontSize="sm" color={hintColor}>
+                    {t("desktopPet.panel.loading")}
+                  </Text>
+                </HStack>
+              )}
+              {error && (
+                <Text fontSize="xs" color="red.400" mt={2}>
+                  {error}
                 </Text>
-              </HStack>
-            )}
-          </LiquidGlassCard>
+              )}
+            </LiquidGlassCard>
+          )}
 
-          <Box mt={3} borderRadius="2xl" overflow="hidden" bg="transparent">
+          <Box borderRadius="2xl" overflow="hidden" bg="transparent">
             {running && consoleUrl ? (
               <iframe
                 key={reloadKey}
