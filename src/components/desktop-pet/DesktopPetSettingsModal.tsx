@@ -25,6 +25,7 @@ import { PetRuntimeInstaller } from "@/components/desktop-pet/PetRuntimeInstalle
 import { PetAppearancePage } from "@/components/desktop-pet/native/PetAppearancePage";
 import { PetChatPage } from "@/components/desktop-pet/native/PetChatPage";
 import { PetConfigPage } from "@/components/desktop-pet/native/PetConfigPage";
+import { PetDiagnosticsPage } from "@/components/desktop-pet/native/PetDiagnosticsPage";
 import { PetPromptsPage } from "@/components/desktop-pet/native/PetPromptsPage";
 import { PetUsagePage } from "@/components/desktop-pet/native/PetUsagePage";
 import { PetVoicePage } from "@/components/desktop-pet/native/PetVoicePage";
@@ -198,6 +199,7 @@ export function DesktopPetSettingsModal({ isOpen, onClose }: DesktopPetSettingsM
       { id: "voice", label: "语音状态" },
       { id: "usage", label: "用量" },
       { id: "prompts", label: "提示词" },
+      { id: "diagnostics", label: "诊断" },
     ],
     [groups]
   );
@@ -334,6 +336,8 @@ export function DesktopPetSettingsModal({ isOpen, onClose }: DesktopPetSettingsM
               <PetUsagePage />
             ) : page === "prompts" ? (
               <PetPromptsPage />
+            ) : page === "diagnostics" ? (
+              <PetDiagnosticsPage />
             ) : configError ? (
               <VStack align="start" spacing={2}>
                 <Text fontSize="sm" color="red.400">
