@@ -70,6 +70,8 @@ export function DesktopPetCard() {
       }
 
       try {
+        const installedVersion = await getPetRuntimeInstalledVersion().catch(() => null);
+        if (!cancelled && installedVersion) setVersion(installedVersion);
         const runtime = await getPetRuntimeStatus();
         if (runtime.running) {
           if (cancelled) return;
@@ -131,11 +133,14 @@ export function DesktopPetCard() {
         ? t("desktopPet.card.subtitleDisabled")
         : t("desktopPet.card.subtitleDisconnected");
 
-  const handleCardClick = () => {
-    // 运行时未安装时直接带去「设置 → 高级」下载，而不是打开桌宠设置
-    if (runtimeMissing && !connected) {
-      navigate("/settings?section=advanced");
-      return;
+  const handleCardClick = async () => {
+    // 没连上时先确认运行时是否已安装；没装就直接带去「设置 → 高级」下载
+    if (!connected) {
+      const install = await getPetRuntimeInstallState().catch(() => null);
+      if (install && !install.installed) {
+        navigate("/settings?section=advanced");
+        return;
+      }
     }
     onOpen();
   };
@@ -223,6 +228,11 @@ export function DesktopPetCard() {
             <Text fontSize="xs" color={connected ? getActiveColor() : mutedText} noOfLines={1}>
               {subtitle}
             </Text>
+            {version && (
+              <Text fontSize="xs" color={mutedText} noOfLines={1}>
+                运行时 v{version}
+              </Text>
+            )}
           </VStack>
           <Box ml="auto" color={arrowColor} _groupHover={{ color: getActiveColor() }} flexShrink={0}>
             <Text fontSize="lg" lineHeight="1">
