@@ -159,6 +159,20 @@ export function setPetSkin(origin: string, skin: PetSkin): Promise<unknown> {
   return petWorldRequest(origin, "POST", "/api/skin", { skin });
 }
 
+export interface PetLook {
+  id: string;
+  name: string;
+  skin: PetSkin;
+}
+
+export function getPetLooks(origin: string): Promise<PetLook[]> {
+  return petWorldRequest<PetLook[]>(origin, "GET", "/api/looks");
+}
+
+export function savePetLooks(origin: string, looks: PetLook[]): Promise<unknown> {
+  return petWorldRequest(origin, "POST", "/api/looks", { looks });
+}
+
 /** 名字统一取中文，缺省退回英文或 id。 */
 export function localized(value: PetLocalized | undefined, fallback: string): string {
   if (!value) return fallback;
