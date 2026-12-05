@@ -1,11 +1,30 @@
 {
-  "version": "2.0.1",
-  "url": "https://github.com/1922708082/FatFish/releases/download/runtime-v2.0.1/FatFishPet-2.0.1-win-x64-portable.zip",
+  "version": "2.0.2",
+  "url": "https://github.com/1922708082/FatFish/releases/download/runtime-v2.0.2/FatFishPet-2.0.2-win-x64-portable.zip",
   "urls": [
-    "https://atomgit.com/m0_60328862/FatFish/releases/download/runtime-v2.0.1/FatFishPet-2.0.1-win-x64-portable.zip",
-    "https://github.com/1922708082/FatFish/releases/download/runtime-v2.0.1/FatFishPet-2.0.1-win-x64-portable.zip"
+    "https://atomgit.com/m0_60328862/FatFish/releases/download/runtime-v2.0.2/FatFishPet-2.0.2-win-x64-portable.zip",
+    "https://github.com/1922708082/FatFish/releases/download/runtime-v2.0.2/FatFishPet-2.0.2-win-x64-portable.zip"
   ],
-  "parts": [],
-  "sha256": "ef35c484806522de73c72894bc9b8a071af33db8addec0435d09c69ed7d358ce",
-  "size": 254515336
+  "parts": [
+    {
+      "size": 100663296,
+      "urls": [
+        "https://gitee.com/muya0/FatFish/releases/download/runtime-v2.0.2/FatFishPet-2.0.2-win-x64-portable.zip.part01"
+      ]
+    },
+    {
+      "size": 100663296,
+      "urls": [
+        "https://gitee.com/muya0/FatFish/releases/download/runtime-v2.0.2/FatFishPet-2.0.2-win-x64-portable.zip.part02"
+      ]
+    },
+    {
+      "size": 53188759,
+      "urls": [
+        "https://gitee.com/muya0/FatFish/releases/download/runtime-v2.0.2/FatFishPet-2.0.2-win-x64-portable.zip.part03"
+      ]
+    }
+  ],
+  "sha256": "4a9ed4ce457c4e37793e627440ef9b2688d5b47f6d0863f4411bd8ca89f0aac5",
+  "size": 254515351
 }
