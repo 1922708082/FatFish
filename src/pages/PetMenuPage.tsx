@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Box, HStack, Text, VStack, useColorMode, useColorModeValue } from "@chakra-ui/react";
+import { Box, HStack, Text, VStack, useColorModeValue } from "@chakra-ui/react";
 import { CloudSun, EyeOff, MessageSquare, Move, Power, RotateCw, Settings, Volume2 } from "lucide-react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
@@ -10,7 +10,6 @@ import { callPetManagement } from "@/lib/pet/management";
 import { savePetHiddenPreference } from "@/lib/pet/runtime-config";
 import { getPetRuntimeStatus } from "@/lib/pet/runtime";
 import { useThemeColor } from "@/contexts/theme-color-context";
-import { hexToRgba } from "@/lib/color-utils";
 
 interface PetMenuItem {
   action: string;
@@ -34,17 +33,12 @@ const ITEMS: PetMenuItem[] = [
 /** 桌宠右键菜单：固定大小透明小窗口，Rust 在鼠标位置复用并显示，失焦即隐藏。 */
 export function PetMenuPage() {
   const { t } = useTranslation();
-  const { colorMode } = useColorMode();
   const { getActiveColor } = useThemeColor();
-  // 菜单跟随主题色，同时保留透明：中性底半透明 + 主题色叠层
-  const accent = getActiveColor();
-  const isDark = colorMode === "dark";
-  const neutralRgb = isDark ? "26, 26, 26" : "255, 255, 255";
-  const menuBg = `rgba(${neutralRgb}, 0.78)`;
-  const menuTint = `linear-gradient(${hexToRgba(accent, 0.16)}, ${hexToRgba(accent, 0.16)})`;
-  const borderColor = hexToRgba(accent, 0.45);
+  // 菜单保持纯色底（浅色纯白 / 深色深灰），只有图标跟随主题色
+  const menuBg = useColorModeValue("white", "#1a1a1a");
+  const borderColor = useColorModeValue("gray.200", "#333333");
   const textColor = useColorModeValue("gray.800", "gray.100");
-  const hoverBg = hexToRgba(accent, 0.22);
+  const hoverBg = useColorModeValue("gray.100", "whiteAlpha.200");
   const island = useDynamicIsland("settings");
   const [busy, setBusy] = useState(false);
   const [chatAvailable, setChatAvailable] = useState(false);
@@ -196,8 +190,6 @@ export function PetMenuPage() {
         w="196px"
         p={1}
         bg={menuBg}
-        bgImage={menuTint}
-        backdropFilter="blur(18px)"
         borderWidth="1px"
         borderColor={borderColor}
         borderRadius="2xl"
