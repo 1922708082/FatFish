@@ -1,6 +1,6 @@
 //! 桌宠运行时下载与安装。
 //!
-//! 运行时（约 510 MB）不再打进安装包，改为首次使用时从 GitHub Release 下载，
+//! 运行时（约 243 MB 的 FatFishPet Electron 应用）不随安装包内置，首次使用时从 Release 下载，
 //! 解压到 `%LOCALAPPDATA%/FatFish/pet-runtime`。支持断点续传、SHA-256 校验、
 //! 取消与手动导入 zip。
 
@@ -21,13 +21,13 @@ const MANIFEST_URLS: [&str; 3] = [
     "https://raw.atomgit.com/m0_60328862/FatFish/raw/main/pet-runtime.json",
 ];
 
-/// 清单拉取失败时的兜底（与 v0.0.6 Release 的资产一致）
-const FALLBACK_RUNTIME_VERSION: &str = "1.1.6";
+/// 清单拉取失败时的兜底（与 runtime-v2.0.0 Release 的资产一致）
+const FALLBACK_RUNTIME_VERSION: &str = "2.0.0";
 const FALLBACK_RUNTIME_ZIP_URL: &str =
-    "https://github.com/1922708082/FatFish/releases/download/v0.0.6/pet-runtime-v1.1.6-win-x64.zip";
+    "https://github.com/1922708082/FatFish/releases/download/runtime-v2.0.0/FatFishPet-2.0.0-win-x64-portable.zip";
 const FALLBACK_RUNTIME_ZIP_SHA256: &str =
-    "425768bd851329884641a5461af44455d8914914216ba84d5511c4250150ce35";
-const FALLBACK_RUNTIME_ZIP_SIZE: u64 = 566_869_644;
+    "8b8f5d5bbf65fe386236532127cdc99e85ddfe126419dd1e6dc6eb82bb6286e4";
+const FALLBACK_RUNTIME_ZIP_SIZE: u64 = 254_515_613;
 
 const MANIFEST_TIMEOUT: Duration = Duration::from_secs(10);
 
@@ -176,7 +176,7 @@ fn runtime_dir() -> PathBuf {
 }
 
 fn runtime_exe() -> PathBuf {
-    runtime_dir().join("BigBlueFish.exe")
+    runtime_dir().join("FatFishPet.exe")
 }
 
 fn version_file() -> PathBuf {
@@ -217,7 +217,7 @@ fn emit_progress(app: &AppHandle, stage: &str, downloaded: u64, total: u64) {
 fn bundled_runtime_exists(app: &AppHandle) -> bool {
     app.path()
         .resource_dir()
-        .map(|dir| dir.join("pet-runtime").join("BigBlueFish.exe").is_file())
+        .map(|dir| dir.join("pet-runtime").join("FatFishPet.exe").is_file())
         .unwrap_or(false)
 }
 
@@ -230,7 +230,7 @@ pub async fn pet_runtime_install_state(app: AppHandle) -> PetRuntimeInstallState
         let dir = app
             .path()
             .resource_dir()
-            .map(|d| d.join("pet-runtime").join("BigBlueFish.exe"))
+            .map(|d| d.join("pet-runtime").join("FatFishPet.exe"))
             .unwrap_or(local_exe.clone());
         (true, "bundled", dir)
     } else {
@@ -308,22 +308,24 @@ fn extract_runtime_zip(zip_file: &Path, target: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// 更新/重装前先结束正在运行的桌宠，避免 BigBlueFish.exe 及其 DLL 被占用导致解压失败。
+/// 更新/重装前先结束正在运行的桌宠，避免 FatFishPet.exe 及其 DLL 被占用导致解压失败。
 async fn stop_runtime_for_install() {
     let _ = crate::pet::runtime::stop();
 
-    // 兜底：结束非本进程托管、但仍在运行的运行时（旧版本或手动启动）
+    // 兜底：结束非本进程托管、但仍在运行的运行时（旧版或手动启动）
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        let mut command = std::process::Command::new("taskkill");
-        command
-            .args(["/IM", "BigBlueFish.exe", "/T", "/F"])
-            .stdout(std::process::Stdio::null())
-            .stderr(std::process::Stdio::null())
-            .creation_flags(CREATE_NO_WINDOW);
-        let _ = command.status();
+        for image in ["FatFishPet.exe", "BigBlueFish.exe"] {
+            let mut command = std::process::Command::new("taskkill");
+            command
+                .args(["/IM", image, "/T", "/F"])
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .creation_flags(CREATE_NO_WINDOW);
+            let _ = command.status();
+        }
     }
 
     // 等待进程退出、exe 文件句柄释放
@@ -368,8 +370,11 @@ async fn install_from_zip(app: &AppHandle, zip_file: &Path, version: &str) -> Re
     }
 
     if !runtime_exe().is_file() {
-        return Err("运行时压缩包不完整：缺少 BigBlueFish.exe".to_string());
+        return Err("运行时压缩包不完整：缺少 FatFishPet.exe".to_string());
     }
+
+    // 从旧版 BigBlueFish 运行时升级上来的，清掉旧程序文件（保留 data 目录）
+    remove_legacy_runtime_files();
 
     let marker = serde_json::json!({
         "version": version,
@@ -383,6 +388,25 @@ async fn install_from_zip(app: &AppHandle, zip_file: &Path, version: &str) -> Re
 
     emit_progress(app, "done", 1, 1);
     Ok(())
+}
+
+/// 清掉旧版运行时的文件，只保留 data（桌宠的数据和设置）。
+fn remove_legacy_runtime_files() {
+    let dir = runtime_dir();
+    let Ok(entries) = fs::read_dir(&dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        if entry.file_name().to_string_lossy() == "data" {
+            continue;
+        }
+        let path = entry.path();
+        if path.is_dir() {
+            let _ = fs::remove_dir_all(&path);
+        } else {
+            let _ = fs::remove_file(&path);
+        }
+    }
 }
 
 fn chrono_like_now() -> String {
@@ -691,7 +715,7 @@ pub async fn pet_runtime_import_zip(app: AppHandle, path: String) -> Result<(), 
     install_from_zip(&app, &file, &manifest.version).await
 }
 
-/// 卸载运行时：先停止桌宠进程，再删除用户目录下的运行时与未完成的下载包
+/// 卸载运行时：先停止桌宠进程，再删除程序文件；data 目录（API Key、记忆、设置）保留。
 #[tauri::command]
 pub async fn pet_runtime_uninstall() -> Result<(), String> {
     // 先停止桌宠并等待文件句柄释放，否则删除会因文件占用失败
@@ -701,16 +725,14 @@ pub async fn pet_runtime_uninstall() -> Result<(), String> {
         if !runtime_exe().exists() {
             break;
         }
-        if fs::remove_dir_all(runtime_dir()).is_ok() {
+        remove_legacy_runtime_files();
+        if !runtime_exe().exists() {
             let _ = fs::remove_file(zip_path());
             return Ok(());
         }
     }
 
-    if runtime_dir().exists() {
-        fs::remove_dir_all(runtime_dir())
-            .map_err(|e| format!("删除运行时失败：{}", e))?;
-    }
+    remove_legacy_runtime_files();
     let _ = fs::remove_file(zip_path());
     Ok(())
 }

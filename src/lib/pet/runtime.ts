@@ -32,6 +32,11 @@ export function stopPetRuntime(): Promise<void> {
   return invoke<void>("pet_runtime_stop");
 }
 
+/** 桌宠控制台地址；桌宠没起来或控制台未就绪时返回 null。 */
+export function getPetConsoleUrl(): Promise<string | null> {
+  return invoke<string | null>("pet_console_url");
+}
+
 export interface PetRuntimeInstallState {
   installed: boolean;
   /** local = 已下载到用户目录；bundled = 旧版安装包自带；missing = 未安装 */

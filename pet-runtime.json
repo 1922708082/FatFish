@@ -1,54 +1,11 @@
 {
-  "version": "1.1.7",
-  "url": "https://github.com/1922708082/FatFish/releases/download/runtime-v1.1.7/pet-runtime-v1.1.7-win-x64.zip",
+  "version": "2.0.0",
+  "url": "https://github.com/1922708082/FatFish/releases/download/runtime-v2.0.0/FatFishPet-2.0.0-win-x64-portable.zip",
   "urls": [
-    "https://atomgit.com/m0_60328862/FatFish/releases/download/runtime-v1.1.7/pet-runtime-v1.1.7-win-x64.zip",
-    "https://github.com/1922708082/FatFish/releases/download/runtime-v1.1.7/pet-runtime-v1.1.7-win-x64.zip"
+    "https://atomgit.com/m0_60328862/FatFish/releases/download/runtime-v2.0.0/FatFishPet-2.0.0-win-x64-portable.zip",
+    "https://github.com/1922708082/FatFish/releases/download/runtime-v2.0.0/FatFishPet-2.0.0-win-x64-portable.zip"
   ],
-  "parts": [
-    {
-      "size": 99614720,
-      "urls": [
-        "https://gitee.com/muya0/FatFish/releases/download/runtime-v1.1.7/pet-runtime-v1.1.7-win-x64.zip.part01"
-      ]
-    },
-    {
-      "size": 99614720,
-      "urls": [
-        "https://gitee.com/muya0/FatFish/releases/download/runtime-v1.1.7/pet-runtime-v1.1.7-win-x64.zip.part02"
-      ]
-    },
-    {
-      "size": 99614720,
-      "urls": [
-        "https://gitee.com/muya0/FatFish/releases/download/runtime-v1.1.7/pet-runtime-v1.1.7-win-x64.zip.part03"
-      ]
-    },
-    {
-      "size": 99614720,
-      "urls": [
-        "https://gitee.com/muya0/FatFish/releases/download/runtime-v1.1.7/pet-runtime-v1.1.7-win-x64.zip.part04"
-      ]
-    },
-    {
-      "size": 99614720,
-      "urls": [
-        "https://gitee.com/muya0/FatFish/releases/download/runtime-v1.1.7/pet-runtime-v1.1.7-win-x64.zip.part05"
-      ]
-    },
-    {
-      "size": 99614720,
-      "urls": [
-        "https://gitee.com/muya0/FatFish/releases/download/runtime-v1.1.7/pet-runtime-v1.1.7-win-x64.zip.part06"
-      ]
-    },
-    {
-      "size": 5984108,
-      "urls": [
-        "https://gitee.com/muya0/FatFish/releases/download/runtime-v1.1.7/pet-runtime-v1.1.7-win-x64.zip.part07"
-      ]
-    }
-  ],
-  "sha256": "4e6d6ebbd213f3e7296407e9c6607ca914988f2b0d1543e892eca683d0afebb0",
-  "size": 603672428
+  "parts": [],
+  "sha256": "8b8f5d5bbf65fe386236532127cdc99e85ddfe126419dd1e6dc6eb82bb6286e4",
+  "size": 254515613
 }

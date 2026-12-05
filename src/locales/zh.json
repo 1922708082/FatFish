@@ -3925,6 +3925,13 @@
   },
   "filterDisabledDegraded": "滤镜已关闭（降级清除：未能恢复原有校色）",
   "desktopPet": {
+    "panel": {
+      "loading": "正在等待桌宠控制台…",
+      "startHint": "点击「启动桌宠」后，模型、人格和界面设置都可以直接在这里调整。",
+      "restart": "重启桌宠",
+      "reload": "刷新面板",
+      "openExternal": "在浏览器打开"
+    },
     "title": "桌面宠物",
     "runtime": {
       "title": "桌宠运行时",

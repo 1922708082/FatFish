@@ -666,6 +666,7 @@ pub fn run() {
         pet::runtime::pet_runtime_default_path,
         pet::runtime::pet_runtime_start,
         pet::runtime::pet_runtime_stop,
+        pet::runtime::pet_console_url,
         pet::runtime_install::pet_runtime_install_state,
         pet::runtime_install::pet_runtime_download,
         pet::runtime_install::pet_runtime_download_cancel,

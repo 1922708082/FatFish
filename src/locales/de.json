@@ -3925,6 +3925,13 @@
     "currentValue": "Aktueller Wert"
   },
   "desktopPet": {
+    "panel": {
+      "loading": "Warte auf die Begleiter-Konsole…",
+      "startHint": "Starte den Begleiter, um Modell, Persönlichkeit und Aussehen direkt hier einzustellen.",
+      "restart": "Begleiter neu starten",
+      "reload": "Panel neu laden",
+      "openExternal": "Im Browser öffnen"
+    },
     "title": "Desktop-Pet",
     "runtime": {
       "title": "Desktop-Pet-Runtime",

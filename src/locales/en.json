@@ -3925,6 +3925,13 @@
     "currentValue": "Current Value"
   },
   "desktopPet": {
+    "panel": {
+      "loading": "Waiting for the pet console…",
+      "startHint": "Start the pet to adjust its model, persona and appearance right here.",
+      "restart": "Restart pet",
+      "reload": "Reload panel",
+      "openExternal": "Open in browser"
+    },
     "title": "Desktop Pet",
     "runtime": {
       "title": "Pet runtime",

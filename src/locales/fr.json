@@ -3925,6 +3925,13 @@
     "currentValue": "Valeur actuelle"
   },
   "desktopPet": {
+    "panel": {
+      "loading": "En attente de la console du compagnon…",
+      "startHint": "Démarrez le compagnon pour régler son modèle, sa personnalité et son apparence ici.",
+      "restart": "Redémarrer le compagnon",
+      "reload": "Recharger le panneau",
+      "openExternal": "Ouvrir dans le navigateur"
+    },
     "title": "Mascotte de bureau",
     "runtime": {
       "title": "Runtime de la mascotte",

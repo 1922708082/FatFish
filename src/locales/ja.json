@@ -3925,6 +3925,13 @@
     "currentValue": "現在の値"
   },
   "desktopPet": {
+    "panel": {
+      "loading": "ペットのコンソールを待っています…",
+      "startHint": "ペットを起動すると、モデル・人格・外観をここで設定できます。",
+      "restart": "ペットを再起動",
+      "reload": "パネルを再読み込み",
+      "openExternal": "ブラウザで開く"
+    },
     "title": "デスクトップペット",
     "runtime": {
       "title": "ペットランタイム",

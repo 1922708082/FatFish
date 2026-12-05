@@ -3925,6 +3925,13 @@
     "currentValue": "目前值"
   },
   "desktopPet": {
+    "panel": {
+      "loading": "正在等待桌寵控制台…",
+      "startHint": "點擊「啟動桌寵」後，模型、人格和介面設定都可以直接在這裡調整。",
+      "restart": "重新啟動桌寵",
+      "reload": "重新整理面板",
+      "openExternal": "在瀏覽器開啟"
+    },
     "title": "桌面寵物",
     "runtime": {
       "title": "桌寵執行階段",

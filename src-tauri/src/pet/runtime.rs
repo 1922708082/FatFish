@@ -1,23 +1,24 @@
-//! 桌宠运行时进程管理：生成管理管道、启动/停止 `BigBlueFish.exe`、退出清理。
+//! 桌宠运行时进程管理：启动/停止 `FatFishPet.exe`、退出清理。
+//!
+//! 新版桌宠是小肥鱼自己的 Electron 应用（FatFishPet），自带托盘、设置面板与模型配置，
+//! 不再走旧版 BigBlueFish 的管理管道协议；这里只负责拉起与收尾。
 
 use serde::Serialize;
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::sync::{Mutex, OnceLock};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 use tauri::Manager;
 use tokio::time::sleep;
 
-const PIPE_PREFIX: &str = "BigBlueFish.Management.";
-const START_TIMEOUT: Duration = Duration::from_secs(20);
+/// 启动后观察窗口：进程在这段时间内退出视为启动失败。
+const START_GRACE: Duration = Duration::from_millis(1500);
 
 static RUNTIME: OnceLock<Mutex<Option<ManagedRuntime>>> = OnceLock::new();
 static START_LOCK: OnceLock<tokio::sync::Mutex<()>> = OnceLock::new();
 
 struct ManagedRuntime {
     child: Child,
-    pipe_name: String,
-    token: String,
     runtime_path: PathBuf,
     /// Windows Job Object 句柄。FatFish 崩溃/退出时句柄关闭，系统会连带结束桌宠进程。
     job: Option<isize>,
@@ -49,12 +50,12 @@ fn start_lock() -> &'static tokio::sync::Mutex<()> {
     START_LOCK.get_or_init(|| tokio::sync::Mutex::new(()))
 }
 
-/// 默认运行时位置：%LOCALAPPDATA%/FatFish/pet-runtime/BigBlueFish.exe
+/// 默认运行时位置：%LOCALAPPDATA%/FatFish/pet-runtime/FatFishPet.exe
 pub fn default_runtime_path() -> PathBuf {
     let base = dirs::data_local_dir().unwrap_or_else(|| PathBuf::from("."));
     base.join("FatFish")
         .join("pet-runtime")
-        .join("BigBlueFish.exe")
+        .join("FatFishPet.exe")
 }
 
 /// 优先本地运行时目录，其次安装包资源目录。
@@ -66,7 +67,7 @@ pub fn resolve_runtime_path(app: Option<&tauri::AppHandle>) -> PathBuf {
 
     if let Some(app) = app {
         if let Ok(resource) = app.path().resource_dir() {
-            let bundled = resource.join("pet-runtime").join("BigBlueFish.exe");
+            let bundled = resource.join("pet-runtime").join("FatFishPet.exe");
             if bundled.is_file() {
                 return bundled;
             }
@@ -79,8 +80,8 @@ pub fn resolve_runtime_path(app: Option<&tauri::AppHandle>) -> PathBuf {
 fn status_from(runtime: &ManagedRuntime) -> PetRuntimeStatus {
     PetRuntimeStatus {
         running: true,
-        pipe_name: runtime.pipe_name.clone(),
-        token: runtime.token.clone(),
+        pipe_name: String::new(),
+        token: String::new(),
         runtime_path: runtime.runtime_path.to_string_lossy().into_owned(),
         pid: Some(runtime.child.id()),
     }
@@ -96,7 +97,7 @@ fn empty_status() -> PetRuntimeStatus {
     }
 }
 
-/// 启动指定运行时并等待管理管道握手。
+/// 启动指定运行时；进程在观察窗口内退出视为失败。
 pub async fn start_path(path: PathBuf) -> Result<PetRuntimeStatus, String> {
     if !path.is_file() {
         return Err(format!("未找到桌宠运行时：{}", path.display()));
@@ -114,21 +115,9 @@ pub async fn start_path(path: PathBuf) -> Result<PetRuntimeStatus, String> {
         }
     }
 
-    let pipe_name = format!("{PIPE_PREFIX}{}", uuid::Uuid::new_v4().simple());
-    let token = format!(
-        "{}{}",
-        uuid::Uuid::new_v4().simple(),
-        uuid::Uuid::new_v4().simple()
-    );
-
     let mut command = Command::new(&path);
-    command.args([
-        "--management-mode",
-        "--management-pipe",
-        &pipe_name,
-        "--management-token",
-        &token,
-    ]);
+    // 后台启动：只出桌宠和托盘，不主动弹设置窗口（面板由 FatFish 内嵌）
+    command.arg("--background");
     if let Some(parent) = path.parent() {
         command.current_dir(parent);
     }
@@ -141,7 +130,7 @@ pub async fn start_path(path: PathBuf) -> Result<PetRuntimeStatus, String> {
         command.creation_flags(CREATE_NO_WINDOW);
     }
 
-    let child = command
+    let mut child = command
         .spawn()
         .map_err(|error| format!("启动桌宠运行时失败：{error}"))?;
 
@@ -150,26 +139,20 @@ pub async fn start_path(path: PathBuf) -> Result<PetRuntimeStatus, String> {
     #[cfg(not(windows))]
     let job: Option<isize> = None;
 
-    let started = Instant::now();
-
-    loop {
-        match crate::pet::management::probe(&pipe_name, &token).await {
-            Ok(_) => break,
-            Err(error) => {
-                if started.elapsed() >= START_TIMEOUT {
-                    kill_process_tree(child.id());
-                    return Err(format!("桌宠运行时未响应管理管道：{error}"));
-                }
-                sleep(Duration::from_millis(250)).await;
-            }
+    sleep(START_GRACE).await;
+    if let Ok(Some(exit)) = child.try_wait() {
+        if let Some(job) = job {
+            close_job(job);
         }
+        return Err(format!(
+            "桌宠启动后立即退出（退出码 {}），请查看桌宠日志",
+            exit.code().unwrap_or(-1)
+        ));
     }
 
     let mut slot = runtime_slot().lock().map_err(|_| "运行时状态锁失败")?;
     *slot = Some(ManagedRuntime {
         child,
-        pipe_name,
-        token,
         runtime_path: path,
         job,
     });
@@ -319,7 +302,6 @@ pub async fn pet_runtime_start(
         .unwrap_or_else(|| resolve_runtime_path(Some(&app)));
 
     let status = start_path(path).await?;
-    crate::pet::events::restart(app, status.pipe_name.clone(), status.token.clone());
     Ok(status)
 }
 
@@ -329,24 +311,70 @@ pub async fn pet_runtime_stop() -> Result<(), String> {
     stop()
 }
 
+/// 桌宠数据目录：先读安装记录，再退回运行时目录旁的 data。
+fn pet_data_dir() -> PathBuf {
+    let base = dirs::data_local_dir().unwrap_or_else(|| PathBuf::from("."));
+    let record = base
+        .join("FatFish")
+        .join("pet")
+        .join("data-location.json");
+    if let Ok(text) = std::fs::read_to_string(&record) {
+        if let Ok(value) = serde_json::from_str::<serde_json::Value>(&text) {
+            if let Some(data) = value.get("data").and_then(|item| item.as_str()) {
+                return PathBuf::from(data);
+            }
+        }
+    }
+    default_runtime_path()
+        .parent()
+        .map(|dir| dir.join("data"))
+        .unwrap_or_else(|| base.join("FatFish").join("pet"))
+}
+
+/// 桌宠控制台桥端口：桌宠把设置面板和 Core API 转发到一个独立 loopback 端口，并写入 console-bridge.json。
+fn bridge_port() -> Option<u16> {
+    let file = pet_data_dir().join("console-bridge.json");
+    let text = std::fs::read_to_string(file).ok()?;
+    let value: serde_json::Value = serde_json::from_str(&text).ok()?;
+    value
+        .get("port")
+        .and_then(|port| port.as_u64())
+        .and_then(|port| u16::try_from(port).ok())
+}
+
+/// 探测桌宠控制台地址；桌宠没起来或桥还没就绪时返回 null。
+#[tauri::command]
+pub async fn pet_console_url() -> Option<String> {
+    let Ok(client) = reqwest::Client::builder()
+        .timeout(Duration::from_millis(800))
+        .build()
+    else {
+        return None;
+    };
+    let candidates: Vec<u16> = bridge_port().into_iter().chain(17790..17800).collect();
+    for port in candidates {
+        let url = format!("http://127.0.0.1:{port}/coopanion/");
+        if let Ok(response) = client.get(&url).send().await {
+            if response.status().is_success() {
+                return Some(url);
+            }
+        }
+    }
+    None
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[tokio::test]
-    async fn starts_external_mock_runtime() {
+    async fn starts_external_runtime() {
         let Ok(path) = std::env::var("FATFISH_PET_MOCK_RUNTIME") else {
             return;
         };
 
         let status = start_path(PathBuf::from(path)).await.expect("start runtime");
         assert!(status.running);
-        assert!(!status.pipe_name.is_empty());
-
-        let hello = crate::pet::management::probe(&status.pipe_name, &status.token)
-            .await
-            .expect("probe runtime");
-        assert_eq!(hello.app_version, "1.1.5");
 
         stop().expect("stop runtime");
     }
