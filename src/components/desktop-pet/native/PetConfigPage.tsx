@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Box,
+  Divider,
   FormControl,
   FormLabel,
   HStack,
@@ -121,7 +122,17 @@ export function PetConfigPage({ groupId }: PetConfigPageProps) {
   }
 
   return (
-    <VStack align="stretch" spacing={4}>
+    <VStack align="stretch" spacing={0}>
+      <Box pb={2}>
+        <Text fontSize="md" fontWeight="semibold">
+          {entry.group.schema.title ?? groupId}
+        </Text>
+        {entry.group.schema.description && (
+          <Text fontSize="xs" color={hintColor}>
+            {entry.group.schema.description}
+          </Text>
+        )}
+      </Box>
       {keys.map((key) => {
         const field = properties[key];
         const value = values[key];
@@ -212,33 +223,36 @@ export function PetConfigPage({ groupId }: PetConfigPageProps) {
         }
 
         return (
-          <FormControl key={key}>
-            <HStack justify="space-between" align="start" spacing={4}>
-              <Box minW={0}>
-                <FormLabel fontSize="sm" mb={0}>
-                  {label}
-                  {field["x-hot"] && (
-                    <Text as="span" fontSize="xs" color={getActiveColor()} ml={2}>
-                      立即生效
+          <Box key={key}>
+            <FormControl py={1}>
+              <HStack justify="space-between" align="start" spacing={4}>
+                <Box minW={0}>
+                  <FormLabel fontSize="sm" fontWeight="medium" mb={0}>
+                    {label}
+                    {field["x-hot"] && (
+                      <Text as="span" fontSize="xs" color={getActiveColor()} ml={2}>
+                        立即生效
+                      </Text>
+                    )}
+                  </FormLabel>
+                  {note && (
+                    <Text fontSize="xs" color={hintColor} mt={0.5}>
+                      {note}
                     </Text>
                   )}
-                </FormLabel>
-                {note && (
-                  <Text fontSize="xs" color={hintColor}>
-                    {note}
-                  </Text>
-                )}
-              </Box>
-              <HStack spacing={1} flexShrink={0}>
-                {control}
-                {suffix && (
-                  <Text fontSize="xs" color={hintColor}>
-                    {suffix}
-                  </Text>
-                )}
+                </Box>
+                <HStack spacing={1} flexShrink={0}>
+                  {control}
+                  {suffix && (
+                    <Text fontSize="xs" color={hintColor}>
+                      {suffix}
+                    </Text>
+                  )}
+                </HStack>
               </HStack>
-            </HStack>
-          </FormControl>
+            </FormControl>
+            {keys[keys.length - 1] !== key && <Divider borderColor="whiteAlpha.200" />}
+          </Box>
         );
       })}
     </VStack>

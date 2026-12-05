@@ -118,6 +118,10 @@ pub async fn start_path(path: PathBuf) -> Result<PetRuntimeStatus, String> {
     let mut command = Command::new(&path);
     // 后台启动：只出桌宠和托盘，不主动弹设置窗口（面板由 FatFish 内嵌）
     command.arg("--background");
+    // 桌宠需要知道主程序在哪：右键「设置」时用它把 FatFish 拉起来
+    if let Ok(exe) = std::env::current_exe() {
+        command.env("FATFISH_APP_EXE", exe);
+    }
     if let Some(parent) = path.parent() {
         command.current_dir(parent);
     }

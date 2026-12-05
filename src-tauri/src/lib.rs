@@ -99,6 +99,9 @@ static MAIN_WINDOW_VISIBLE: AtomicBool = AtomicBool::new(true);
 /// 是否以开机自启(--autostart)方式启动（供前端判断加载完成后是否自隐藏到托盘）
 static AUTOSTART_MODE: AtomicBool = AtomicBool::new(false);
 
+/// 是否带着 --open-pet-settings 启动（桌宠右键「设置」跳进来）。
+static OPEN_PET_SETTINGS: AtomicBool = AtomicBool::new(false);
+
 /// 开机自启(--autostart)模式下前端(WebView2)是否已成功加载就绪。
 /// 由 tray::minimize_to_tray（前端 App.tsx 挂载后必然调用）置位，
 /// 供启动诊断判断“是否只启动后端、前端未起来”。
@@ -366,12 +369,26 @@ fn is_autostart_mode() -> bool {
     AUTOSTART_MODE.load(Ordering::SeqCst)
 }
 
+/// 读一次并清掉「打开桌宠设置」的启动参数。
+#[tauri::command]
+fn pet_settings_requested() -> bool {
+    OPEN_PET_SETTINGS.swap(false, Ordering::SeqCst)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // 桌宠右键「设置」会把主程序以这个参数拉起：打开后直接进桌宠设置面板
+    if std::env::args().any(|arg| arg == "--open-pet-settings") {
+        OPEN_PET_SETTINGS.store(true, Ordering::SeqCst);
+    }
     let app = tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+        .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
             // 重复启动时：统一走托盘打开主窗口入口（恢复任务栏、若处于离屏预热则归位到屏幕内）
             crate::tray::show_main_window(app);
+            if args.iter().any(|arg| arg == "--open-pet-settings") {
+                use tauri::Emitter;
+                let _ = app.emit("pet-open-settings", ());
+            }
         }))
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_fs::init())
@@ -668,6 +685,7 @@ pub fn run() {
         pet::runtime::pet_runtime_stop,
         pet::runtime::pet_console_url,
         pet::runtime::pet_bridge_port,
+        pet_settings_requested,
         pet::runtime::pet_webui_request,
         pet::runtime::pet_world_request,
         pet::runtime_install::pet_runtime_install_state,

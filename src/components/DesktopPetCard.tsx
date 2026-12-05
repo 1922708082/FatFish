@@ -37,6 +37,12 @@ export function DesktopPetCard() {
         unlisten = fn;
       })
     );
+    // 从桌宠右键「设置」冷启动进来时，参数只读一次
+    void invoke<boolean>("pet_settings_requested")
+      .then((requested) => {
+        if (requested) onOpen();
+      })
+      .catch(() => undefined);
     return () => unlisten?.();
   }, [onOpen]);
 
