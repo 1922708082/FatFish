@@ -1,11 +1,11 @@
 {
-  "version": "2.0.0",
-  "url": "https://github.com/1922708082/FatFish/releases/download/runtime-v2.0.0/FatFishPet-2.0.0-win-x64-portable.zip",
+  "version": "2.0.1",
+  "url": "https://github.com/1922708082/FatFish/releases/download/runtime-v2.0.1/FatFishPet-2.0.1-win-x64-portable.zip",
   "urls": [
-    "https://atomgit.com/m0_60328862/FatFish/releases/download/runtime-v2.0.0/FatFishPet-2.0.0-win-x64-portable.zip",
-    "https://github.com/1922708082/FatFish/releases/download/runtime-v2.0.0/FatFishPet-2.0.0-win-x64-portable.zip"
+    "https://atomgit.com/m0_60328862/FatFish/releases/download/runtime-v2.0.1/FatFishPet-2.0.1-win-x64-portable.zip",
+    "https://github.com/1922708082/FatFish/releases/download/runtime-v2.0.1/FatFishPet-2.0.1-win-x64-portable.zip"
   ],
   "parts": [],
-  "sha256": "8b8f5d5bbf65fe386236532127cdc99e85ddfe126419dd1e6dc6eb82bb6286e4",
-  "size": 254515613
+  "sha256": "ef35c484806522de73c72894bc9b8a071af33db8addec0435d09c69ed7d358ce",
+  "size": 254515336
 }
