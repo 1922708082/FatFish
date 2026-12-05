@@ -23,6 +23,7 @@ import { ExternalLink, Play, RefreshCw, Square } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { PetRuntimeInstaller } from "@/components/desktop-pet/PetRuntimeInstaller";
 import { PetAppearancePage } from "@/components/desktop-pet/native/PetAppearancePage";
+import { PetChatPage } from "@/components/desktop-pet/native/PetChatPage";
 import { PetConfigPage } from "@/components/desktop-pet/native/PetConfigPage";
 import { PetPromptsPage } from "@/components/desktop-pet/native/PetPromptsPage";
 import { PetUsagePage } from "@/components/desktop-pet/native/PetUsagePage";
@@ -192,6 +193,7 @@ export function DesktopPetSettingsModal({ isOpen, onClose }: DesktopPetSettingsM
     () => [
       { id: "overview", label: "概览" },
       { id: "appearance", label: "外观" },
+      { id: "chat", label: "对话" },
       ...groups,
       { id: "voice", label: "语音状态" },
       { id: "usage", label: "用量" },
@@ -324,6 +326,8 @@ export function DesktopPetSettingsModal({ isOpen, onClose }: DesktopPetSettingsM
               </VStack>
             ) : page === "appearance" ? (
               <PetAppearancePage />
+            ) : page === "chat" ? (
+              <PetChatPage />
             ) : page === "voice" ? (
               <PetVoicePage />
             ) : page === "usage" ? (

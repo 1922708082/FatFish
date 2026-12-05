@@ -667,6 +667,7 @@ pub fn run() {
         pet::runtime::pet_runtime_start,
         pet::runtime::pet_runtime_stop,
         pet::runtime::pet_console_url,
+        pet::runtime::pet_bridge_port,
         pet::runtime::pet_webui_request,
         pet::runtime::pet_world_request,
         pet::runtime_install::pet_runtime_install_state,

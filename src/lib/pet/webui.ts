@@ -81,6 +81,11 @@ export function getPetUsage(days = 7): Promise<PetUsageResponse> {
   return petWebuiRequest<PetUsageResponse>("GET", `/api/usage?days=${days}`);
 }
 
+/** 控制台桥端口；前端用它直连桌宠的 WebSocket。 */
+export function getPetBridgePort(): Promise<number | null> {
+  return invoke<number | null>("pet_bridge_port");
+}
+
 export interface PetPromptDoc {
   key: string;
   title: string;

@@ -343,6 +343,12 @@ fn bridge_port() -> Option<u16> {
 }
 
 /// 原生设置面板调用桌宠 WebUI 的通用代理：WebView 直接请求会跨域，统一走 Rust。
+/// 桌宠控制台桥端口，供前端直连 WebSocket（桥会改写 Origin）。
+#[tauri::command]
+pub async fn pet_bridge_port() -> Option<u16> {
+    bridge_port()
+}
+
 #[tauri::command]
 pub async fn pet_webui_request(
     method: String,
